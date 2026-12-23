@@ -95,6 +95,22 @@ export const createFollowCamera = (
   }
 }
 
+// ponytail: the camera aspect and the canvas must change together with the
+// composer, otherwise the picture is stretched
+function createResizer(
+  renderer: THREE.WebGLRenderer,
+  camera: THREE.PerspectiveCamera,
+  composer: EffectComposer
+) {
+  return () => {
+    const { innerWidth, innerHeight } = window
+    camera.aspect = innerWidth / innerHeight
+    camera.updateProjectionMatrix()
+    renderer.setSize(innerWidth, innerHeight)
+    composer.setSize(innerWidth, innerHeight)
+  }
+}
+
 export const createRender = (canvas: HTMLCanvasElement) => {
   const renderer = createWebGLRenderer(canvas)
 
@@ -138,6 +154,7 @@ export const createRender = (canvas: HTMLCanvasElement) => {
     camera,
     composer,
     playerFill,
-    damageVignette
+    damageVignette,
+    resize: createResizer(renderer, camera, composer)
   }
 }

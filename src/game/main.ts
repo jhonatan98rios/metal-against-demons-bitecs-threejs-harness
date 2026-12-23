@@ -142,9 +142,7 @@ function createGameLoop(
 ) {
   const delta = { last: performance.now(), current: 0 }
 
-  window.addEventListener('resize', () =>
-    renderCtx.composer.setSize(window.innerWidth, window.innerHeight)
-  )
+  window.addEventListener('resize', renderCtx.resize)
 
   return function loop() {
     const now = performance.now()
