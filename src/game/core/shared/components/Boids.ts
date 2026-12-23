@@ -27,7 +27,9 @@ export const Boids = {
 export const BOIDS_DEFAULTS = {
   MAX_SPEED: 15,
   PERCEPTION_RADIUS: 25,
-  SEPARATION_RADIUS: 12,
+  // ponytail: a wider radius spreads the horde but stops it from reaching a
+  // player who stands still
+  SEPARATION_RADIUS: 3.5,
   SEPARATION_WEIGHT: 12,
   ALIGNMENT_WEIGHT: 1.0,
   COHESION_WEIGHT: 0.2,

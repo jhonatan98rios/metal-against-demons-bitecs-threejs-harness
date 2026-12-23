@@ -233,7 +233,7 @@ function accumulateFlockingForces(
   gridBuckets: (number[] | undefined)[],
   attenuation: number
 ): void {
-  const sepRadSq = Boids.separationRadius[eid] * attenuation * attenuation
+  const separationRad = Boids.separationRadius[eid] * attenuation
   const perceptionRad = Boids.perceptionRadius[eid] * attenuation
   const cx = Math.floor(pos.x / CELL_SIZE) + GRID_HALF
   const cz = Math.floor(pos.z / CELL_SIZE) + GRID_HALF
@@ -250,7 +250,7 @@ function accumulateFlockingForces(
       processNeighborPair(
         eid,
         bucket[j],
-        sepRadSq,
+        separationRad * separationRad,
         perceptionRad * perceptionRad,
         accumulators
       )

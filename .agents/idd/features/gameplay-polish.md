@@ -1,6 +1,6 @@
 # Feature: Gameplay Polish
 
-> **Status**: `in-progress`
+> **Status**: `complete`
 
 This file is the primary execution and maintenance contract for the feature.
 
@@ -13,7 +13,7 @@ Remove small gameplay defects: unfair spawns, a map without limits, a level-up t
 - [x] **AC1**: Enemies never spawn closer than `MIN_SPAWN_DISTANCE` (40 units) to the player, and always spawn inside the arena.
 - [x] **AC2**: The player cannot leave the arena (`ARENA`: x ±300, z ±240), so the edge of the ground is never reached.
 - [x] **AC3**: On touch devices, the first tap on a level-up card selects it and only a second tap confirms it.
-- [ ] **AC4**: `Boids.separationRadius` is a distance in world units, scaled by LOD like the perception radius.
+- [x] **AC4**: `Boids.separationRadius` is a distance in world units, scaled by LOD like the perception radius.
 
 ## Details
 
@@ -62,10 +62,12 @@ Remove small gameplay defects: unfair spawns, a map without limits, a level-up t
 
 ## Glossary
 
-| Location                                                           | Type     | Description                                         |
-| ------------------------------------------------------------------ | -------- | --------------------------------------------------- |
-| `src/game/core/scenarios/definitions.ts::ARENA`                    | constant | Half-extents of the playable area.                  |
-| `src/game/core/enemies/systems/spawnSystem.ts::pickSpawnPoint`     | function | Random arena point away from the player.            |
-| `src/game/core/enemies/systems/spawnSystem.ts::MIN_SPAWN_DISTANCE` | constant | Smallest allowed spawn distance.                    |
-| `src/game/gameplay/characterController.ts::movePlayer`             | function | Moves the player and clamps it to the arena.        |
-| `src/game/ui/LevelUpModal.ts::LevelUpModal`                        | class    | Level-up cards: first tap selects, second confirms. |
+| Location                                                                 | Type     | Description                                         |
+| ------------------------------------------------------------------------ | -------- | --------------------------------------------------- |
+| `src/game/core/scenarios/definitions.ts::ARENA`                          | constant | Half-extents of the playable area.                  |
+| `src/game/core/enemies/systems/spawnSystem.ts::pickSpawnPoint`           | function | Random arena point away from the player.            |
+| `src/game/core/enemies/systems/spawnSystem.ts::MIN_SPAWN_DISTANCE`       | constant | Smallest allowed spawn distance.                    |
+| `src/game/gameplay/characterController.ts::movePlayer`                   | function | Moves the player and clamps it to the arena.        |
+| `src/game/ui/LevelUpModal.ts::LevelUpModal`                              | class    | Level-up cards: first tap selects, second confirms. |
+| `src/game/core/enemies/systems/boidsSystem.ts::accumulateFlockingForces` | function | Applies both radii, in world units.                 |
+| `src/game/core/shared/components/Boids.ts::BOIDS_DEFAULTS`               | constant | Default flocking parameters.                        |
