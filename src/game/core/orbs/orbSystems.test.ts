@@ -81,6 +81,19 @@ describe('orb collect system', () => {
   })
 })
 
+describe('orb collectAll', () => {
+  it('grants every orb on the ground regardless of distance', () => {
+    const { pool, collect } = setup()
+    const near = pool.acquire(0, 0, 10)
+    const far = pool.acquire(200, -150, 7)
+
+    collect.collectAll()
+
+    expect(XP.current[PLAYER]).toBe(17)
+    expect([Active.isActive[near], Active.isActive[far]]).toEqual([0, 0])
+  })
+})
+
 describe('orb glow', () => {
   it('scales emissive intensity with xp value', () => {
     const { pool } = setup()

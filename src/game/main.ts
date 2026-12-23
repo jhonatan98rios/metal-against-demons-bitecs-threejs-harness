@@ -60,7 +60,7 @@ function setupBackButton(gameState: ReturnType<typeof createGameStateSystem>) {
 }
 
 // ponytail: per-frame helpers extracted to keep loop complexity low
-function tickGameplay(systems: GameSystems, _eid: number, dt: number) {
+function tickGameplay(systems: GameSystems, stateEid: number, dt: number) {
   systems.spawn.update(dt)
   systems.controller.update(dt)
   systems.boids.update()
@@ -72,6 +72,9 @@ function tickGameplay(systems: GameSystems, _eid: number, dt: number) {
   systems.orbMagnet.update(dt)
   systems.orbCollect.update()
   systems.playerDeath.update()
+  // ponytail: dying ends the run — a win or level-up on the same frame must not
+  // replace the game over screen or pay the rewards twice
+  if (GameState.status[stateEid] !== STATES.PLAYING) return
   systems.levelUp.update()
   systems.victory.update()
 }
@@ -411,6 +414,7 @@ function createGameSystems(
   )
 
   wirePointerLock(gameState, cameraSystem, pointerLock, destroyables)
+  const combat = createCombatSystems(world, enemyPool, orbPool)
 
   return {
     gameState,
@@ -422,10 +426,12 @@ function createGameSystems(
     render: createRenderSystem(world, scene, camera),
     animation: createWorkerPool(world),
     levelUp: createLevelUpSystem(world, () => gameState.setLevelUp()),
-    ...createCombatSystems(world, enemyPool, orbPool),
+    ...combat,
     spawn: enemySpawn,
     playerDamage: createPlayerDamageSystem(world),
-    ...wireRunEndings(world, gameState, phaseIndex),
+    ...wireRunEndings(world, gameState, phaseIndex, () =>
+      combat.orbCollect.collectAll()
+    ),
     camera: cameraSystem,
     controller
   }

@@ -42,6 +42,17 @@ export function createOrbCollectSystem(
         XP.current[playerEid] += Orb.xpValue[eid]
         release(eid)
       }
+    },
+
+    /** Grants every orb still on the ground, wherever it is (on victory). */
+    collectAll() {
+      const playerEid = w.playerEid
+      if (typeof playerEid !== 'number') return
+
+      for (const eid of [...query(world, [Orb, Not(Inactive)])]) {
+        XP.current[playerEid] += Orb.xpValue[eid]
+        release(eid)
+      }
     }
   }
 }

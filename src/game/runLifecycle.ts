@@ -19,24 +19,28 @@ import { createVictorySystem } from './systems/victorySystem'
 export function wireRunEndings(
   world: { playerEid: number },
   gameState: ReturnType<typeof createGameStateSystem>,
-  phaseIndex: number
+  phaseIndex: number,
+  collectOrbs: () => void
 ) {
   const grant = (onEnd: () => void) => () => {
     grantRunRewards(XP.level[world.playerEid], XP.current[world.playerEid])
     onEnd()
   }
+  const finish = grant(() => {
+    completePhase(phaseIndex)
+    gameState.setVictory()
+  })
   return {
     playerDeath: createPlayerDeathSystem(
       world,
       grant(() => gameState.setGameOver())
     ),
-    victory: createVictorySystem(
-      world,
-      grant(() => {
-        completePhase(phaseIndex)
-        gameState.setVictory()
-      })
-    )
+    victory: createVictorySystem(world, () => {
+      // ponytail: victory lands on the same frame as the last kill, so its
+      // orb can never be picked up by walking — grant it before the rewards
+      collectOrbs()
+      finish()
+    })
   }
 }
 
