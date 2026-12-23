@@ -159,11 +159,9 @@ export class LevelUpModal {
       this.selectedIndex === index
         ? (this.hide(), onConfirm(index))
         : this.select(index)
+    // ponytail: click only — a tap already fires it, so a touchend handler too
+    // would select and confirm with a single tap
     card.addEventListener('click', handleClick)
-    card.addEventListener('touchend', (e) => {
-      e.stopPropagation()
-      handleClick()
-    })
     card.addEventListener('pointerenter', () => {
       if (this.selectedIndex !== index) {
         card.style.borderColor = '#777'
