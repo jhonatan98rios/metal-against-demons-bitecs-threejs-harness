@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { World } from 'bitecs'
 
+import { ARENA } from '../core/scenarios/definitions'
 import { Position } from '../core/shared/components/Position'
 import { Velocity } from '../core/shared/components/Velocity'
 import { AnimationRow } from '../core/shared/components/AnimationRow'
@@ -99,14 +100,23 @@ const setAnimationRowFromAxis = (playerEid: number, axis: Axis) => {
   }
 }
 
+const clamp = (value: number, limit: number) =>
+  Math.max(-limit, Math.min(limit, value))
+
 const movePlayer = (
   playerEid: number,
   axis: Axis,
   speed: number,
   delta: number
 ) => {
-  Position.x[playerEid] += axis.x * speed * delta
-  Position.z[playerEid] += axis.z * speed * delta
+  Position.x[playerEid] = clamp(
+    Position.x[playerEid] + axis.x * speed * delta,
+    ARENA.HALF_X
+  )
+  Position.z[playerEid] = clamp(
+    Position.z[playerEid] + axis.z * speed * delta,
+    ARENA.HALF_Z
+  )
 
   Velocity.x[playerEid] = 0
   Velocity.z[playerEid] = 0
