@@ -17,7 +17,9 @@ const HEMI_GROUND = 0xefcac4
 
 function createWebGLRenderer(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
-  renderer.setSize(window.innerWidth, window.innerHeight)
+  // ponytail: false = leave the CSS size to the page. A fixed pixel size would
+  // overflow when the window shrinks and inflate innerWidth on phones
+  renderer.setSize(window.innerWidth, window.innerHeight, false)
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -106,7 +108,7 @@ function createResizer(
     const { innerWidth, innerHeight } = window
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
-    renderer.setSize(innerWidth, innerHeight)
+    renderer.setSize(innerWidth, innerHeight, false)
     composer.setSize(innerWidth, innerHeight)
   }
 }
