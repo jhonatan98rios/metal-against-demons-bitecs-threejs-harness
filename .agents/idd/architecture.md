@@ -64,16 +64,15 @@ death → level up → victory. Rendering and the HUD run in every state.
 
 ## Integrations
 
-| System          | Direction         | Purpose         | Notes                                                                                          |
-| --------------- | ----------------- | --------------- | ---------------------------------------------------------------------------------------------- |
-| Next.js / React | Runtime framework | Pages           | Next 16.5, React 19.3.                                                                         |
-| BitECS          | Runtime library   | Game state      | 0.4, components as plain typed arrays.                                                         |
-| Three.js        | Runtime library   | Rendering       | 0.188, WebGL renderer with bloom and a damage vignette.                                        |
-| Hosting         | Deploy            | Production site | A push to `main` publishes, according to the project owner. The repo has no deploy descriptor. |
+| System          | Direction         | Purpose    | Notes                                                                                                                                                |
+| --------------- | ----------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js / React | Runtime framework | Pages      | Next 16.5, React 19.3.                                                                                                                               |
+| BitECS          | Runtime library   | Game state | 0.4, components as plain typed arrays.                                                                                                               |
+| Three.js        | Runtime library   | Rendering  | 0.188, WebGL renderer with bloom and a damage vignette.                                                                                              |
+| Vercel          | Deploy            | Hosting    | A push to `main` publishes to production; a push to any other branch creates a dev release. Set up outside the repo, according to the project owner. |
 
 ## Open Questions
 
-- Which hosting service publishes `main`? Nothing in the repo names it.
 - There is no CI workflow: only local Husky hooks check a push to `main`.
 - `bun.lock` is kept next to `pnpm-lock.yaml`. Is it still needed?
 - `README.md` and the page metadata are still the create-next-app defaults.
