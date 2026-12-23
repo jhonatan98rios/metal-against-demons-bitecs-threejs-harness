@@ -13,7 +13,7 @@ Rules for how a run moves between playing, level-up, game over, restart and vict
 - [x] **AC1**: Enter restarts the run only from GAME_OVER. During LEVEL_UP it does nothing, and a key pressed earlier never fires later.
 - [x] **AC2**: The game over screen has Restart and Return to Menu buttons, so it works without a keyboard.
 - [x] **AC3**: Restart begins a fresh run: enemies, spawner, skills, projectiles, orbs, XP, health and position all reset.
-- [ ] **AC4**: Leveling a skill never makes one of its stats worse.
+- [x] **AC4**: Leveling a skill never makes one of its stats worse.
 - [ ] **AC5**: Resizing the window updates the camera, renderer and composer, so the image is not stretched.
 - [ ] **AC6**: Gaining several levels at once opens one level-up choice per level.
 - [ ] **AC7**: On victory, orbs still on the ground are granted before the run rewards are calculated.

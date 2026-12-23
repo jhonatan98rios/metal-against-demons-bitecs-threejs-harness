@@ -20,8 +20,9 @@ export type SkillSystems = {
 
 /**
  * Per-level stat patch. The `patch` keys are skill-specific stat names
- * (e.g. damage, speed, interval, count). `setLevel` accumulates all
- * patches up to the current level.
+ * (e.g. damage, speed, interval, count). Each value is the total bonus over
+ * the base stat, not an increment over the previous level, so it must never be
+ * smaller than the one an earlier level gave.
  */
 export type LevelUpgrade = {
   level: number

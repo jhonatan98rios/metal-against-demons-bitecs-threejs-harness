@@ -41,7 +41,7 @@ const UPGRADES: SkillDefinition['upgrades'] = [
   { level: 2, patch: { damage: 2, speed: 5 } },
   { level: 3, patch: { damage: 3, interval: -0.15 } },
   { level: 4, patch: { damage: 4, speed: 10 } },
-  { level: 5, patch: { damage: 6, interval: -0.1, speed: 5 } }
+  { level: 5, patch: { damage: 6, interval: -0.25, speed: 15 } }
 ]
 
 type ProjectileStats = { damage: number; speed: number; interval: number }
