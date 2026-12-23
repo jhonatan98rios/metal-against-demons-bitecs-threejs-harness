@@ -1,0 +1,69 @@
+# Feature: Run Lifecycle
+
+> **Status**: `in-progress`
+
+This file is the primary execution and maintenance contract for the feature.
+
+## What
+
+Rules for how a run moves between playing, level-up, game over, restart and victory, and for what the player keeps when it ends.
+
+## Acceptance Criteria
+
+- [x] **AC1**: Enter restarts the run only from GAME_OVER. During LEVEL_UP it does nothing, and a key pressed earlier never fires later.
+- [ ] **AC2**: The game over screen has Restart and Return to Menu buttons, so it works without a keyboard.
+- [ ] **AC3**: Restart begins a fresh run: enemies, spawner, skills, projectiles, orbs, XP, health and position all reset.
+- [ ] **AC4**: Leveling a skill never makes one of its stats worse.
+- [ ] **AC5**: Resizing the window updates the camera, renderer and composer, so the image is not stretched.
+- [ ] **AC6**: Gaining several levels at once opens one level-up choice per level.
+- [ ] **AC7**: On victory, orbs still on the ground are granted before the run rewards are calculated.
+
+## Details
+
+### Constraints
+
+- Restart happens in place, without a page reload, so the camera mode is kept.
+- Pool entities are released, never removed: `createRenderSystem` caches meshes by entity ID.
+- Skill upgrade patches are totals relative to the base stats, not increments over the previous level.
+- Orbs on the ground are lost on death. Only victory collects them.
+
+### Out of Scope
+
+- Store and attribute effects on gameplay.
+- Stopping the loop and workers when leaving the page.
+
+---
+
+## Dependencies
+
+### Feature Dependencies
+
+- `phase-system.md`, `xp-orbs.md`, `enemy-pooling.md`, `game-bootstrap.md`.
+
+### External Dependencies
+
+- None.
+
+---
+
+## Technical Considerations
+
+### Performance
+
+- Skill systems are created once per page and reused on restart, so restarting does not allocate new pools.
+
+### Security
+
+- Not applicable.
+
+### Backward Compatibility
+
+- No saved data changes.
+
+---
+
+## Glossary
+
+| Location                                                     | Type     | Description                          |
+| ------------------------------------------------------------ | -------- | ------------------------------------ |
+| `src/game/systems/gameStateSystem.ts::createGameStateSystem` | function | Run state transitions and key input. |

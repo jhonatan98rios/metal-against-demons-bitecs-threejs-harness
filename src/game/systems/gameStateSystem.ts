@@ -8,38 +8,6 @@ interface GameStateWorld extends World {
 const getEid = (w: GameStateWorld) =>
   typeof w.stateEid === 'number' ? w.stateEid : -1
 
-const handleTerminalState = (
-  eid: number,
-  getRestartInput: () => boolean,
-  debounce: { restart: boolean },
-  onRestart: () => void
-) => {
-  const restart = getRestartInput()
-  if (restart && !debounce.restart) {
-    debounce.restart = true
-    GameState.status[eid] = STATES.PLAYING
-    onRestart()
-  } else if (!restart) {
-    debounce.restart = false
-  }
-}
-
-const handlePauseToggle = (
-  eid: number,
-  state: number,
-  getPauseInput: () => boolean,
-  debounce: { pause: boolean }
-) => {
-  const pressed = getPauseInput()
-  if (pressed && !debounce.pause) {
-    debounce.pause = true
-    GameState.status[eid] =
-      state === STATES.PLAYING ? STATES.PAUSED : STATES.PLAYING
-  } else if (!pressed) {
-    debounce.pause = false
-  }
-}
-
 export function createGameStateSystem(
   world: World,
   getPauseInput: () => boolean,
@@ -51,19 +19,26 @@ export function createGameStateSystem(
     const eid = getEid(w)
     if (eid >= 0) GameState.status[eid] = s
   }
-  const debounce = { pause: false, restart: false }
   // prettier-ignore
   return {
     update() {
       const eid = getEid(w)
       if (eid < 0) return
+      // ponytail: read both keys every frame, even when unused — a press left
+      // unread would fire on the next level-up, pause or game over
+      const restart = getRestartInput()
+      const pause = getPauseInput()
       const state = GameState.status[eid]
-      if (state === STATES.VICTORY) return
-      if (state === STATES.GAME_OVER || state === STATES.LEVEL_UP) {
-        handleTerminalState(eid, getRestartInput, debounce, onRestart)
+      if (state === STATES.GAME_OVER) {
+        if (restart) {
+          GameState.status[eid] = STATES.PLAYING
+          onRestart()
+        }
         return
       }
-      handlePauseToggle(eid, state, getPauseInput, debounce)
+      if (!pause) return
+      if (state === STATES.PLAYING) GameState.status[eid] = STATES.PAUSED
+      else if (state === STATES.PAUSED) GameState.status[eid] = STATES.PLAYING
     },
     setGameOver() { setState(STATES.GAME_OVER) },
     setVictory() { setState(STATES.VICTORY) },

@@ -69,7 +69,8 @@ export function createInput() {
     const key = normalizeKey(e.key)
 
     keys[key] = true
-    pressed[key] = true
+    // ponytail: holding a key is one press, not a stream of them
+    if (!e.repeat) pressed[key] = true
   })
 
   window.addEventListener('keyup', (e) => {
