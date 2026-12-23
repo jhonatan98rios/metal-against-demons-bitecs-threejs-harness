@@ -15,6 +15,7 @@ Initialize the BitECS world, Three.js renderer, game systems, input, and charact
 - [x] **AC3**: Creates `renderSystem`, `animationSystem`, `input`, `characterController`.
 - [x] **AC4**: Main loop runs `controller.update(dt)`, `animationSystem(dt)`, `renderSystem()`, `renderer.render()`.
 - [x] **AC5**: Frame delta clamped to max 0.1s to prevent spiral-of-death.
+- [x] **AC6**: The game page calls `start()` once per mount, even when React StrictMode runs effects twice in dev.
 
 ## Details
 
@@ -65,9 +66,10 @@ Initialize the BitECS world, Three.js renderer, game systems, input, and charact
 
 ## Glossary
 
-| Location                               | Type   | Description                                              |
-| -------------------------------------- | ------ | -------------------------------------------------------- |
-| `src/game/main.ts`                     | module | Entry point: `start()` function.                         |
-| `src/game/core/bootstrap/setup.ts`     | module | `setupWorld()`: creates world + player.                  |
-| `src/game/rendering/createRender.ts`   | module | Creates renderer, scene, camera, fog, ambient light.     |
-| `src/game/scenarios/createScenario.ts` | module | `createScenario()`: populates scene with level geometry. |
+| Location                                  | Type      | Description                                              |
+| ----------------------------------------- | --------- | -------------------------------------------------------- |
+| `src/game/main.ts`                        | module    | Entry point: `start()` function.                         |
+| `src/game/core/bootstrap/setup.ts`        | module    | `setupWorld()`: creates world + player.                  |
+| `src/game/rendering/createRender.ts`      | module    | Creates renderer, scene, camera, fog, ambient light.     |
+| `src/game/scenarios/createScenario.ts`    | module    | `createScenario()`: populates scene with level geometry. |
+| `app/scenes/phase-1/page.tsx::GameCanvas` | component | Mounts the canvas and calls `start()` once per mount.    |
