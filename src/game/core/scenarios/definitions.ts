@@ -2,6 +2,10 @@ export enum SCENARIOS {
   LEVEL1
 }
 
+// ponytail: half-extents of the playable area. The ground reaches ±500, so its
+// edge stays far away even when the player stands on the limit
+export const ARENA = { HALF_X: 300, HALF_Z: 240 } as const
+
 export interface ScenarioDef {
   name: string
   cover: string

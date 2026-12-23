@@ -1,5 +1,7 @@
 import { addComponent, addEntity, query, removeEntity, World } from 'bitecs'
 
+import { ARENA } from '../../scenarios/definitions'
+import { Position } from '../../shared/components/Position'
 import { Spawner } from '../components/Spawner'
 import { setupApparition, setupCrawler } from '../entity'
 
@@ -7,33 +9,41 @@ interface EnemyPoolHandle {
   acquire: () => number
 }
 
+type SpawnWorld = World & { playerEid: number }
+
 interface SpawnPoolConfig {
   pool: EnemyPoolHandle
   interval: number
   total: number
 }
 
-// ponytail: single spawn box + 50/50 type split, same as the old bulk spawner
-const placeEnemy = (eid: number) => {
-  if (Math.random() > 0.5) {
-    setupApparition(
-      eid,
-      -300 + Math.random() * 600,
-      -240 + Math.random() * 480,
-      Math.random() > 0.5
-    )
-  } else {
-    setupCrawler(
-      eid,
-      -300 + Math.random() * 600,
-      -240 + Math.random() * 480,
-      Math.random() > 0.5
-    )
-  }
+/** Enemies never appear closer to the player than this. */
+export const MIN_SPAWN_DISTANCE = 40
+
+const randomInArena = (half: number) => (Math.random() * 2 - 1) * half
+
+// ponytail: too close → shift half an arena sideways. Always far enough, always
+// inside, and no retry loop
+const pickSpawnPoint = (playerEid: number) => {
+  const x = randomInArena(ARENA.HALF_X)
+  const z = randomInArena(ARENA.HALF_Z)
+  const distance = Math.hypot(
+    x - Position.x[playerEid],
+    z - Position.z[playerEid]
+  )
+  if (distance >= MIN_SPAWN_DISTANCE) return { x, z }
+  return { x: x > 0 ? x - ARENA.HALF_X : x + ARENA.HALF_X, z }
+}
+
+// ponytail: 50/50 type split
+const placeEnemy = (eid: number, playerEid: number) => {
+  const { x, z } = pickSpawnPoint(playerEid)
+  const setup = Math.random() > 0.5 ? setupApparition : setupCrawler
+  setup(eid, x, z, Math.random() > 0.5)
 }
 
 const updateSpawners = (
-  world: World,
+  world: SpawnWorld,
   handles: EnemyPoolHandle[],
   dt: number
 ) => {
@@ -57,7 +67,7 @@ const updateSpawners = (
       // ponytail: pool exhausted — backpressure, retry next frame
       if (acquired === -1) break
 
-      placeEnemy(acquired)
+      placeEnemy(acquired, world.playerEid)
       Spawner.spawned[eid] += 1
       Spawner.accumulator[eid] -= interval
     }
@@ -74,7 +84,10 @@ const updateSpawners = (
   }
 }
 
-export function createEnemySpawnSystem(world: World, pools: SpawnPoolConfig[]) {
+export function createEnemySpawnSystem(
+  world: SpawnWorld,
+  pools: SpawnPoolConfig[]
+) {
   const handles = pools.map((config) => config.pool)
 
   const createSpawners = () => {
