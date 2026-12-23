@@ -2,90 +2,91 @@
 
 ## Summary
 
-This repository is a brownfield Next.js 16 app shell with a single App Router
-route, global Tailwind-based styling, and a local validation harness. The code
-is still scaffold-level: there is no `src/` domain tree, no persistence layer,
-and no external service integration configured yet. The repository name and
-lint/dependency rules suggest a future ECS/Three.js game harness, but that shape
-is not implemented in the current tree.
+Metal Against Demons is a horde roguelite that runs entirely in the browser.
+Next.js 16 serves the menu, store and player pages and hosts one game scene. The
+game under `src/game/` uses BitECS for state and Three.js for rendering, with a
+Web Worker pool for movement and animation. There is no backend: progress is
+saved in `localStorage`.
 
 ## Mode
 
 - Mode: brownfield
 - Source: discovery
-- Last Updated: 2026-05-24
+- Last Updated: 2026-12-23
 
 ## Projects
 
-| Name              | Path                           | Role              | Notes                                                                                                 |
-| ----------------- | ------------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------- |
-| Next.js app shell | `.`                            | Web app           | Root App Router scaffold serving `/` from `app/page.tsx`; layout and global styles live under `app/`. |
-| Local QA/tooling  | `tools/` and root config files | Developer tooling | Harness, lint, dependency, test, and complexity checks run locally through `pnpm` scripts.            |
+| Name          | Path                           | Role              | Notes                                                              |
+| ------------- | ------------------------------ | ----------------- | ------------------------------------------------------------------ |
+| Web app       | `app/`                         | Pages             | Menu, game scene, store, player and config routes (App Router).    |
+| Game          | `src/game/`                    | Game runtime      | ECS core, gameplay, rendering, scenarios, systems and UI.          |
+| Local tooling | `tools/` and root config files | Developer tooling | Lint, types, tests, boundaries, unused code and complexity checks. |
 
 ## Capabilities
 
-- Serves a single web route at `/`.
-- Applies global styling through Tailwind CSS v4 and CSS variables in
-  `app/globals.css`.
-- Exposes a Node-based harness that returns structured JSON for agent
-  consumption.
-- Enforces typed linting, complexity limits, boundary rules, and unused-code
-  checks on the current repo shape.
-- Carries path aliases for future `src/game/{ecs,gameplay,rendering}` layers,
-  although those files do not exist yet.
+- Four phases, unlocked in order, that differ in enemy count, pool size and
+  spawn interval.
+- Run loop: enemies chase the player, skills attack automatically, kills drop XP
+  orbs, and each level offers a skill choice.
+- Three skills with upgrades: projectile, red bolt and lightning.
+- Top-down and first-person cameras; keyboard, mouse and touch controls.
+- Meta progression: XP, coins, attribute points and store items are kept between
+  runs.
+- **Intentional for now:** store items have no gameplay effect, and of the
+  player attributes only `attackRange` has one. Do not wire them without a
+  request from the user.
 
 ## Runtime Topology
 
-The runtime is a single Next.js web app backed by local developer tooling. The
-browser loads the root route, Next.js serves the App Router page and static
-assets, and the harness script runs in Node.js when invoked from the command
-line.
+`app/scenes/phase-1/page.tsx` calls `start(phaseId)` on mount and the returned
+`stop()` on unmount. Only one game runs at a time, because component arrays and
+render caches are module-level.
 
-| Component          | Type           | Runtime Or Host | Notes                                                                         |
-| ------------------ | -------------- | --------------- | ----------------------------------------------------------------------------- |
-| Browser client     | Web client     | Browser         | Consumes the root page rendered by Next.js.                                   |
-| Next.js app server | Web app        | Node.js         | Serves the App Router layout, page, and `public/` assets.                     |
-| Harness CLI        | Validation job | Node.js         | Runs lint, typecheck, test, and optionally heavier checks based on diff size. |
+Each frame, while the state is PLAYING: spawn → player controller → boids →
+skills → collision → worker pool → player damage → enemy death → orbs → player
+death → level up → victory. Rendering and the HUD run in every state.
+
+| Component    | Type       | Runtime Or Host | Notes                                                                                             |
+| ------------ | ---------- | --------------- | ------------------------------------------------------------------------------------------------- |
+| Next.js app  | Web app    | Node.js         | Serves pages and assets, and sets the COOP/COEP headers that `SharedArrayBuffer` needs.           |
+| Game loop    | Web client | Browser (main)  | `src/game/main.ts`: systems, rendering and HUD in one `requestAnimationFrame` loop.               |
+| Worker pool  | Web Worker | Browser         | Cores − 1 workers apply velocity and animation over shared memory. Falls back to the main thread. |
+| Boids system | ECS system | Browser (main)  | Fixed 20 Hz tick over a spatial grid. Not in the workers.                                         |
 
 ## Data Stores
 
-| Name | Type | Used By | Notes                                                        |
-| ---- | ---- | ------- | ------------------------------------------------------------ |
-| None | N/A  | N/A     | No database, cache, or other persistent store is configured. |
+| Name                 | Type           | Used By                             | Notes                                 |
+| -------------------- | -------------- | ----------------------------------- | ------------------------------------- |
+| `mad-player`         | `localStorage` | `src/game/core/player/meta.ts`      | Level, XP, coins, points, attributes. |
+| `mad-progress`       | `localStorage` | `src/game/core/progress/storage.ts` | Index of the highest completed phase. |
+| `mad-store-upgrades` | `localStorage` | `src/game/core/store/upgrades.ts`   | Level of each store item.             |
+| Component arrays     | Shared memory  | `src/game/core/shared/constants.ts` | Zeroed when a new world is set up.    |
 
 ## Integrations
 
-| System                                                       | Direction         | Purpose               | Notes                                                              |
-| ------------------------------------------------------------ | ----------------- | --------------------- | ------------------------------------------------------------------ |
-| Next.js                                                      | Runtime framework | Web application shell | App Router project on Next 16.2.6.                                 |
-| React                                                        | Runtime framework | UI rendering          | Used through Next.js and the app route components.                 |
-| Tailwind CSS v4                                              | Styling framework | Global styling        | Imported through `app/globals.css` with `@theme inline`.           |
-| ESLint / dependency-cruiser / Knip / Vitest / Madge / Lizard | Local tooling     | Quality gates         | Wired through `package.json` scripts and `tools/harness/index.ts`. |
+| System          | Direction         | Purpose         | Notes                                                                                          |
+| --------------- | ----------------- | --------------- | ---------------------------------------------------------------------------------------------- |
+| Next.js / React | Runtime framework | Pages           | Next 16.5, React 19.3.                                                                         |
+| BitECS          | Runtime library   | Game state      | 0.4, components as plain typed arrays.                                                         |
+| Three.js        | Runtime library   | Rendering       | 0.188, WebGL renderer with bloom and a damage vignette.                                        |
+| Hosting         | Deploy            | Production site | A push to `main` publishes, according to the project owner. The repo has no deploy descriptor. |
 
 ## Open Questions
 
-- Should the repository evolve into a 3D game harness with ECS and Three.js code
-  under `src/game/*`, or is the current App Router shell only a temporary
-  scaffold?
-- `pnpm` scripts are primary, but `bun.lock` is also present. Which package
-  manager should be treated as canonical?
-- The README still reads like stock create-next-app output and mentions
-  `next/font` and Vercel, but the app code does not currently use those
-  integrations.
-- There is no CI workflow or deployment descriptor in the repo yet.
+- Which hosting service publishes `main`? Nothing in the repo names it.
+- There is no CI workflow: only local Husky hooks check a push to `main`.
+- `bun.lock` is kept next to `pnpm-lock.yaml`. Is it still needed?
+- `README.md` and the page metadata are still the create-next-app defaults.
+- `src/game/core/plugins/` is a plugin registry that nothing uses yet.
+- The `@ecs/*` alias points to `src/game/ecs`, which does not exist.
 
 ## Evidence
 
-- `package.json`
-- `app/layout.tsx`
-- `app/page.tsx`
-- `app/globals.css`
-- `next.config.ts`
-- `tsconfig.json`
-- `eslint.config.mjs`
-- `dependency-cruiser.mjs`
-- `knip.json`
-- `vitest.config.ts`
-- `postcss.config.mjs`
-- `tools/harness/index.ts`
-- `README.md`
+- `package.json`, `next.config.ts`, `tsconfig.json`
+- `app/**/page.tsx`
+- `src/game/main.ts`, `src/game/runLifecycle.ts`
+- `src/game/systems/createWorkerPool.ts`
+- `src/game/core/shared/constants.ts`
+- `src/game/core/phases/definitions.ts`
+- `src/game/core/player/meta.ts`, `src/game/core/store/upgrades.ts`
+- `.husky/pre-commit`, `.husky/pre-push`

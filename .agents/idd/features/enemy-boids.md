@@ -1,6 +1,6 @@
 # Feature: Enemy Boids Movement
 
-> **Status**: `in-progress`
+> **Status**: `complete`
 
 This file is the primary execution and maintenance contract for the feature.
 
@@ -22,7 +22,7 @@ Drive enemy entity movement using Craig Reynolds' boids algorithm — separation
 - [x] **AC10**: Inactive enemies (`Active.isActive === 0`) are skipped by the query.
 - [x] **AC11**: Existing `setupApparition()` and `createApparition()` add `Boids` component + defaults. Pool entities also get `Boids` component.
 - [x] **AC12**: Top-down 2.5D constraint: all boids calculations operate on x/z plane only. `Position.y` is never read or written.
-- [x] **AC13**: Default boids parameters defined as constants: `MAX_SPEED=15`, `PERCEPTION_RADIUS=8`, `SEPARATION_RADIUS=3`, `SEPARATION_WEIGHT=1.5`, `ALIGNMENT_WEIGHT=1.0`, `COHESION_WEIGHT=1.0`, `PURSUIT_WEIGHT=2.0`.
+- [x] **AC13**: Default boids parameters are defined in `BOIDS_DEFAULTS`: `MAX_SPEED=15`, `PERCEPTION_RADIUS=25`, `SEPARATION_RADIUS=3.5`, `SEPARATION_WEIGHT=12`, `ALIGNMENT_WEIGHT=1.0`, `COHESION_WEIGHT=0.2`, `PURSUIT_WEIGHT=2.0`.
 
 ## Details
 
@@ -81,7 +81,8 @@ Drive enemy entity movement using Craig Reynolds' boids algorithm — separation
 - Boids is O(n²) in the worst case (each enemy checks all others). With 1000 enemies, that's ~1M distance checks per frame.
 - **Mitigation**: The perception radius limits the effective neighborhood — but the naive loop still iterates all enemies for each enemy.
 - **Mitigation**: `separationRadius` (smaller, ~3 units) can early-exit distance checks — if `distance > perceptionRadius`, skip all three forces.
-- **Spatial optimization out of scope**: Grid/spatial hash partitioning is not required for this feature.
+- **Spatial grid**: neighbors come from the 3×3 cells of 8 units around the enemy, so perception never reaches past 16 units even though the radius is 25.
+- The system ticks at a fixed 20 Hz, and enemies far from the player use smaller radii (LOD).
 - Boids runs on main thread (not worker pool) because it reads/writes across all enemy entities and neighbor data is shared.
 - 1000 enemies × 3 neighborhood loops × 1000 checks ≈ 3M distance checks per frame. At 60fps this is ~50M/s. `Math.hypot` is fast but measurable. Consider `dx*dx + dz*dz` compare against squared radii to avoid `Math.sqrt` in inner loop.
 
@@ -118,11 +119,11 @@ export const Boids = {
 // Default boids params (used in entity setup)
 export const BOIDS_DEFAULTS = {
   MAX_SPEED: 15,
-  PERCEPTION_RADIUS: 8,
-  SEPARATION_RADIUS: 3,
-  SEPARATION_WEIGHT: 1.5,
+  PERCEPTION_RADIUS: 25,
+  SEPARATION_RADIUS: 3.5,
+  SEPARATION_WEIGHT: 12,
   ALIGNMENT_WEIGHT: 1.0,
-  COHESION_WEIGHT: 1.0,
+  COHESION_WEIGHT: 0.2,
   PURSUIT_WEIGHT: 2.0
 }
 
@@ -173,21 +174,21 @@ export function createBoidsSystem(world: World) {
 
 ## Glossary
 
-| Location                                                          | Type     | Description                                                                        |
-| ----------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
-| `.agents/idd/features/enemy-boids.md`                             | file     | This feature spec.                                                                 |
-| `src/game/core/shared/components/Boids.ts`                        | file     | New `Boids` component definition with 7 per-entity f32 fields + constants.         |
-| `src/game/core/enemies/systems/boidsSystem.ts`                    | file     | New boids system: `createBoidsSystem(world)` factory, returns `{ update(dt) }`.    |
-| `src/game/core/enemies/systems/boidsSystem.ts::createBoidsSystem` | function | Factory that wires `world.playerEid` access and returns the update closure.        |
-| `src/game/core/enemies/systems/boidsSystem.ts::computeSeparation` | function | (internal) Separation force: push away from neighbors within separationRadius.     |
-| `src/game/core/enemies/systems/boidsSystem.ts::computeAlignment`  | function | (internal) Alignment force: average velocity of neighbors within perceptionRadius. |
-| `src/game/core/enemies/systems/boidsSystem.ts::computeCohesion`   | function | (internal) Cohesion force: average position of neighbors within perceptionRadius.  |
-| `src/game/core/enemies/systems/boidsSystem.ts::computePursuit`    | function | (internal) Pursuit force: steer toward player position.                            |
-| `src/game/core/enemies/systems/boidsSystem.ts::clampVelocity`     | function | (internal) Clamp combined force magnitude to maxSpeed, write to Velocity.x/z.      |
-| `src/game/core/enemies/entity.ts::setupApparition`                | function | Updated to add `Boids` component + defaults.                                       |
-| `src/game/core/enemies/entity.ts::createApparition`               | function | Updated to add `Boids` component + defaults.                                       |
-| `src/game/core/enemies/pool/enemyPool.ts::createEnemyPool`        | function | Updated to add `Boids` component in pool component list.                           |
-| `src/game/main.ts::start`                                         | function | Updated to create boids system and wire into game loop before worker pool.         |
-| `src/game/core/shared/constants.ts`                               | file     | No changes needed — existing `sab.f32()` used for Boids component.                 |
-| `src/game/systems/processors.ts`                                  | file     | No changes needed — existing velocity integration moves boids-driven entities.     |
-| `src/game/systems/createWorkerPool.ts`                            | file     | No changes needed — worker pool already integrates velocity for all animated ents. |
+| Location                                                                | Type     | Description                                                                        |
+| ----------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `.agents/idd/features/enemy-boids.md`                                   | file     | This feature spec.                                                                 |
+| `src/game/core/shared/components/Boids.ts`                              | file     | New `Boids` component definition with 7 per-entity f32 fields + constants.         |
+| `src/game/core/enemies/systems/boidsSystem.ts`                          | file     | New boids system: `createBoidsSystem(world)` factory, returns `{ update(dt) }`.    |
+| `src/game/core/enemies/systems/boidsSystem.ts::createBoidsSystem`       | function | Factory that wires `world.playerEid` access and returns the update closure.        |
+| `src/game/core/enemies/systems/boidsSystem.ts::processNeighborPair`     | function | (internal) Adds one neighbor to the separation, alignment and cohesion totals.     |
+| `src/game/core/enemies/systems/boidsSystem.ts::normalizeFlockingForces` | function | (internal) Turns the alignment and cohesion totals into weighted forces.           |
+| `src/game/core/enemies/systems/boidsSystem.ts::buildSpatialGrid`        | function | (internal) Groups enemies by grid cell on every tick.                              |
+| `src/game/core/enemies/systems/boidsSystem.ts::computePursuitDirection` | function | (internal) Unit vector toward the player.                                          |
+| `src/game/core/enemies/systems/boidsSystem.ts::clampVelocity`           | function | (internal) Clamp combined force magnitude to maxSpeed, write to Velocity.x/z.      |
+| `src/game/core/enemies/entity.ts::setupApparition`                      | function | Updated to add `Boids` component + defaults.                                       |
+| `src/game/core/enemies/entity.ts::createApparition`                     | function | Updated to add `Boids` component + defaults.                                       |
+| `src/game/core/enemies/pool/enemyPool.ts::createEnemyPool`              | function | Updated to add `Boids` component in pool component list.                           |
+| `src/game/main.ts::start`                                               | function | Updated to create boids system and wire into game loop before worker pool.         |
+| `src/game/core/shared/constants.ts`                                     | file     | No changes needed — existing `sab.f32()` used for Boids component.                 |
+| `src/game/systems/processors.ts`                                        | file     | No changes needed — existing velocity integration moves boids-driven entities.     |
+| `src/game/systems/createWorkerPool.ts`                                  | file     | No changes needed — worker pool already integrates velocity for all animated ents. |

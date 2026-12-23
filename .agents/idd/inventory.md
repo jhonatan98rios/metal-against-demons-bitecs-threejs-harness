@@ -2,64 +2,74 @@
 
 ## Summary
 
-A single Next.js App Router shell plus local QA tooling. There are no domain
-modules, data models, or backend jobs yet.
+One Next.js app with five pages, one browser game under `src/game/`, and local
+QA tooling. No backend, API routes or database.
 
 ## Projects
 
-| Name                 | Path                           | Role             | Notes                                                                       |
-| -------------------- | ------------------------------ | ---------------- | --------------------------------------------------------------------------- |
-| Web app shell        | `.`                            | App Router app   | Root route and global styling live under `app/`; no `src/` tree exists yet. |
-| Tooling / automation | `tools/` and root config files | Local validation | Harness and quality configs live outside the app tree.                      |
+| Name          | Path                           | Role             | Notes                                  |
+| ------------- | ------------------------------ | ---------------- | -------------------------------------- |
+| Web app       | `app/`                         | App Router pages | Menu, scene, store, player and config. |
+| Game          | `src/game/`                    | Game runtime     | Started by the scene page.             |
+| Local tooling | `tools/` and root config files | Validation       | Harness script and quality configs.    |
 
 ## Modules
 
-| Name              | Path                                                                                                                                                    | Role              | Notes                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------- |
-| Root layout       | `app/layout.tsx`                                                                                                                                        | App shell         | Defines the `<html>` / `<body>` wrapper and root metadata.                      |
-| Home page         | `app/page.tsx`                                                                                                                                          | Route component   | Renders the `/` route; currently an empty centered shell.                       |
-| Global stylesheet | `app/globals.css`                                                                                                                                       | Styling module    | Imports Tailwind v4, defines theme variables, and sets body defaults.           |
-| Harness script    | `tools/harness/index.ts`                                                                                                                                | Validation runner | Runs lint/typecheck/test and optional heavy checks in parallel, returning JSON. |
-| Tooling configs   | `package.json`, `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `dependency-cruiser.mjs`, `knip.json`, `vitest.config.ts`, `postcss.config.mjs` | Config            | Define scripts, aliases, lint/boundary rules, tests, and styling integration.   |
+| Name        | Path                                 | Role          | Notes                                                               |
+| ----------- | ------------------------------------ | ------------- | ------------------------------------------------------------------- |
+| Bootstrap   | `src/game/core/bootstrap/`           | ECS setup     | Creates the world, player, camera and state entities.               |
+| Enemies     | `src/game/core/enemies/`             | ECS domain    | Apparition and crawler, pool, spawner, boids, damage and death.     |
+| Orbs        | `src/game/core/orbs/`                | ECS domain    | XP orb pool, magnet and collection.                                 |
+| Projectiles | `src/game/core/projectiles/`         | ECS domain    | Pool, spawn, collision and despawn shared by the skills.            |
+| Skills      | `src/game/core/skills/`              | ECS domain    | Registry, manager and the three skill definitions.                  |
+| Player      | `src/game/core/player/`              | ECS domain    | Entity, level up, death and saved meta progression.                 |
+| Phases      | `src/game/core/phases/`, `progress/` | Game data     | Phase list and unlock progress.                                     |
+| Store       | `src/game/core/store/`               | Game data     | Item catalog, prices and saved levels.                              |
+| Shared      | `src/game/core/shared/`              | ECS shared    | Common components, shared-memory allocation and damage helper.      |
+| Gameplay    | `src/game/gameplay/`                 | Input         | Keyboard, joystick, camera look and character controller.           |
+| Rendering   | `src/game/rendering/`                | Three.js      | Renderer, instanced enemies and orbs, sprites, popups and vignette. |
+| Scenarios   | `src/game/scenarios/`                | Three.js      | Desert ground and road.                                             |
+| Systems     | `src/game/systems/`                  | Cross-domain  | Game state, camera, victory and worker pool.                        |
+| UI          | `src/game/ui/`                       | DOM           | HUD, level-up modal, camera button and first-person hands.          |
+| Run control | `src/game/runLifecycle.ts`           | Orchestration | Restart, starting skills and end-of-run rewards.                    |
 
 ## Entrypoints
 
-| Name                   | Path                     | Type              | Notes                             |
-| ---------------------- | ------------------------ | ----------------- | --------------------------------- |
-| App Router root layout | `app/layout.tsx`         | App entrypoint    | Root layout for all routes.       |
-| Home route             | `app/page.tsx`           | Route entrypoint  | Handles `/`.                      |
-| Harness CLI            | `tools/harness/index.ts` | Script entrypoint | Invoked by `pnpm harness`.        |
-| Next config            | `next.config.ts`         | Framework config  | Default `NextConfig` placeholder. |
+| Name        | Path                              | Type              | Notes                                |
+| ----------- | --------------------------------- | ----------------- | ------------------------------------ |
+| Root layout | `app/layout.tsx`                  | App entrypoint    | Wraps every route.                   |
+| Game start  | `src/game/main.ts`                | Game entrypoint   | `start(phaseId)` returns `stop()`.   |
+| Game worker | `src/game/systems/game.worker.ts` | Worker entrypoint | Processes one partition of entities. |
+| Harness CLI | `tools/harness/index.ts`          | Script entrypoint | Run with `pnpm harness`.             |
 
 ## Routes
 
-| Route | Method | Path           | Notes                                                            |
-| ----- | ------ | -------------- | ---------------------------------------------------------------- |
-| `/`   | GET    | `app/page.tsx` | Current home page; no dynamic data or nested routes are defined. |
+| Route                        | Method | Path                          | Notes                                               |
+| ---------------------------- | ------ | ----------------------------- | --------------------------------------------------- |
+| `/`                          | GET    | `app/page.tsx`                | Menu with the phase carousel.                       |
+| `/scenes/phase-1?phase=<id>` | GET    | `app/scenes/phase-1/page.tsx` | Game scene for every phase, despite the route name. |
+| `/store`                     | GET    | `app/store/page.tsx`          | Item shelves and upgrade modal.                     |
+| `/player`                    | GET    | `app/player/page.tsx`         | Attributes and upgrade points.                      |
+| `/config`                    | GET    | `app/config/page.tsx`         | Settings page.                                      |
 
 ## Data Models
 
-| Name | Path | Type | Notes                                                        |
-| ---- | ---- | ---- | ------------------------------------------------------------ |
-| None | N/A  | N/A  | No persistence-backed or domain data models are defined yet. |
+| Name          | Path                                  | Type          | Notes                                   |
+| ------------- | ------------------------------------- | ------------- | --------------------------------------- |
+| `PlayerState` | `src/game/core/player/meta.ts`        | Saved state   | Level, XP, coins, points, attributes.   |
+| `StoreItem`   | `src/game/core/store/upgrades.ts`     | Static data   | 12 items, up to level 10 each.          |
+| `PhaseDef`    | `src/game/core/phases/definitions.ts` | Static data   | Enemy count, pool size, spawn interval. |
+| Components    | `src/game/core/*/components/`         | ECS component | Shared typed arrays indexed by entity.  |
 
 ## Jobs
 
-| Name                  | Path                                        | Trigger            | Notes                                                                                                                            |
-| --------------------- | ------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Local harness         | `tools/harness/index.ts` via `pnpm harness` | Manual / pre-merge | Runs lint, typecheck, and test in parallel; adds `depcruise`, `knip`, and `complexity` when the diff exceeds 100 inserted lines. |
-| Circular import check | `package.json` via `pnpm imports`           | Manual             | Runs `madge` against `src`; currently points at a non-existent `src/` tree.                                                      |
+| Name            | Path                | Trigger    | Notes                             |
+| --------------- | ------------------- | ---------- | --------------------------------- |
+| Pre-commit hook | `.husky/pre-commit` | git commit | lint-staged, lint and typecheck.  |
+| Pre-push hook   | `.husky/pre-push`   | git push   | `pnpm validate:full`.             |
+| Local harness   | `tools/harness/`    | Manual     | Runs the checks and returns JSON. |
 
 ## Evidence
 
-- `app/layout.tsx`
-- `app/page.tsx`
-- `app/globals.css`
-- `tools/harness/index.ts`
-- `package.json`
-- `tsconfig.json`
-- `eslint.config.mjs`
-- `dependency-cruiser.mjs`
-- `knip.json`
-- `vitest.config.ts`
-- `postcss.config.mjs`
+- `app/`, `src/game/`, `tools/harness/index.ts`
+- `package.json`, `.husky/`

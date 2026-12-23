@@ -1,6 +1,6 @@
 # Feature: XP Orbs on Enemy Death
 
-> **Status**: `partial`
+> **Status**: `complete`
 
 This file is the primary execution and maintenance contract for the feature.
 
@@ -20,7 +20,7 @@ the player and grants its carried `Enemy.xpValue` XP when collected.
 - [x] **AC6**: Orbs render as a single light-blue sprite through the existing instanced-mesh path (one draw call, no per-entity `THREE.Mesh`), hidden while pooled/inactive.
 - [x] **AC7**: Orb pool size is derived from the phase so active orbs can never exhaust the pool (max concurrent orbs = total enemies), i.e. no XP is lost to a failed `acquire`.
 - [x] **AC8**: Restart calls `releaseAll()` on the orb pool so no leftover orb from the previous run can grant XP after the reset.
-- [ ] **AC9**: One colocated vitest covers the magnet step and the XP grant on collection; `pnpm validate:full` reports no errors. _(Test written at `src/game/core/orbs/orbSystems.test.ts`; `lint`, `typecheck`, and `depcruise` pass. `vitest` and `knip` crash with SIGILL in this environment, so the suite was verified with a `tsx` + `assert` reproduction instead.)_
+- [x] **AC9**: One colocated vitest covers the magnet step and the XP grant on collection; `pnpm validate:full` reports no errors.
 
 ## Details
 
@@ -39,7 +39,7 @@ the player and grants its carried `Enemy.xpValue` XP when collected.
 
 - Magnet/pickup radius upgrades, the `luck` attribute, orb XP multipliers, or skill-driven pickup.
 - Orb tiers (small/large/value classes), bobbing/pulse animation, sounds, floating "+XP" popups.
-- Auto-vacuum of leftover orbs on victory.
+- Pulling leftover orbs on screen at victory. Their XP is granted (see `run-lifecycle.md`).
 - Fixing the pre-existing worker-pool quirk described under Risks.
 
 ### Implementation Plan

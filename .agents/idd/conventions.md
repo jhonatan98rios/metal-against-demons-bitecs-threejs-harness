@@ -2,20 +2,20 @@
 
 ## Summary
 
-The repo uses a minimal Next.js App Router scaffold with TypeScript, Tailwind
-CSS v4, and strict local quality tooling. Formatting is Prettier-driven,
-linting is typed ESLint with additional functional and boundary rules, and the
-current source tree is intentionally small.
+TypeScript everywhere, Prettier formatting and strict local checks. Game code
+lives under `src/game/`, split into layers that ESLint and dependency-cruiser
+enforce.
 
 ## Languages And Tooling
 
-| Area                   | Choice                                       | Notes                                                                                                                    |
-| ---------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Languages              | TypeScript, TSX, CSS, JSON, MJS              | App code is TypeScript-first; configs use ESM where practical.                                                           |
-| Package Managers       | pnpm primary; bun lockfile also present      | `package.json` scripts are written for `pnpm`, but `bun.lock` exists too, so the canonical manager is not fully settled. |
-| Frameworks             | Next.js 16.2.6, React 19.2.4, Tailwind CSS 4 | App Router lives under `app/`.                                                                                           |
-| Linters And Formatters | ESLint 9, Prettier 3                         | `eslint.config.mjs` uses typed rules; Prettier config is embedded in `package.json`.                                     |
-| Test Tooling           | Vitest 4                                     | Config exists, but no tests are present yet.                                                                             |
+| Area                   | Choice                                   | Notes                                                                  |
+| ---------------------- | ---------------------------------------- | ---------------------------------------------------------------------- |
+| Languages              | TypeScript, TSX, CSS, JSON, MJS          | TypeScript-first, `strict: true`.                                      |
+| Package Managers       | pnpm                                     | The scripts and hooks use pnpm. `bun.lock` is also present.            |
+| Frameworks             | Next.js 16.5, React 19.3, Tailwind CSS 4 | App Router under `app/`.                                               |
+| Game Libraries         | BitECS 0.4, Three.js 0.188               | Used only under `src/game/`.                                           |
+| Linters And Formatters | ESLint 9, Prettier 3                     | Typed rules in `eslint.config.mjs`; Prettier config in `package.json`. |
+| Test Tooling           | Vitest 4                                 | Node environment, no DOM.                                              |
 
 ## Formatting
 
@@ -30,30 +30,26 @@ current source tree is intentionally small.
 - Files: follow Next.js conventions such as `layout.tsx`, `page.tsx`, and
   `globals.css`; config files stay lowercase and descriptive.
 - Functions: camelCase for helpers and `main` for the harness entrypoint.
-- Classes: none currently.
-- Tests: no test naming pattern is established yet; keep Vitest specs colocated
-  with the code they cover when tests are added.
+- Classes: PascalCase, used for DOM widgets such as `PlayerHUD`.
+- Factories: `createX()` returns an object of functions; systems expose
+  `update()`.
+- Tests: `<module>.test.ts`.
 
 ## Imports And Boundaries
 
-- Prefer repo-root aliases from `tsconfig.json` when shared code appears:
-  `@/*`, `@ecs/*`, `@gameplay/*`, and `@rendering/*`.
-- Keep the App Router shell in `app/` and future game code under `src/game/*`
-  if that tree is introduced.
-- Respect the configured boundaries: `ecs` should not import `rendering`;
-  `gameplay` may depend on `ecs`; `rendering` may depend on `ecs`; `ui` may
-  depend on `ui`, `ecs`, and `gameplay`.
-- Avoid circular imports; `madge` and `depcruise` are intended to catch them.
-- No shared-module import conventions are established yet beyond the aliases and
-  local relative imports used today.
+- `app/` imports the game through `@/src/game/...`. Game code uses relative
+  imports.
+- `core` imports only `core`; `gameplay` and `rendering` may import `core`; `ui`
+  may import `core` and `gameplay`.
+- `main.ts` and `runLifecycle.ts` connect the layers.
+- Circular imports fail `pnpm depcruise`.
 
 ## Testing
 
-- `vitest.config.ts` sets `passWithNoTests: true`, so the repo currently tolerates
-  an empty test suite.
-- No test files exist in the tree today.
-- When tests are added, prefer deterministic unit tests over broad integration
-  harnesses unless a feature spec says otherwise.
+- Tests sit next to the code they cover, named `*.test.ts`.
+- They run in Node. Stub `window` for code that needs it, and check DOM and
+  WebGL behavior in a browser.
+- Prefer deterministic unit tests that build a real world with `setupWorld()`.
 
 ## Logging And Errors
 
@@ -72,22 +68,36 @@ current source tree is intentionally small.
 | TypeScript      | Keep `strict: true` assumptions in mind and use the configured path aliases for shared code.                    | Disabling type checking or leaning on `any` as a default escape hatch. |
 | Harness         | Emit machine-readable JSON and keep check ordering explicit.                                                    | Shell scripts that only print human text.                              |
 
+### ECS and lint patterns
+
+- Numeric component fields come from `sab` in `core/shared/constants.ts`, so
+  workers can read them and a new game can clear them.
+- Pooled entities are hidden with the `Inactive` tag; queries use
+  `Not(Inactive)`.
+- `let` needs an ESLint disable comment. Limits: complexity 8, 50 lines per
+  function, 500 per file, 5 parameters.
+- `// ponytail:` comments explain why a shortcut or limit exists.
+
 ## Component Locations
 
-| Component Type         | Preferred Location | Notes                                                    |
-| ---------------------- | ------------------ | -------------------------------------------------------- |
-| App route/layout UI    | `app/`             | Current web surface.                                     |
-| Global styling         | `app/globals.css`  | Tailwind import and theme variables live here.           |
-| Static assets          | `public/`          | Icons and other files served by Next.js.                 |
-| Tooling and scripts    | `tools/`           | Harness and future developer automation.                 |
-| Future ECS/game layers | `src/game/*`       | Reserved by aliases and lint rules, but not present yet. |
+| Component Type        | Preferred Location                           | Notes                                              |
+| --------------------- | -------------------------------------------- | -------------------------------------------------- |
+| App route/layout UI   | `app/`                                       | Current web surface.                               |
+| Global styling        | `app/globals.css`                            | Tailwind import and theme variables live here.     |
+| Static assets         | `public/`                                    | Icons and other files served by Next.js.           |
+| Tooling and scripts   | `tools/`                                     | Harness and future developer automation.           |
+| ECS and game rules    | `src/game/core/`                             | Components, entities, pools and systems by domain. |
+| Input and controllers | `src/game/gameplay/`                         | Keyboard, touch, mouse and character movement.     |
+| Three.js code         | `src/game/rendering/`, `src/game/scenarios/` | Renderer and level geometry.                       |
+| Game DOM              | `src/game/ui/`                               | HUD, modals and overlays.                          |
 
 ## Anti-Patterns
 
 - Do not introduce circular dependencies or import cycles.
 - Do not let ECS code depend on rendering code.
-- Do not add new abstractions just to mimic a future `src/` tree before that
-  tree exists.
+- Do not add a listener, worker or loop without a matching `destroy()` reached
+  from the `stop()` that `start()` returns.
+- Do not create an entity per shot, enemy or orb during play; use the pools.
 - Do not treat the scaffold README as the source of truth for runtime behavior.
 
 ## Evidence
@@ -103,3 +113,4 @@ current source tree is intentionally small.
 - `app/page.tsx`
 - `app/globals.css`
 - `tools/harness/index.ts`
+- `src/game/`

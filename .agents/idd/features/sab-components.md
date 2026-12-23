@@ -116,12 +116,14 @@ const Component = {
 
 ## Glossary
 
-| Location                                      | Type     | Description                                    |
-| --------------------------------------------- | -------- | ---------------------------------------------- |
-| `src/game/core/shared/constants.ts`           | file     | `MAX_ENTITIES = 100000`                        |
-| `src/game/core/shared/components/*.ts`        | 11 files | All numeric fields migrated to SAB TypedArrays |
-| `src/game/core/player/components.ts`          | file     | Player component migrated                      |
-| `src/game/core/enemies/components/Enemy.ts`   | file     | Enemy component migrated                       |
-| `src/game/core/player/entity.ts`              | file     | Added `Active` component + `isActive=1`        |
-| `src/game/rendering/createRenderSystem.ts`    | file     | Query includes `Active`                        |
-| `src/game/rendering/createAnimationSystem.ts` | file     | Query includes `Active`                        |
+`createAnimationSystem` was replaced by the worker pool, which does the same work.
+
+| Location                                    | Type     | Description                                    |
+| ------------------------------------------- | -------- | ---------------------------------------------- |
+| `src/game/core/shared/constants.ts`         | file     | `MAX_ENTITIES = 100000`                        |
+| `src/game/core/shared/components`           | 11 files | All numeric fields migrated to SAB TypedArrays |
+| `src/game/core/player/components.ts`        | file     | Player component migrated                      |
+| `src/game/core/enemies/components/Enemy.ts` | file     | Enemy component migrated                       |
+| `src/game/core/player/entity.ts`            | file     | Added `Active` component + `isActive=1`        |
+| `src/game/rendering/createRenderSystem.ts`  | file     | Query includes `Active`                        |
+| `src/game/systems/createWorkerPool.ts`      | file     | Query includes `Active`                        |

@@ -1,6 +1,6 @@
 # Feature: Phase System & Victory Condition
 
-> **Status**: `draft`
+> **Status**: `complete`
 
 This file is the primary execution and maintenance contract for the feature.
 
@@ -10,16 +10,16 @@ Replace the fixed-100-enemy spawn with a data-driven phase definition system. Ea
 
 ## Acceptance Criteria
 
-- [ ] **AC1**: Phase definitions exist as a data structure (`src/game/core/phases/definitions.ts`) with at minimum 3 phases. Each entry has `id`, `name`, `description`, `enemyCount`, and `poolSize`. Enemy count starts modest (~20) and ramps per phase (~20, ~50, ~100).
-- [ ] **AC2**: `createEnemyPool` is called with `poolSize` from the selected phase (not hardcoded 100). `spawnEnemies` uses `enemyCount` from the phase.
-- [ ] **AC3**: `GameState` extended with `VICTORY = 4`. `createGameStateSystem` gains a `setVictory()` method. The HUD knows about the VICTORY state for overlay rendering.
-- [ ] **AC4**: `createVictorySystem` system checks every frame: if active enemy count is zero, triggers victory. Enemy count is determined via a `query(world, [Active, Enemy])` filtered by `Active.isActive[eid] === 1`, giving O(n) over the pool. Runs after `deathSystem` in the loop.
-- [ ] **AC5**: Victory screen shows a "VICTORY" overlay with the phase name and a button that navigates to `/`. Pressing the button triggers `router.push('/')`. The overlay replaces the game-over/level-up overlays — VICTORY is also a terminal state that pauses the game loop.
-- [ ] **AC6**: During VICTORY state, game systems (controller, boids, damage, death, etc.) are NOT updated — only render and HUD. Same pattern as GAME_OVER already follows.
-- [ ] **AC7**: Home page (`app/page.tsx`) shows a phase selection list. Each item displays phase name + description (includes enemy count). Has a "Select" button for each phase.
-- [ ] **AC8**: Selecting a phase navigates to `/scenes/phase-1?phase=<id>`. The phase-1 page reads `searchParams.phase` and passes it to `start(phaseId)`.
-- [ ] **AC9**: `start()` accepts an optional `phaseId: string` parameter. If omitted, defaults to the first phase. The selected phase's `enemyCount` and `poolSize` drive `spawnEnemies` and `createEnemyPool`.
-- [ ] **AC10**: Phase definitions are imported by `app/page.tsx` to render the selection list — shared data, no duplication.
+- [x] **AC1**: `src/game/core/phases/definitions.ts` defines four phases with `id`, `name`, `description`, `enemyCount`, `poolSize`, `spawnInterval` and `scenario` (200, 200, 300 and 5000 enemies).
+- [x] **AC2**: `createEnemyPool` uses the phase's `poolSize`, and the spawner uses its `enemyCount` and `spawnInterval`.
+- [x] **AC3**: `GameState` extended with `VICTORY = 4`. `createGameStateSystem` gains a `setVictory()` method. The HUD knows about the VICTORY state for overlay rendering.
+- [x] **AC4**: `createVictorySystem` triggers victory when no enemy is active and no spawner is left. Runs after `deathSystem` in the loop.
+- [x] **AC5**: The victory screen shows "VICTORY" and a Return to Menu button, which stops the game and loads `/`.
+- [x] **AC6**: During VICTORY state, game systems (controller, boids, damage, death, etc.) are NOT updated — only render and HUD. Same pattern as GAME_OVER already follows.
+- [x] **AC7**: The home page shows the phases in a carousel with name and description. Locked phases cannot be opened.
+- [x] **AC8**: Selecting a phase navigates to `/scenes/phase-1?phase=<id>`. The phase-1 page reads `searchParams.phase` and passes it to `start(phaseId)`.
+- [x] **AC9**: `start()` accepts an optional `phaseId`. A missing, unknown or locked phase falls back to the first one.
+- [x] **AC10**: Phase definitions are imported by `app/page.tsx` to render the selection list — shared data, no duplication.
 
 ## Details
 
@@ -29,15 +29,14 @@ Replace the fixed-100-enemy spawn with a data-driven phase definition system. Ea
 - Victory check uses `query` + `Active.isActive` filter — a single loop over pooled enemies. Not a counter accumulator (avoid drift bugs).
 - `VICTORY` state is treated identically to `GAME_OVER` in the game loop guard: only `render`, `camera`, `billboard` update. No input processing beyond the victory button.
 - HUD overlay for VICTORY follows the same pattern as PAUSED/GAME_OVER — `createOverlay(text, subtext)`.
-- Home page is a server component, but phase data is plain TS objects — works in both server and client contexts.
+- Phase data is plain TS objects, so pages and the game share it.
 - Route: `/` → home with phase list. `/scenes/phase-1?phase=<id>` → game scene. No new routes needed.
 
 ### Out of Scope
 
-- No phase unlocking/progression. All phases are available immediately from the home screen.
 - No difficulty curve beyond enemy count. Enemy stats, spawn patterns, and AI are identical across phases.
 - No between-phase transition screen during gameplay (endless runner with end-of-phase victory, not sequential waves).
-- No persistent victory state (localStorage, backend) — each phase is a self-contained run.
+- No saved run state. Only the highest completed phase is saved, to unlock the next one.
 - No phase deletion callback (phases are static definitions, not runtime entities to be deleted).
 
 ---
@@ -55,7 +54,6 @@ Replace the fixed-100-enemy spawn with a data-driven phase definition system. Ea
 
 ### External Dependencies
 
-- `next/navigation` `useRouter` on victory button for client-side redirect.
 - No new npm packages.
 
 ---
@@ -119,6 +117,6 @@ Use glossary anchors to reconnect later maintenance work to the source code that
 | `src/game/systems/gameStateSystem.ts`          | file (modify) | Add `setVictory()` method. Handle VICTORY alongside GAME_OVER in terminal state handler.            |
 | `src/game/systems/victorySystem.ts`            | file (new)    | `createVictorySystem`: queries active enemies, calls `onVictory` callback when zero remain.         |
 | `src/game/main.ts`                             | file (modify) | Accept `phaseId`, use phase data for pool/spawn, wire `createVictorySystem`, guard loop on VICTORY. |
-| `src/game/ui/PlayerHUD.ts`                     | file (modify) | Add VICTORY overlay with phase name + "Return to Menu" button wired to `router.push('/')`.          |
+| `src/game/ui/PlayerHUD.ts`                     | file (modify) | Add VICTORY overlay with a "Return to Menu" button.                                                 |
 | `app/page.tsx`                                 | file (modify) | Phase selection list: name, description, select button → navigates with `phase` query param.        |
 | `app/scenes/phase-1/page.tsx`                  | file (modify) | Read `searchParams.phase`, pass to `start(phaseId)`.                                                |

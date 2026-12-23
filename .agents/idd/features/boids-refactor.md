@@ -1,6 +1,6 @@
 # Feature: Boids System Refactoring
 
-> **Status**: `draft`
+> **Status**: `partial`
 
 This file is the primary execution and maintenance contract for the feature.
 
@@ -10,19 +10,19 @@ Refactor `boidsSystem.ts` to eliminate global mutable state, extract pure functi
 
 ## Acceptance Criteria
 
-- [ ] **AC1**: All 21 module-level `let` variables eliminated or encapsulated in a per-instance context object.
-- [ ] **AC2**: `processNeighborPair`, `computePursuitDirection`, `normaliseFlockingForces` converted to pure functions returning values instead of mutating globals.
-- [ ] **AC3**: `_debugLodSkipped` removed (never incremented — dead metric).
-- [ ] **AC4**: Debug metrics gated behind a flag (`DEBUG_BOIDS` constant) and stripped from hot path core computation.
-- [ ] **AC5**: `clampVelocity` returns clamped `{x, z}` instead of writing `Velocity` component directly.
-- [ ] **AC6**: `processEntity` complexity reduced below lizard limit of 8 via extracted pure helpers.
-- [ ] **AC7**: Naming normalized: `normalise` → `normalize` (American English), `_sepX/_sepZ` → full names, `_cohX/_cohZ` → full names.
-- [ ] **AC8**: `_gridBuckets` global grid moved into `createBoidsSystem` closure or context object.
-- [ ] **AC9**: `BOID_TERMS` type cast eliminated (use `as const` tuple compatible with `query`).
-- [ ] **AC10**: `percRadSq` renamed to `perceptionRadSq` for clarity.
-- [ ] **AC11**: Glossary in `enemy-boids.md` updated to match actual function names after refactor.
-- [ ] **AC12**: No externally observable behavior changes — refactored system produces identical velocity output.
-- [ ] **AC13**: File size reduced from 373 lines (target ~250 after simplification).
+- [x] **AC1**: All 21 module-level `let` variables eliminated or encapsulated in a per-instance context object.
+- [ ] **AC2**: `processNeighborPair`, `computePursuitDirection`, `normaliseFlockingForces` converted to pure functions returning values instead of mutating globals. _(Open: `processNeighborPair` still writes to the accumulator it receives, to avoid allocating per pair.)_
+- [x] **AC3**: `_debugLodSkipped` removed (never incremented — dead metric).
+- [x] **AC4**: Debug metrics gated behind a flag (`DEBUG_BOIDS` constant) and stripped from hot path core computation.
+- [x] **AC5**: `clampVelocity` returns clamped `{x, z}` instead of writing `Velocity` component directly.
+- [x] **AC6**: `processEntity` complexity reduced below lizard limit of 8 via extracted pure helpers.
+- [x] **AC7**: Naming normalized: `normalise` → `normalize` (American English), `_sepX/_sepZ` → full names, `_cohX/_cohZ` → full names.
+- [x] **AC8**: `_gridBuckets` global grid moved into `createBoidsSystem` closure or context object.
+- [x] **AC9**: `BOID_TERMS` type cast eliminated (use `as const` tuple compatible with `query`).
+- [x] **AC10**: `percRadSq` renamed to `perceptionRadSq` for clarity.
+- [x] **AC11**: Glossary in `enemy-boids.md` updated to match actual function names after refactor.
+- [ ] **AC12**: No externally observable behavior changes — refactored system produces identical velocity output. _(Open: never measured against the version before the refactor.)_
+- [ ] **AC13**: File size reduced from 373 lines (target ~250 after simplification). _(Open: the file has 458 lines.)_
 
 ## Details
 

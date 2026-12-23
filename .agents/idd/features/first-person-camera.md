@@ -70,10 +70,7 @@ These are not suggestions. Any implementation of this feature MUST comply:
 - [x] **AC13 — Resuming relocks in the same click.** The HUD Resume button and
       the level-up card click are user gestures, so they re-request pointer
       lock in the same click (no extra click needed to look again).
-- [ ] **AC14 — `pnpm validate:full` passes** with zero errors. **Blocked by a
-      pre-existing, unrelated failure** (`src/game/core/player/meta.test.ts:80`,
-      `addMoney` clamps to 0 but the test expects 30). Reproduces on `HEAD`
-      without this feature's changes. All other gates pass.
+- [x] **AC14 — `pnpm validate:full` passes** with zero errors.
 
 ## Details
 

@@ -24,14 +24,14 @@ Initialize the BitECS world, Three.js renderer, game systems, input, and charact
 
 - Canvas element must have `id="game-canvas"`.
 - `start()` returns early if canvas not found or `window` undefined (SSR guard).
-- Renderer uses `PCFSoftShadowMap`, SRGB color space, no tone mapping.
-- Scene has `Fog(fogColor, 0, 300)`.
+- Renderer uses SRGB color space and ACES tone mapping. Shadows are fake sprites, not shadow maps.
+- Scene has `Fog(SKY_COLOR, 70, 550)`.
+- Only one game runs at a time: component arrays and render caches are module-level.
 
 ### Out of Scope
 
-- No game state machine (pause, game over).
+- Pause, game over and restart (see `run-lifecycle.md`).
 - No loading screen.
-- No HUD/UI integration.
 
 ---
 

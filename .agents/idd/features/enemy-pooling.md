@@ -96,11 +96,13 @@ function createApparition(world: World, x: number, z: number, facingLeft?: boole
 
 ## Glossary
 
-| Location                                      | Type | Description                                                              |
-| --------------------------------------------- | ---- | ------------------------------------------------------------------------ |
-| `src/game/core/shared/components/Active.ts`   | file | New `Active` shared component.                                           |
-| `src/game/core/enemies/pool/enemyPool.ts`     | file | `createEnemyPool()` factory with free list.                              |
-| `src/game/core/enemies/entity.ts`             | file | Refactored: `setupApparition()` extracted, `createApparition` delegates. |
-| `src/game/rendering/createRenderSystem.ts`    | file | Modified: hide/show mesh based on Active.                                |
-| `src/game/rendering/createAnimationSystem.ts` | file | Modified: skip inactive entities.                                        |
-| `src/game/main.ts`                            | file | Modified: use pool instead of direct creation.                           |
+`createAnimationSystem` was replaced by the worker pool, which does the same work.
+
+| Location                                    | Type | Description                                                              |
+| ------------------------------------------- | ---- | ------------------------------------------------------------------------ |
+| `src/game/core/shared/components/Active.ts` | file | New `Active` shared component.                                           |
+| `src/game/core/enemies/pool/enemyPool.ts`   | file | `createEnemyPool()` factory with free list.                              |
+| `src/game/core/enemies/entity.ts`           | file | Refactored: `setupApparition()` extracted, `createApparition` delegates. |
+| `src/game/rendering/createRenderSystem.ts`  | file | Modified: hide/show mesh based on Active.                                |
+| `src/game/systems/createWorkerPool.ts`      | file | Modified: skip inactive entities.                                        |
+| `src/game/main.ts`                          | file | Modified: use pool instead of direct creation.                           |

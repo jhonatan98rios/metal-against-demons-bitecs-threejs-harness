@@ -64,7 +64,9 @@ Cycle sprite frame index over time using a standalone BitECS system, advancing `
 
 ## Glossary
 
+`createAnimationSystem` was replaced by the worker pool, which does the same work.
+
 | Location                                       | Type | Description                                                            |
 | ---------------------------------------------- | ---- | ---------------------------------------------------------------------- |
-| `src/game/rendering/createAnimationSystem.ts`  | file | Animation system factory.                                              |
+| `src/game/systems/createWorkerPool.ts`         | file | Animation system factory.                                              |
 | `src/game/core/shared/components/Animation.ts` | file | Component: `currentFrame`, `elapsed`, `fps`, `startFrame`, `endFrame`. |
