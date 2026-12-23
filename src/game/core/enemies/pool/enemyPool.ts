@@ -1,4 +1,11 @@
-import { addComponent, addEntity, removeComponent, World } from 'bitecs'
+import {
+  addComponent,
+  addEntity,
+  Not,
+  query,
+  removeComponent,
+  World
+} from 'bitecs'
 
 import { Active } from '../../shared/components/Active'
 import { Enemy } from '../components/Enemy'
@@ -71,5 +78,10 @@ export function createEnemyPool(world: World, poolSize: number) {
     freeList.push(eid)
   }
 
-  return { acquire, release }
+  /** Release every active enemy (called on run restart). */
+  const releaseAll = () => {
+    for (const eid of [...query(world, [Enemy, Not(Inactive)])]) release(eid)
+  }
+
+  return { acquire, release, releaseAll }
 }

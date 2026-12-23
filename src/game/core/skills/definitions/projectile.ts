@@ -7,7 +7,10 @@ import {
 } from '../../projectiles/pool/projectilePool'
 import { createProjectileSpawnSystem } from '../../projectiles/systems/spawnSystem'
 import { getCollisionSystem } from '../../projectiles/systems/collisionSystem'
-import { createDespawnSystem } from '../../projectiles/systems/despawnSystem'
+import {
+  createDespawnSystem,
+  releasePoolProjectiles
+} from '../../projectiles/systems/despawnSystem'
 import { Projectile } from '../../projectiles/components/Projectile'
 import { loadPlayerState } from '../../player/meta'
 import type { World } from 'bitecs'
@@ -83,7 +86,10 @@ function setupProjectileSystems(
   getCollisionSystem(world).registerPool(1, (eid) => pool.release(eid))
   const despawn = createDespawnSystem(world, 1, (eid) => pool.release(eid))
 
-  return { spawn, despawn }
+  const clear = () =>
+    releasePoolProjectiles(world, 1, (eid) => pool.release(eid))
+
+  return { spawn, despawn, clear }
 }
 
 function createProjectileSkill(
@@ -100,7 +106,7 @@ function createProjectileSkill(
   // ponytail: attackRange is meta, fixed per run — read once at creation
   const ttl =
     BASE_TTL * loadPlayerState().attributes.attackRange * SOUND_TTL_MULT
-  const { spawn, despawn } = setupProjectileSystems(
+  const { spawn, despawn, clear } = setupProjectileSystems(
     world,
     state,
     BASE_SPEED,
@@ -123,9 +129,7 @@ function createProjectileSkill(
       spawn.update(dt)
       despawn.update(dt)
     },
-    destroy() {
-      // ponytail: pool entities are just tagged inactive, no per-entity cleanup needed
-    },
+    destroy: clear,
     setLevel(lvl: number) {
       applyLevel(lvl)
     }

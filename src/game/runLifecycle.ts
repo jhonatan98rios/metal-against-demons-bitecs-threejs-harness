@@ -1,0 +1,78 @@
+import type { createEnemyPool } from './core/enemies/pool/enemyPool'
+import type { createEnemySpawnSystem } from './core/enemies/systems/spawnSystem'
+import type { createOrbPool } from './core/orbs/pool/orbPool'
+import { createPlayerDeathSystem } from './core/player/deathSystem'
+import { runXpRequirement } from './core/player/levelUpSystem'
+import { grantRunRewards } from './core/player/meta'
+import { completePhase } from './core/progress/storage'
+import { DamagePopup } from './core/shared/components/DamagePopup'
+import { Health } from './core/shared/components/Health'
+import { HitEffect } from './core/shared/components/HitEffect'
+import { Position } from './core/shared/components/Position'
+import { XP } from './core/shared/components/XP'
+import type { createSkillManager } from './core/skills/manager'
+import { SKILL_ID } from './core/skills/skillIds'
+import type { createGameStateSystem } from './systems/gameStateSystem'
+import { createVictorySystem } from './systems/victorySystem'
+
+// ponytail: roguelite rewards the attempt — grant run XP on win AND death
+export function wireRunEndings(
+  world: { playerEid: number },
+  gameState: ReturnType<typeof createGameStateSystem>,
+  phaseIndex: number
+) {
+  const grant = (onEnd: () => void) => () => {
+    grantRunRewards(XP.level[world.playerEid], XP.current[world.playerEid])
+    onEnd()
+  }
+  return {
+    playerDeath: createPlayerDeathSystem(
+      world,
+      grant(() => gameState.setGameOver())
+    ),
+    victory: createVictorySystem(
+      world,
+      grant(() => {
+        completePhase(phaseIndex)
+        gameState.setVictory()
+      })
+    )
+  }
+}
+
+function resetPlayer(pid: number) {
+  Health.current[pid] = Health.max[pid]
+  DamagePopup.timer[pid] = 0
+  HitEffect.timer[pid] = 0
+  Position.x[pid] = 30
+  Position.y[pid] = 5
+  Position.z[pid] = 0
+  // ponytail: run XP is per-run — reset so rewards count this run only
+  XP.current[pid] = 0
+  XP.level[pid] = 1
+  XP.next[pid] = runXpRequirement(1)
+}
+
+interface RunParts {
+  enemyPool: ReturnType<typeof createEnemyPool>
+  enemySpawn: ReturnType<typeof createEnemySpawnSystem>
+  orbPool: ReturnType<typeof createOrbPool>
+  skillManager: ReturnType<typeof createSkillManager>
+}
+
+/** Skills every run begins with. */
+export function giveStartingSkills(
+  skillManager: ReturnType<typeof createSkillManager>
+) {
+  skillManager.activate(SKILL_ID.PROJECTILE, 1)
+}
+
+/** Puts the world back to the first frame of a run, without a page reload. */
+export function restartRun(world: { playerEid: number }, parts: RunParts) {
+  resetPlayer(world.playerEid)
+  parts.enemyPool.releaseAll()
+  parts.enemySpawn.reset()
+  parts.orbPool.releaseAll()
+  parts.skillManager.reset()
+  giveStartingSkills(parts.skillManager)
+}

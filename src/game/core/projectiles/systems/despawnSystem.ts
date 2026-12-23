@@ -4,6 +4,17 @@ import { Inactive } from '../../shared/components/Inactive'
 import { TTL } from '../../shared/components/TTL'
 import { Projectile } from '../components/Projectile'
 
+/** Release every active projectile of one pool (called when a skill stops). */
+export function releasePoolProjectiles(
+  world: World,
+  poolId: number,
+  release: (eid: number) => void
+) {
+  for (const eid of [...query(world, [Projectile, Not(Inactive)])]) {
+    if (Projectile.poolId[eid] === poolId) release(eid)
+  }
+}
+
 export function createDespawnSystem(
   world: World,
   poolId: number,

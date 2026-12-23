@@ -75,22 +75,31 @@ const updateSpawners = (
 }
 
 export function createEnemySpawnSystem(world: World, pools: SpawnPoolConfig[]) {
-  const handles: EnemyPoolHandle[] = []
+  const handles = pools.map((config) => config.pool)
 
-  pools.forEach((config, index) => {
-    const eid = addEntity(world)
-    addComponent(world, eid, Spawner)
-    Spawner.interval[eid] = config.interval
-    Spawner.accumulator[eid] = 0
-    Spawner.spawned[eid] = 0
-    Spawner.total[eid] = config.total
-    Spawner.poolIndex[eid] = index
-    handles.push(config.pool)
-  })
+  const createSpawners = () => {
+    pools.forEach((config, index) => {
+      const eid = addEntity(world)
+      addComponent(world, eid, Spawner)
+      Spawner.interval[eid] = config.interval
+      Spawner.accumulator[eid] = 0
+      Spawner.spawned[eid] = 0
+      Spawner.total[eid] = config.total
+      Spawner.poolIndex[eid] = index
+    })
+  }
+
+  createSpawners()
 
   return {
     update(dt: number) {
       updateSpawners(world, handles, dt)
+    },
+
+    /** Start spawning from zero (called on run restart). */
+    reset() {
+      for (const eid of [...query(world, [Spawner])]) removeEntity(world, eid)
+      createSpawners()
     }
   }
 }

@@ -72,10 +72,33 @@ function pickRandomOptions<T>(options: T[], count: number): T[] {
   return options.slice(0, count)
 }
 
+// ponytail: systems own an entity pool, so build them once per skill and reuse
+// them — a restart would otherwise allocate a new pool every time
+function getSystems(
+  cache: Map<number, SkillSystems>,
+  skillId: number,
+  level: number,
+  create: () => SkillSystems
+): SkillSystems {
+  const cached = cache.get(skillId)
+  if (cached) {
+    cached.setLevel(level)
+    return cached
+  }
+  const systems = create()
+  cache.set(skillId, systems)
+  return systems
+}
+
+type SkillStore = {
+  active: Map<number, ActiveEntry>
+  cache: Map<number, SkillSystems>
+}
+
 function activateSkill(
   world: World,
   playerEid: number,
-  active: Map<number, ActiveEntry>,
+  { active, cache }: SkillStore,
   skillId: number,
   level: number
 ): number {
@@ -87,7 +110,9 @@ function activateSkill(
   Skill.skillId[eid] = skillId
   Skill.level[eid] = level
 
-  const systems = def.create(world, playerEid, level)
+  const systems = getSystems(cache, skillId, level, () =>
+    def.create(world, playerEid, level)
+  )
   active.set(eid, { eid, systems, skillId })
   return eid
 }
@@ -135,11 +160,12 @@ function updateSkills(
 export function createSkillManager(world: World) {
   const w = world as World & { playerEid?: number }
   const active = new Map<number, ActiveEntry>()
+  const store: SkillStore = { active, cache: new Map() }
 
   return {
     activate(skillId: number, level = 1): number {
       if (typeof w.playerEid !== 'number') return -1
-      return activateSkill(world, w.playerEid, active, skillId, level)
+      return activateSkill(world, w.playerEid, store, skillId, level)
     },
 
     deactivate(eid: number): void {
@@ -159,12 +185,17 @@ export function createSkillManager(world: World) {
       if (option.skillEid > 0) {
         upgradeSkill(active, option.skillEid)
       } else if (typeof w.playerEid === 'number') {
-        activateSkill(world, w.playerEid, active, option.skillId, 1)
+        activateSkill(world, w.playerEid, store, option.skillId, 1)
       }
     },
 
     update(dt: number): void {
       updateSkills(world, active, dt)
+    },
+
+    /** Drop every skill and its projectiles (called on run restart). */
+    reset(): void {
+      for (const eid of [...active.keys()]) deactivateSkill(world, active, eid)
     },
 
     destroy(): void {

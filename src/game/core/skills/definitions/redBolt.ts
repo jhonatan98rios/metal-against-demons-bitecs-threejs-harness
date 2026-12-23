@@ -22,7 +22,10 @@ import { TTL } from '../../shared/components/TTL'
 import { Projectile } from '../../projectiles/components/Projectile'
 import { Spiral } from '../../projectiles/components/Spiral'
 import { getCollisionSystem } from '../../projectiles/systems/collisionSystem'
-import { createDespawnSystem } from '../../projectiles/systems/despawnSystem'
+import {
+  createDespawnSystem,
+  releasePoolProjectiles
+} from '../../projectiles/systems/despawnSystem'
 import type { ProjectileSpriteConfig } from '../../projectiles/pool/projectilePool'
 import { loadPlayerState } from '../../player/meta'
 
@@ -279,7 +282,9 @@ function createRedBoltSkill(world: World, _playerEid: number, level: number) {
       movement.update(dt)
       despawn.update(dt)
     },
-    destroy() {},
+    destroy() {
+      releasePoolProjectiles(world, 2, (eid) => pool.release(eid))
+    },
     setLevel(lvl: number) {
       applyLevel(lvl)
     }

@@ -9,7 +9,6 @@ import { createEnemySpawnSystem } from './core/enemies/systems/spawnSystem'
 import { createOrbPool } from './core/orbs/pool/orbPool'
 import { createOrbMagnetSystem } from './core/orbs/systems/magnetSystem'
 import { createOrbCollectSystem } from './core/orbs/systems/collectSystem'
-import { createPlayerDeathSystem } from './core/player/deathSystem'
 import { createCharacterController } from './gameplay/characterController'
 import { createInput } from './gameplay/input'
 import { createVirtualJoystick } from './gameplay/virtualJoystick'
@@ -21,59 +20,28 @@ import { createRenderSystem } from './rendering/createRenderSystem'
 import { createCameraSystem } from './systems/cameraSystem'
 import { createCameraSwitcher } from './ui/cameraSwitcher'
 import { createFirstPersonOverlay } from './ui/FirstPersonOverlay'
-import {
-  createLevelUpSystem,
-  runXpRequirement
-} from './core/player/levelUpSystem'
-import { grantRunRewards } from './core/player/meta'
+import { createLevelUpSystem } from './core/player/levelUpSystem'
 import { PlayerHUD } from './ui/PlayerHUD'
 import { Health } from './core/shared/components/Health'
-import { DamagePopup } from './core/shared/components/DamagePopup'
 import { Position } from './core/shared/components/Position'
 import { GameState, STATES } from './core/shared/components/GameState'
 import { XP } from './core/shared/components/XP'
 import { createGameStateSystem } from './systems/gameStateSystem'
-import { createVictorySystem } from './systems/victorySystem'
+import { giveStartingSkills, restartRun, wireRunEndings } from './runLifecycle'
 import {
   PHASES,
   getPhase,
   DEFAULT_PHASE,
   type PhaseDef
 } from './core/phases/definitions'
-import { completePhase, isUnlocked } from './core/progress/storage'
+import { isUnlocked } from './core/progress/storage'
 import { createScenario } from './scenarios/createScenario'
 import { createSkillManager } from './core/skills/manager'
-import { SKILL_ID } from './core/skills/skillIds'
 import { getCollisionSystem } from './core/projectiles/systems/collisionSystem'
 import { HitEffect } from './core/shared/components/HitEffect'
 import './core/skills/definitions/projectile'
 import './core/skills/definitions/redBolt'
 import './core/skills/definitions/lightning'
-
-// ponytail: roguelite rewards the attempt — grant run XP on win AND death
-function wireRunEndings(
-  world: { playerEid: number },
-  gameState: ReturnType<typeof createGameStateSystem>,
-  phaseIndex: number
-) {
-  const grant = (onEnd: () => void) => () => {
-    grantRunRewards(XP.level[world.playerEid], XP.current[world.playerEid])
-    onEnd()
-  }
-  return {
-    playerDeath: createPlayerDeathSystem(
-      world,
-      grant(() => gameState.setGameOver())
-    ),
-    victory: createVictorySystem(
-      world,
-      grant(() => {
-        completePhase(phaseIndex)
-        gameState.setVictory()
-      })
-    )
-  }
-}
 
 type GameSystems = ReturnType<typeof createGameSystems>
 type RenderCtx = ReturnType<typeof createRender>
@@ -89,26 +57,6 @@ function setupBackButton(gameState: ReturnType<typeof createGameStateSystem>) {
     }
   }
   window.addEventListener('popstate', onPop)
-}
-
-// ponytail: shared restart logic — reset player and resume
-function makeRestartCallback(
-  world: { playerEid: number },
-  orbPool: ReturnType<typeof createOrbPool>
-) {
-  return () => {
-    const pid = world.playerEid
-    Health.current[pid] = Health.max[pid]
-    DamagePopup.timer[pid] = 0
-    Position.x[pid] = 30
-    Position.y[pid] = 5
-    Position.z[pid] = 0
-    // ponytail: run XP is per-run — reset so rewards count this run only
-    XP.current[pid] = 0
-    XP.level[pid] = 1
-    XP.next[pid] = runXpRequirement(1)
-    orbPool.releaseAll()
-  }
 }
 
 // ponytail: per-frame helpers extracted to keep loop complexity low
@@ -307,15 +255,15 @@ export function start(phaseId?: string) {
   const enemySpawn = setupEnemySpawning(world, enemyPool, phase)
   const orbPool = createOrbPool(world, phase.enemyCount)
 
+  const skillManager = createSkillManager(world)
+  giveStartingSkills(skillManager)
+
   const gameState = createGameStateSystem(
     world,
     () => input.consumePressed('escape'),
     () => input.consumePressed('enter'),
-    makeRestartCallback(world, orbPool)
+    () => restartRun(world, { enemyPool, enemySpawn, orbPool, skillManager })
   )
-
-  const skillManager = createSkillManager(world)
-  skillManager.activate(SKILL_ID.PROJECTILE, 1)
 
   const systems = createGameSystems(
     world,

@@ -362,10 +362,13 @@ function finalizeEnemyIM(slot: EnemyIMSlot) {
   slot.im.mesh.geometry.attributes.instanceColor.needsUpdate = true
 }
 
-const getOrCreateDamagePopup = (object: THREE.Mesh): THREE.Sprite => {
-  const existing = object.children.find((c) => c.userData.damagePopup) as
+const findDamagePopup = (object: THREE.Mesh) =>
+  object.children.find((c) => c.userData.damagePopup) as
     | THREE.Sprite
     | undefined
+
+const getOrCreateDamagePopup = (object: THREE.Mesh): THREE.Sprite => {
+  const existing = findDamagePopup(object)
   if (existing) return existing
 
   const sprite = createDamagePopupSprite(PLAYER_POPUP_COLOR)
@@ -388,9 +391,12 @@ function renderNonEnemy(
   applyHitFlash(object, eid, delta)
   applySpriteGlow(eid, object.material)
   updateHealthBar(object, eid)
-  if (DamagePopup.timer[eid] > 0) {
-    updateDamagePopup(getOrCreateDamagePopup(object), eid, delta)
-  }
+  // ponytail: an expired timer still updates once so the popup hides itself
+  const popup =
+    DamagePopup.timer[eid] > 0
+      ? getOrCreateDamagePopup(object)
+      : findDamagePopup(object)
+  if (popup) updateDamagePopup(popup, eid, delta)
 }
 
 function handleInactive(eid: number) {

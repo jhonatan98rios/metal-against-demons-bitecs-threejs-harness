@@ -9,7 +9,10 @@ import type { LevelUpOption } from '../../ui/LevelUpModal'
 export type SkillSystems = {
   /** Called every frame while the skill is active. */
   update(dt: number): void
-  /** Called when the skill is deactivated or the game ends. */
+  /**
+   * Called when the skill is deactivated or the game ends. Must release its
+   * active projectiles; the same systems are reused if the skill comes back.
+   */
   destroy(): void
   /** Called on level-up. The skill applies its own stat changes. */
   setLevel(level: number): void

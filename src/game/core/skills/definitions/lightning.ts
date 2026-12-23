@@ -21,7 +21,10 @@ import { Renderable } from '../../shared/components/Renderable'
 import { Sprite } from '../../shared/components/Sprite'
 import { TTL } from '../../shared/components/TTL'
 import { applyDamage } from '../../shared/damage'
-import { createDespawnSystem } from '../../projectiles/systems/despawnSystem'
+import {
+  createDespawnSystem,
+  releasePoolProjectiles
+} from '../../projectiles/systems/despawnSystem'
 import { Projectile } from '../../projectiles/components/Projectile'
 import type { ProjectileSpriteConfig } from '../../projectiles/pool/projectilePool'
 import { loadPlayerState } from '../../player/meta'
@@ -300,7 +303,7 @@ function createLightningSkill(world: World, _playerEid: number, level: number) {
       despawn.update(dt)
     },
     destroy() {
-      // ponytail: pooled entities are tagged inactive, no per-entity cleanup needed
+      releasePoolProjectiles(world, POOL_ID, (eid) => pool.release(eid))
     },
     setLevel(lvl: number) {
       applyLevel(lvl)
