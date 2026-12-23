@@ -19,6 +19,12 @@ export function createGameStateSystem(
     const eid = getEid(w)
     if (eid >= 0) GameState.status[eid] = s
   }
+  const restart = () => {
+    const eid = getEid(w)
+    if (eid < 0 || GameState.status[eid] !== STATES.GAME_OVER) return
+    GameState.status[eid] = STATES.PLAYING
+    onRestart()
+  }
   // prettier-ignore
   return {
     update() {
@@ -26,20 +32,18 @@ export function createGameStateSystem(
       if (eid < 0) return
       // ponytail: read both keys every frame, even when unused — a press left
       // unread would fire on the next level-up, pause or game over
-      const restart = getRestartInput()
+      const restartPressed = getRestartInput()
       const pause = getPauseInput()
       const state = GameState.status[eid]
       if (state === STATES.GAME_OVER) {
-        if (restart) {
-          GameState.status[eid] = STATES.PLAYING
-          onRestart()
-        }
+        if (restartPressed) restart()
         return
       }
       if (!pause) return
       if (state === STATES.PLAYING) GameState.status[eid] = STATES.PAUSED
       else if (state === STATES.PAUSED) GameState.status[eid] = STATES.PLAYING
     },
+    restart,
     setGameOver() { setState(STATES.GAME_OVER) },
     setVictory() { setState(STATES.VICTORY) },
     togglePause() {

@@ -61,6 +61,20 @@ describe('game state restart input', () => {
   })
 })
 
+describe('game state restart action', () => {
+  it('restarts from game over and does nothing in other states', () => {
+    const over = setup(STATES.GAME_OVER)
+    over.system.restart()
+    expect(over.onRestart).toHaveBeenCalledOnce()
+    expect(over.system.getState()).toBe(STATES.PLAYING)
+
+    const won = setup(STATES.VICTORY)
+    won.system.restart()
+    expect(won.onRestart).not.toHaveBeenCalled()
+    expect(won.system.getState()).toBe(STATES.VICTORY)
+  })
+})
+
 describe('game state pause input', () => {
   it('toggles between playing and paused', () => {
     const { system, pressed } = setup(STATES.PLAYING)

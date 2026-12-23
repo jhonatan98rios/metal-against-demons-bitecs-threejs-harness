@@ -123,47 +123,6 @@ const OVERLAY_STYLE: Partial<CSSStyleDeclaration> = {
   zIndex: '100'
 }
 
-function createPauseOverlay(
-  onResume: () => void,
-  onReturn: (() => void) | null
-): HTMLDivElement {
-  const el = document.createElement('div')
-  Object.assign(el.style, OVERLAY_STYLE)
-  const h1 = document.createElement('div')
-  h1.textContent = 'PAUSED'
-  el.appendChild(h1)
-
-  const btnRow = document.createElement('div')
-  Object.assign(btnRow.style, {
-    display: 'flex',
-    gap: '16px',
-    marginTop: '24px'
-  })
-
-  const resumeBtn = document.createElement('button')
-  resumeBtn.textContent = 'Resume'
-  Object.assign(resumeBtn.style, btnStyle('#4c4', '#6c6'))
-  resumeBtn.addEventListener('click', (e) => {
-    e.stopPropagation()
-    onResume()
-  })
-  btnRow.appendChild(resumeBtn)
-
-  if (onReturn) {
-    const returnBtn = document.createElement('button')
-    returnBtn.textContent = 'Return to Menu'
-    Object.assign(returnBtn.style, btnStyle('#c44', '#c66'))
-    returnBtn.addEventListener('click', (e) => {
-      e.stopPropagation()
-      onReturn()
-    })
-    btnRow.appendChild(returnBtn)
-  }
-
-  el.appendChild(btnRow)
-  return el
-}
-
 function btnStyle(bg: string, border: string): Partial<CSSStyleDeclaration> {
   return {
     padding: '12px 32px',
@@ -178,12 +137,37 @@ function btnStyle(bg: string, border: string): Partial<CSSStyleDeclaration> {
   }
 }
 
-function createOverlay(text: string, subtext?: string): HTMLDivElement {
+interface OverlayButton {
+  label: string
+  colors: [background: string, border: string]
+  onClick: () => void
+}
+
+const GREEN: OverlayButton['colors'] = ['#4c4', '#6c6']
+const RED: OverlayButton['colors'] = ['#c44', '#c66']
+
+function createOverlayButton(button: OverlayButton): HTMLButtonElement {
+  const el = document.createElement('button')
+  el.textContent = button.label
+  Object.assign(el.style, btnStyle(...button.colors))
+  el.addEventListener('click', (e) => {
+    e.stopPropagation()
+    button.onClick()
+  })
+  return el
+}
+
+function createOverlay(
+  text: string,
+  buttons: OverlayButton[],
+  subtext?: string
+): HTMLDivElement {
   const el = document.createElement('div')
   Object.assign(el.style, OVERLAY_STYLE)
   const h1 = document.createElement('div')
   h1.textContent = text
   el.appendChild(h1)
+
   if (subtext) {
     const h2 = document.createElement('div')
     Object.assign(h2.style, {
@@ -194,36 +178,17 @@ function createOverlay(text: string, subtext?: string): HTMLDivElement {
     h2.textContent = subtext
     el.appendChild(h2)
   }
-  return el
-}
 
-function createVictoryOverlay(onReturn: (() => void) | null): HTMLDivElement {
-  const el = document.createElement('div')
-  Object.assign(el.style, OVERLAY_STYLE)
-  const h1 = document.createElement('div')
-  h1.textContent = 'VICTORY'
-  el.appendChild(h1)
-  if (onReturn) {
-    const btn = document.createElement('button')
-    btn.textContent = 'Return to Menu'
-    Object.assign(btn.style, {
-      marginTop: '24px',
-      padding: '12px 32px',
-      fontSize: '18px',
-      fontFamily: 'monospace',
-      background: '#4c4',
-      color: '#fff',
-      border: '2px solid #6c6',
-      borderRadius: '4px',
-      cursor: 'pointer',
-      pointerEvents: 'auto'
-    })
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation()
-      onReturn()
-    })
-    el.appendChild(btn)
-  }
+  const row = document.createElement('div')
+  Object.assign(row.style, {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: '16px',
+    marginTop: '24px'
+  })
+  for (const button of buttons) row.appendChild(createOverlayButton(button))
+  el.appendChild(row)
   return el
 }
 
@@ -236,6 +201,14 @@ export interface HUDData {
   state: GameStatus
 }
 
+export interface HUDActions {
+  onTogglePause: () => void
+  onRestart: () => void
+  onReturnToMenu: () => void
+  getUpgradeOptions: () => LevelUpOption[]
+  onUpgradeSelect: (index: number) => void
+}
+
 export class PlayerHUD {
   private hpBar: BarElements
   private xpBar: BarElements
@@ -245,25 +218,13 @@ export class PlayerHUD {
   private levelUpModal: LevelUpModal | null = null
   private parent: HTMLElement
   private currentState: GameStatus = STATES.PLAYING
-  private getUpgradeOptions: (() => LevelUpOption[]) | null
-  private onUpgradeSelect: ((index: number) => void) | null
-  private onReturnToMenu: (() => void) | null
-  private onTogglePause: () => void
+  private actions: HUDActions
   private container!: HTMLDivElement
 
-  constructor(
-    parent: HTMLElement,
-    onTogglePause: () => void,
-    getUpgradeOptions?: () => LevelUpOption[],
-    onUpgradeSelect?: (index: number) => void,
-    onReturnToMenu?: () => void
-  ) {
+  constructor(parent: HTMLElement, actions: HUDActions) {
     this.parent = parent
-    this.getUpgradeOptions = getUpgradeOptions ?? null
-    this.onUpgradeSelect = onUpgradeSelect ?? null
-    this.onReturnToMenu = onReturnToMenu ?? null
-    this.onTogglePause = onTogglePause
-    this.pauseBtn = createPauseButton(onTogglePause)
+    this.actions = actions
+    this.pauseBtn = createPauseButton(actions.onTogglePause)
     this.hpBar = createBar('#4c4')
     this.xpBar = createBar('#48c')
     this.levelLabel = document.createElement('span')
@@ -304,10 +265,9 @@ export class PlayerHUD {
   }
 
   private showLevelUpModal(): void {
-    if (!this.getUpgradeOptions || !this.onUpgradeSelect) return
-    const options = this.getUpgradeOptions()
+    const options = this.actions.getUpgradeOptions()
     this.levelUpModal = new LevelUpModal(this.parent, options, (index) => {
-      this.onUpgradeSelect!(index)
+      this.actions.onUpgradeSelect(index)
       this.levelUpModal = null
     })
     this.levelUpModal.show()
@@ -321,15 +281,24 @@ export class PlayerHUD {
     this.levelUpModal?.hide()
     this.levelUpModal = null
 
+    const { onTogglePause, onRestart, onReturnToMenu } = this.actions
+    const menu = { label: 'Return to Menu', onClick: onReturnToMenu }
     if (state === STATES.PAUSED) {
-      this.overlay = createPauseOverlay(
-        () => this.onTogglePause(),
-        this.onReturnToMenu
-      )
+      this.overlay = createOverlay('PAUSED', [
+        { label: 'Resume', colors: GREEN, onClick: onTogglePause },
+        { ...menu, colors: RED }
+      ])
     } else if (state === STATES.GAME_OVER) {
-      this.overlay = createOverlay('GAME OVER', 'Press Enter to restart')
+      this.overlay = createOverlay(
+        'GAME OVER',
+        [
+          { label: 'Restart', colors: GREEN, onClick: onRestart },
+          { ...menu, colors: RED }
+        ],
+        'Press Enter to restart'
+      )
     } else if (state === STATES.VICTORY) {
-      this.overlay = createVictoryOverlay(this.onReturnToMenu)
+      this.overlay = createOverlay('VICTORY', [{ ...menu, colors: GREEN }])
     } else if (state === STATES.LEVEL_UP) {
       this.showLevelUpModal()
     }

@@ -232,22 +232,25 @@ function createHUD(
     if (gameState.getState() === STATES.PLAYING) onResume()
   }
 
-  return new PlayerHUD(
-    container as HTMLElement,
-    togglePause,
-    () => {
+  return new PlayerHUD(container as HTMLElement, {
+    onTogglePause: togglePause,
+    onRestart: () => {
+      gameState.restart()
+      onResume()
+    },
+    onReturnToMenu,
+    getUpgradeOptions: () => {
       currentOptions = skillManager.getUpgradeOptions()
       return currentOptions
     },
-    (index) => {
+    onUpgradeSelect: (index) => {
       if (index >= 0 && index < currentOptions.length) {
         skillManager.applyUpgradeChoice(currentOptions[index])
       }
       gameState.resumeFromLevelUp()
       onResume()
-    },
-    onReturnToMenu
-  )
+    }
+  })
 }
 
 // ponytail: extracted to keep start() under 50 lines
