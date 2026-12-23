@@ -48,7 +48,10 @@ type RenderCtx = ReturnType<typeof createRender>
 
 // ponytail: intercept back button → pause/resume instead of navigating away
 function setupBackButton(gameState: ReturnType<typeof createGameStateSystem>) {
-  history.pushState({ game: true }, '', location.href)
+  // ponytail: a remount or reload already has the entry — a second one would
+  // need an extra back press to leave
+  if (!(history.state as { game?: boolean } | null)?.game)
+    history.pushState({ game: true }, '', location.href)
   const onPop = () => {
     const s = gameState.getState()
     if (s === STATES.PLAYING || s === STATES.PAUSED) {
@@ -57,6 +60,7 @@ function setupBackButton(gameState: ReturnType<typeof createGameStateSystem>) {
     }
   }
   window.addEventListener('popstate', onPop)
+  return () => window.removeEventListener('popstate', onPop)
 }
 
 // ponytail: per-frame helpers extracted to keep loop complexity low
@@ -136,7 +140,8 @@ function tickVisuals(
   composer.render()
 }
 
-function createGameLoop(
+/** Starts the loop and returns the function that stops it. */
+function startGameLoop(
   systems: GameSystems,
   world: ReturnType<typeof setupWorld>,
   renderCtx: RenderCtx,
@@ -144,10 +149,11 @@ function createGameLoop(
   fpOverlay: ReturnType<typeof createFirstPersonOverlay>
 ) {
   const delta = { last: performance.now(), current: 0 }
+  const frame = { id: 0 }
 
   window.addEventListener('resize', renderCtx.resize)
 
-  return function loop() {
+  function loop() {
     const now = performance.now()
     delta.current = Math.min(0.1, (now - delta.last) / 1000)
     delta.last = now
@@ -159,7 +165,13 @@ function createGameLoop(
 
     systems.render(delta.current)
     tickVisuals(systems, renderCtx, world, hud, fpOverlay)
-    requestAnimationFrame(loop)
+    frame.id = requestAnimationFrame(loop)
+  }
+
+  loop()
+  return () => {
+    cancelAnimationFrame(frame.id)
+    window.removeEventListener('resize', renderCtx.resize)
   }
 }
 
@@ -207,7 +219,7 @@ function setupHud(
   gameState: ReturnType<typeof createGameStateSystem>,
   skillManager: ReturnType<typeof createSkillManager>,
   systems: GameSystems,
-  cleanup: () => void
+  stop: () => void
 ) {
   // ponytail: Resume/upgrade clicks are user gestures — relock the pointer in
   // the same click, so resuming is one action instead of two
@@ -215,7 +227,7 @@ function setupHud(
     if (systems.camera.isFirstPerson()) void systems.pointerLock?.lock()
   }
   return createHUD(gameState, skillManager, onResume, () => {
-    cleanup()
+    stop()
     // ponytail: full page nav cleans up everything, no lingering DOM
     window.location.href = '/'
   })
@@ -242,9 +254,10 @@ function setupEnemySpawning(
   ])
 }
 
-export function start(phaseId?: string) {
+/** Starts the game and returns the function that shuts it down. */
+export function start(phaseId?: string): () => void {
   const canvas = document.querySelector('#game-canvas') as HTMLCanvasElement
-  if (!canvas || typeof window === 'undefined') return
+  if (!canvas || typeof window === 'undefined') return () => {}
 
   const { phase, index: phaseIndex } = resolvePhase(phaseId)
   const world = setupWorld()
@@ -276,17 +289,21 @@ export function start(phaseId?: string) {
 
   const fpOverlay = createFirstPersonOverlay()
 
-  const cleanup = () => {
-    systems.destroyables.forEach((fn) => fn())
-    fpOverlay.destroy()
-    hud?.destroy?.()
-  }
+  // ponytail: runs once — Return to Menu stops the game before the page unmounts
+  const teardown = systems.destroyables
+  const stop = () => teardown.splice(0).forEach((fn) => fn())
 
-  const hud = setupHud(gameState, skillManager, systems, cleanup)
-  const loop = createGameLoop(systems, world, renderCtx, hud, fpOverlay)
-  loop()
-
-  setupBackButton(gameState)
+  const hud = setupHud(gameState, skillManager, systems, stop)
+  teardown.push(
+    startGameLoop(systems, world, renderCtx, hud, fpOverlay),
+    setupBackButton(gameState),
+    () => fpOverlay.destroy(),
+    () => hud?.destroy(),
+    () => input.destroy(),
+    () => systems.animation.destroy(),
+    () => renderCtx.destroy()
+  )
+  return stop
 }
 
 // ponytail: extracted to keep createGameSystems under 50 lines
@@ -306,11 +323,8 @@ function setupCameraAndInput(
   const gameCanvas = document.querySelector('#game-canvas') as HTMLCanvasElement
   const cameraCtrl = isTouch
     ? createCameraTouchController()
-    : (() => {
-        const ctrl = createCameraMouseController(gameCanvas)
-        destroyables.push(() => ctrl.destroy())
-        return ctrl
-      })()
+    : createCameraMouseController(gameCanvas)
+  destroyables.push(() => cameraCtrl.destroy())
 
   const cameraSystem = createCameraSystem(world, camera, () =>
     cameraCtrl.consumeLook()

@@ -113,6 +113,31 @@ function createResizer(
   }
 }
 
+const disposeMaterial = (material: THREE.Material) => {
+  for (const value of Object.values(material))
+    if (value instanceof THREE.Texture) value.dispose()
+  material.dispose()
+}
+
+/** Frees the GPU memory. The canvas stays usable for the next game. */
+function destroyRender(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  composer: EffectComposer
+) {
+  scene.traverse((object) => {
+    if (object instanceof THREE.InstancedMesh) object.dispose()
+    if (!(object instanceof THREE.Mesh || object instanceof THREE.Sprite))
+      return
+    const { geometry, material } = object as THREE.Mesh
+    geometry.dispose()
+    ;[material].flat().forEach(disposeMaterial)
+  })
+  composer.passes.forEach((pass) => pass.dispose())
+  composer.dispose()
+  renderer.dispose()
+}
+
 export const createRender = (canvas: HTMLCanvasElement) => {
   const renderer = createWebGLRenderer(canvas)
 
@@ -157,6 +182,7 @@ export const createRender = (canvas: HTMLCanvasElement) => {
     composer,
     playerFill,
     damageVignette,
-    resize: createResizer(renderer, camera, composer)
+    resize: createResizer(renderer, camera, composer),
+    destroy: () => destroyRender(renderer, scene, composer)
   }
 }

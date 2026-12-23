@@ -15,7 +15,8 @@ Initialize the BitECS world, Three.js renderer, game systems, input, and charact
 - [x] **AC3**: Creates `renderSystem`, `animationSystem`, `input`, `characterController`.
 - [x] **AC4**: Main loop runs `controller.update(dt)`, `animationSystem(dt)`, `renderSystem()`, `renderer.render()`.
 - [x] **AC5**: Frame delta clamped to max 0.1s to prevent spiral-of-death.
-- [x] **AC6**: The game page calls `start()` once per mount, even when React StrictMode runs effects twice in dev.
+- [x] **AC6**: `start()` returns a `stop()` that ends the loop, workers, listeners, HUD and GPU resources. The game page calls it on unmount, so no game keeps running after navigation.
+- [x] **AC7**: `start()` clears the shared component arrays and render caches, so a second game in the same tab (including the StrictMode remount in dev) begins clean.
 
 ## Details
 
@@ -66,10 +67,14 @@ Initialize the BitECS world, Three.js renderer, game systems, input, and charact
 
 ## Glossary
 
-| Location                                  | Type      | Description                                              |
-| ----------------------------------------- | --------- | -------------------------------------------------------- |
-| `src/game/main.ts`                        | module    | Entry point: `start()` function.                         |
-| `src/game/core/bootstrap/setup.ts`        | module    | `setupWorld()`: creates world + player.                  |
-| `src/game/rendering/createRender.ts`      | module    | Creates renderer, scene, camera, fog, ambient light.     |
-| `src/game/scenarios/createScenario.ts`    | module    | `createScenario()`: populates scene with level geometry. |
-| `app/scenes/phase-1/page.tsx::GameCanvas` | component | Mounts the canvas and calls `start()` once per mount.    |
+| Location                                                | Type      | Description                                                 |
+| ------------------------------------------------------- | --------- | ----------------------------------------------------------- |
+| `src/game/main.ts`                                      | module    | Entry point: `start()` function.                            |
+| `src/game/core/bootstrap/setup.ts`                      | module    | `setupWorld()`: creates world + player.                     |
+| `src/game/rendering/createRender.ts`                    | module    | Creates renderer, scene, camera, fog, ambient light.        |
+| `src/game/scenarios/createScenario.ts`                  | module    | `createScenario()`: populates scene with level geometry.    |
+| `src/game/main.ts::start`                               | function  | Starts the game, returns `stop()`.                          |
+| `src/game/main.ts::startGameLoop`                       | function  | Runs the frame loop, returns its stop function.             |
+| `src/game/core/shared/constants.ts::clearComponentData` | function  | Zeroes all component arrays.                                |
+| `src/game/rendering/createRender.ts::destroyRender`     | function  | Frees geometries, materials, textures and renderer.         |
+| `app/scenes/phase-1/page.tsx::GameCanvas`               | component | Mounts the canvas, starts the game and stops it on unmount. |

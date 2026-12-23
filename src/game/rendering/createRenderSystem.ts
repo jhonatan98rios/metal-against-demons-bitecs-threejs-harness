@@ -454,6 +454,10 @@ export const createRenderSystem = (
   scene: THREE.Scene,
   camera: THREE.PerspectiveCamera
 ) => {
+  // ponytail: these caches hold objects of the previous scene after a remount
+  renderObjects.clear()
+  enemyHealthBars.clear()
+  enemyPopups.clear()
   const enemyIMByTexture = createEnemyIMSlots(scene)
 
   return (delta: number) => {

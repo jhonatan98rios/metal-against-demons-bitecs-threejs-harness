@@ -65,17 +65,20 @@ export function createInput() {
   const pressed: Record<string, boolean> = {}
   const joystickVector: Axis = { x: 0, z: 0 }
 
-  window.addEventListener('keydown', (e) => {
+  const onKeyDown = (e: KeyboardEvent) => {
     const key = normalizeKey(e.key)
 
     keys[key] = true
     // ponytail: holding a key is one press, not a stream of them
     if (!e.repeat) pressed[key] = true
-  })
+  }
 
-  window.addEventListener('keyup', (e) => {
+  const onKeyUp = (e: KeyboardEvent) => {
     keys[normalizeKey(e.key)] = false
-  })
+  }
+
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('keyup', onKeyUp)
 
   return {
     consumePressed: (key: string) => consumePressed(key, pressed),
@@ -84,6 +87,11 @@ export function createInput() {
 
     isDown: (key: string) => isDown(key, keys),
 
-    getAxis: () => getAxis(keys, joystickVector)
+    getAxis: () => getAxis(keys, joystickVector),
+
+    destroy: () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+    }
   }
 }

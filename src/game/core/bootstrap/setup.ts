@@ -3,6 +3,7 @@ import { createPlayer } from '../player/entity'
 import { CameraLook } from '../shared/components/CameraLook'
 import { CameraMode } from '../shared/components/CameraMode'
 import { GameState, STATES } from '../shared/components/GameState'
+import { clearComponentData } from '../shared/constants'
 
 type WorldSetup = World & {
   playerEid: number
@@ -11,6 +12,8 @@ type WorldSetup = World & {
 }
 
 export const setupWorld = () => {
+  // ponytail: component arrays outlive the world — drop the previous game's data
+  clearComponentData()
   const world = createWorld() as WorldSetup
   world.playerEid = createPlayer(world)
 
