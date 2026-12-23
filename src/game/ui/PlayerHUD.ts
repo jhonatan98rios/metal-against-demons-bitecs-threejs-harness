@@ -269,6 +269,9 @@ export class PlayerHUD {
     this.levelUpModal = new LevelUpModal(this.parent, options, (index) => {
       this.actions.onUpgradeSelect(index)
       this.levelUpModal = null
+      // ponytail: the next level-up can land before update() ever sees
+      // PLAYING, and its modal only opens on a state change
+      this.currentState = STATES.PLAYING
     })
     this.levelUpModal.show()
   }

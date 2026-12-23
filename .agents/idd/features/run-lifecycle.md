@@ -15,7 +15,7 @@ Rules for how a run moves between playing, level-up, game over, restart and vict
 - [x] **AC3**: Restart begins a fresh run: enemies, spawner, skills, projectiles, orbs, XP, health and position all reset.
 - [x] **AC4**: Leveling a skill never makes one of its stats worse.
 - [x] **AC5**: Resizing the window updates the camera, renderer and composer, so the image is not stretched.
-- [ ] **AC6**: Gaining several levels at once opens one level-up choice per level.
+- [x] **AC6**: Gaining several levels at once opens one level-up choice per level.
 - [ ] **AC7**: On victory, orbs still on the ground are granted before the run rewards are calculated.
 
 ## Details
@@ -71,3 +71,4 @@ Rules for how a run moves between playing, level-up, game over, restart and vict
 | `src/game/runLifecycle.ts::restartRun`                       | function | Resets the world to the first frame of a run.                |
 | `src/game/runLifecycle.ts::wireRunEndings`                   | function | Death and victory handling, including run rewards.           |
 | `src/game/rendering/createRender.ts::createResizer`          | function | Keeps camera, renderer and composer in sync with the window. |
+| `src/game/core/player/levelUpSystem.ts::createLevelUpSystem` | function | Turns XP into one level per update.                          |
