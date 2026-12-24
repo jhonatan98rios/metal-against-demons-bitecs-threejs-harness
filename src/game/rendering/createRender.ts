@@ -4,17 +4,9 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { createDamageVignette } from './createDamageVignette'
+import type { Atmosphere } from '../core/scenarios/atmosphere'
 import { ARENA } from '../core/scenarios/definitions'
 import { Position } from '../core/shared/components/Position'
-
-// -- color palette: sunset sandstorm — pink/salmon shift, diffuse light ---------
-// dust haze with pink undertone — seamless fog/background blend
-const SKY_COLOR = 0xefcac4
-// sun: sunset with red shift — warm pink, not yellow
-const SUN_COLOR = 0xffd8d2
-// hemi: sky pink-tinted white, ground rosy sand (dust-scattered)
-const HEMI_SKY = 0xffeeea
-const HEMI_GROUND = 0xefcac4
 
 function createWebGLRenderer(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
@@ -44,10 +36,47 @@ function createCamera() {
   return camera
 }
 
-function createDirectionalLight() {
-  const dirLight = new THREE.DirectionalLight(SUN_COLOR, 0.5)
-  dirLight.position.set(140, 120, 30)
-  return dirLight
+/** Shadow camera that holds the whole arena, whatever the angle of the sun. */
+function setupShadow(light: THREE.DirectionalLight) {
+  const reach = Math.hypot(ARENA.HALF_X, ARENA.HALF_Z)
+  const { camera, mapSize } = light.shadow
+  camera.left = camera.bottom = -reach
+  camera.right = camera.top = reach
+  camera.near = 1
+  camera.far = 1100
+  mapSize.set(2048, 2048)
+  light.shadow.bias = -0.002
+  light.castShadow = true
+}
+
+function addLights(scene: THREE.Scene, atmosphere: Atmosphere) {
+  const { sky, sun, ambient, playerFill, shadows } = atmosphere
+  const hemi = new THREE.HemisphereLight(sky.color, sky.ground, sky.intensity)
+  hemi.position.set(0, 200, 0)
+
+  const sunLight = new THREE.DirectionalLight(sun.color, sun.intensity)
+  sunLight.position.set(...sun.position)
+  sunLight.target.position.set(...sun.target)
+  if (shadows) setupShadow(sunLight)
+
+  // ponytail: small light that follows the player, so the silhouette never
+  // disappears
+  const fill = new THREE.PointLight(
+    playerFill.color,
+    playerFill.intensity,
+    40,
+    1.5
+  )
+  fill.position.set(30, 8, 0)
+
+  scene.add(
+    hemi,
+    sunLight,
+    sunLight.target,
+    new THREE.AmbientLight(ambient.color, ambient.intensity),
+    fill
+  )
+  return fill
 }
 
 function createPostProcessing(
@@ -72,14 +101,6 @@ function createPostProcessing(
   composer.addPass(new OutputPass())
 
   return { composer, damageVignette: vignette }
-}
-
-// ponytail: small point light that follows player to prevent silhouette loss
-function createPlayerFillLight(): THREE.PointLight {
-  const light = new THREE.PointLight(0xffe0d8, 1.5, 40, 1.5)
-  light.castShadow = false
-  light.position.set(30, 8, 0)
-  return light
 }
 
 export const createFollowCamera = (
@@ -139,37 +160,24 @@ function destroyRender(
   renderer.dispose()
 }
 
-export const createRender = (canvas: HTMLCanvasElement) => {
+export const createRender = (
+  canvas: HTMLCanvasElement,
+  atmosphere: Atmosphere
+) => {
   const renderer = createWebGLRenderer(canvas)
+  // ponytail: nothing that casts a shadow moves, so the shadow map is drawn only
+  // when `refreshShadows` asks for it
+  renderer.shadowMap.enabled = atmosphere.shadows
+  renderer.shadowMap.autoUpdate = false
 
   const scene = new THREE.Scene()
 
-  // sand haze background — warm desert atmosphere
-  scene.background = new THREE.Color(SKY_COLOR)
-  // fog: dust haze — near walls stay dark, and it closes at the length of the
-  // arena, so the opposite wall cannot be seen from the other end
-  scene.fog = new THREE.Fog(SKY_COLOR, 250, ARENA.HALF_Z * 2)
+  scene.background = new THREE.Color(atmosphere.haze)
+  scene.fog = new THREE.Fog(atmosphere.haze, ...atmosphere.hazeRange)
 
   const camera = createCamera()
 
-  // hemisphere: sky cool blue, ground warm brown from sand bounce
-  const hemi = new THREE.HemisphereLight(HEMI_SKY, HEMI_GROUND, 1.8)
-  hemi.position.set(0, 200, 0)
-  scene.add(hemi)
-
-  // sun: warm golden directional
-  const dirLight = createDirectionalLight()
-  dirLight.target.position.set(30, 5, 30)
-  scene.add(dirLight.target)
-  scene.add(dirLight)
-
-  // ponytail: warm ambient fill — dust-scattered light reaches everywhere
-  const ambient = new THREE.AmbientLight(0x7c6458, 0.9)
-  scene.add(ambient)
-
-  // player fill light — prevents silhouette from disappearing in shadow
-  const playerFill = createPlayerFillLight()
-  scene.add(playerFill)
+  const playerFill = addLights(scene, atmosphere)
 
   const { composer, damageVignette } = createPostProcessing(
     renderer,
@@ -183,8 +191,12 @@ export const createRender = (canvas: HTMLCanvasElement) => {
     camera,
     composer,
     playerFill,
+    playerFillForward: atmosphere.playerFill.forward,
     damageVignette,
     resize: createResizer(renderer, camera, composer),
+    refreshShadows: () => {
+      renderer.shadowMap.needsUpdate = true
+    },
     destroy: () => destroyRender(renderer, scene, composer)
   }
 }

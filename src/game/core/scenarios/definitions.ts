@@ -1,5 +1,6 @@
 export enum SCENARIOS {
-  LEVEL1
+  LEVEL1,
+  LEVEL2
 }
 
 // ponytail: half-extents of the playable area. The ground reaches ±500, so its
@@ -12,6 +13,6 @@ export interface ScenarioDef {
 }
 
 export const SCENARIO_DEFS: Record<SCENARIOS, ScenarioDef> = {
-  // ponytail: single desert scenario for now; add a new entry per scenario
-  [SCENARIOS.LEVEL1]: { name: 'Desert', cover: '/world/sand.jpg' }
+  [SCENARIOS.LEVEL1]: { name: 'Desert', cover: '/world/sand.jpg' },
+  [SCENARIOS.LEVEL2]: { name: 'Limbo', cover: '/world/limbo.jpg' }
 }

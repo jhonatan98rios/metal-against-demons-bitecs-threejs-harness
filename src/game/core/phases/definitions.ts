@@ -28,7 +28,7 @@ export const PHASES: PhaseDef[] = [
     enemyCount: 200,
     poolSize: 210,
     spawnInterval: 0.5,
-    scenario: SCENARIOS.LEVEL1
+    scenario: SCENARIOS.LEVEL2
   },
   {
     id: 'phase-3',

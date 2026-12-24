@@ -36,8 +36,9 @@ import {
   DEFAULT_PHASE,
   type PhaseDef
 } from './core/phases/definitions'
+import type { Obstacle } from './core/scenarios/atmosphere'
 import { isUnlocked } from './core/progress/storage'
-import { createScenario } from './scenarios/createScenario'
+import { createScenario, getAtmosphere } from './scenarios/createScenario'
 import { createSkillManager } from './core/skills/manager'
 import { getCollisionSystem } from './core/projectiles/systems/collisionSystem'
 import { HitEffect } from './core/shared/components/HitEffect'
@@ -111,7 +112,7 @@ function tickVisuals(
   hud: PlayerHUD | null,
   fpOverlay: ReturnType<typeof createFirstPersonOverlay>
 ) {
-  const { composer, playerFill, damageVignette } = renderCtx
+  const { composer, playerFill, playerFillForward, damageVignette } = renderCtx
   const { stateEid, playerEid } = world
 
   systems.camera.update()
@@ -137,7 +138,7 @@ function tickVisuals(
     playerFill.position.set(
       Position.x[playerEid],
       Position.y[playerEid] + 6,
-      Position.z[playerEid]
+      Position.z[playerEid] + playerFillForward
     )
   }
 
@@ -271,6 +272,29 @@ function setupEnemySpawning(
   ])
 }
 
+/** The renderer with the scenario of the phase in it. */
+function createStage(canvas: HTMLCanvasElement, { scenario }: PhaseDef) {
+  const renderCtx = createRender(canvas, getAtmosphere(scenario))
+  const { scene, refreshShadows } = renderCtx
+  return {
+    renderCtx,
+    obstacles: createScenario(scene, scenario, refreshShadows)
+  }
+}
+
+/** Everything a phase needs that a restart takes back to zero. */
+function createRun(world: ReturnType<typeof setupWorld>, phase: PhaseDef) {
+  const enemyPool = createEnemyPool(world, phase.poolSize)
+  const skillManager = createSkillManager(world)
+  giveStartingSkills(skillManager)
+  return {
+    enemyPool,
+    enemySpawn: setupEnemySpawning(world, enemyPool, phase),
+    orbPool: createOrbPool(world, phase.enemyCount),
+    skillManager
+  }
+}
+
 /** Starts the game and returns the function that shuts it down. */
 export function start(phaseId?: string): () => void {
   const canvas = document.querySelector('#game-canvas') as HTMLCanvasElement
@@ -278,31 +302,29 @@ export function start(phaseId?: string): () => void {
 
   const { phase, index: phaseIndex } = resolvePhase(phaseId)
   const world = setupWorld()
-  const renderCtx = createRender(canvas)
+  const { renderCtx, obstacles } = createStage(canvas, phase)
   const input = createInput()
-
-  createScenario(renderCtx.scene, phase.scenario)
-  const enemyPool = createEnemyPool(world, phase.poolSize)
-  const enemySpawn = setupEnemySpawning(world, enemyPool, phase)
-  const orbPool = createOrbPool(world, phase.enemyCount)
-
-  const skillManager = createSkillManager(world)
-  giveStartingSkills(skillManager)
+  const run = createRun(world, phase)
 
   const gameState = createGameStateSystem(
     world,
     () => input.consumePressed('escape'),
     () => input.consumePressed('enter'),
-    () => restartRun(world, { enemyPool, enemySpawn, orbPool, skillManager })
+    () => restartRun(world, run)
   )
 
-  const systems = createGameSystems(
+  const controls = setupCameraAndInput(
     world,
-    renderCtx.scene,
     renderCtx.camera,
-    enemyPool,
-    { input, gameState, skillManager, phaseIndex, enemySpawn, orbPool }
+    input,
+    obstacles
   )
+  const systems = createGameSystems(world, renderCtx.scene, renderCtx.camera, {
+    ...run,
+    gameState,
+    phaseIndex,
+    controls
+  })
 
   const fpOverlay = createFirstPersonOverlay()
 
@@ -310,7 +332,7 @@ export function start(phaseId?: string): () => void {
   const teardown = systems.destroyables
   const stop = () => teardown.splice(0).forEach((fn) => fn())
 
-  const hud = setupHud(gameState, skillManager, systems, stop)
+  const hud = setupHud(gameState, run.skillManager, systems, stop)
   teardown.push(
     startGameLoop(systems, world, renderCtx, hud, fpOverlay),
     setupBackButton(gameState),
@@ -322,13 +344,22 @@ export function start(phaseId?: string): () => void {
   return stop
 }
 
+const wrapPointerLock = (
+  mouse: ReturnType<typeof createCameraMouseController>
+) => ({
+  lock: () => mouse.lock(),
+  unlock: () => mouse.unlock(),
+  isLocked: () => mouse.isLocked()
+})
+
 // ponytail: extracted to keep createGameSystems under 50 lines
 function setupCameraAndInput(
   world: ReturnType<typeof setupWorld>,
   camera: THREE.PerspectiveCamera,
   input: ReturnType<typeof createInput>,
-  destroyables: (() => void)[]
+  obstacles: Obstacle[]
 ) {
+  const destroyables: (() => void)[] = []
   const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0
 
   if (isTouch) {
@@ -337,28 +368,22 @@ function setupCameraAndInput(
   }
 
   const gameCanvas = document.querySelector('#game-canvas') as HTMLCanvasElement
-  const cameraCtrl = isTouch
-    ? createCameraTouchController()
-    : createCameraMouseController(gameCanvas)
+  const mouse = isTouch ? undefined : createCameraMouseController(gameCanvas)
+  const cameraCtrl = mouse ?? createCameraTouchController()
   destroyables.push(() => cameraCtrl.destroy())
 
   const cameraSystem = createCameraSystem(world, camera, () =>
     cameraCtrl.consumeLook()
   )
-  const controller = createCharacterController(world, input, 20, () =>
-    cameraSystem.isFirstPerson() ? cameraSystem.getYaw() : 0
+  const controller = createCharacterController(
+    world,
+    input,
+    20,
+    () => (cameraSystem.isFirstPerson() ? cameraSystem.getYaw() : 0),
+    obstacles
   )
 
-  const pointerLock = isTouch
-    ? undefined
-    : (() => {
-        const m = cameraCtrl as ReturnType<typeof createCameraMouseController>
-        return {
-          lock: () => m.lock(),
-          unlock: () => m.unlock(),
-          isLocked: () => m.isLocked()
-        }
-      })()
+  const pointerLock = mouse && wrapPointerLock(mouse)
 
   // ponytail: keep the FP switch inside the click gesture so lock is allowed
   const cameraSwitcher = createCameraSwitcher(() => {
@@ -367,7 +392,7 @@ function setupCameraAndInput(
   })
   destroyables.push(() => cameraSwitcher.destroy())
 
-  return { cameraSystem, controller, pointerLock }
+  return { cameraSystem, controller, pointerLock, destroyables }
 }
 
 // ponytail: pointer lock cannot be requested outside a user gesture
@@ -422,29 +447,17 @@ function createGameSystems(
   world: ReturnType<typeof setupWorld>,
   scene: THREE.Scene,
   camera: THREE.PerspectiveCamera,
-  enemyPool: ReturnType<typeof createEnemyPool>,
-  ctx: {
-    input: ReturnType<typeof createInput>
+  ctx: ReturnType<typeof createRun> & {
     gameState: ReturnType<typeof createGameStateSystem>
-    skillManager: ReturnType<typeof createSkillManager>
     phaseIndex: number
-    enemySpawn: ReturnType<typeof createEnemySpawnSystem>
-    orbPool: ReturnType<typeof createOrbPool>
+    controls: ReturnType<typeof setupCameraAndInput>
   }
 ) {
-  const { input, gameState, skillManager, phaseIndex, enemySpawn, orbPool } =
-    ctx
-  const destroyables: (() => void)[] = []
-
-  const { cameraSystem, controller, pointerLock } = setupCameraAndInput(
-    world,
-    camera,
-    input,
-    destroyables
-  )
+  const { gameState, skillManager, phaseIndex, enemySpawn } = ctx
+  const { cameraSystem, controller, pointerLock, destroyables } = ctx.controls
 
   wirePointerLock(gameState, cameraSystem, pointerLock, destroyables)
-  const combat = createCombatSystems(world, enemyPool, orbPool)
+  const combat = createCombatSystems(world, ctx.enemyPool, ctx.orbPool)
 
   return {
     gameState,
@@ -454,7 +467,12 @@ function createGameSystems(
     pointerLock,
     collision: getCollisionSystem(world),
     boids: createBoidsSystem(world),
-    render: createRenderSystem(world, scene, camera),
+    render: createRenderSystem(
+      world,
+      scene,
+      camera,
+      getAtmosphere(PHASES[phaseIndex].scenario).spriteTint
+    ),
     animation: createWorkerPool(world),
     levelUp: createLevelUpSystem(world, () => gameState.setLevelUp()),
     ...combat,

@@ -360,7 +360,10 @@ function handleInactive(eid: number) {
 }
 
 // ponytail: one InstancedMesh per texture, pre-created at system init
-function createEnemyIMSlots(scene: THREE.Scene): Map<string, EnemyIMSlot> {
+function createEnemyIMSlots(
+  scene: THREE.Scene,
+  tint: number
+): Map<string, EnemyIMSlot> {
   const map = new Map<string, EnemyIMSlot>()
 
   type SpriteDef = {
@@ -385,8 +388,8 @@ function createEnemyIMSlots(scene: THREE.Scene): Map<string, EnemyIMSlot> {
     })
   }
 
-  makeSlot(APPARITION)
-  makeSlot(CRAWLER)
+  makeSlot(APPARITION, { tint })
+  makeSlot(CRAWLER, { tint })
   makeSlot(ORB, {
     // ponytail: additive glow — a magic XP sphere, not a flat sprite
     blending: THREE.AdditiveBlending,
@@ -399,13 +402,14 @@ function createEnemyIMSlots(scene: THREE.Scene): Map<string, EnemyIMSlot> {
 export const createRenderSystem = (
   world: World,
   scene: THREE.Scene,
-  camera: THREE.PerspectiveCamera
+  camera: THREE.PerspectiveCamera,
+  spriteTint: number
 ) => {
   // ponytail: these caches hold objects of the previous scene after a remount
   renderObjects.clear()
   enemyPopups.clear()
   clearPopupTextures()
-  const enemyIMByTexture = createEnemyIMSlots(scene)
+  const enemyIMByTexture = createEnemyIMSlots(scene, spriteTint)
   const healthBars = createEnemyHealthBars(scene)
 
   return (delta: number) => {

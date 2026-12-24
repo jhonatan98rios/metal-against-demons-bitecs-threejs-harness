@@ -30,3 +30,26 @@ describe('arena limits', () => {
     })
   })
 })
+
+describe('obstacles', () => {
+  const trunk = { x: 50, z: 1, radius: 6 }
+
+  it('keep the player out and let them slide around', () => {
+    const world = setupWorld()
+    const controller = createCharacterController(
+      world,
+      { getAxis: () => ({ x: 1, z: 0 }) },
+      20,
+      undefined,
+      [trunk]
+    )
+    // eslint-disable-next-line functional/no-let
+    for (let i = 0; i < 300; i++) {
+      controller.update(1 / 60)
+      const x = Position.x[world.playerEid] - trunk.x
+      const z = Position.z[world.playerEid] - trunk.z
+      expect(Math.hypot(x, z)).toBeGreaterThan(trunk.radius - 0.01)
+    }
+    expect(Position.x[world.playerEid]).toBeGreaterThan(trunk.x + trunk.radius)
+  })
+})

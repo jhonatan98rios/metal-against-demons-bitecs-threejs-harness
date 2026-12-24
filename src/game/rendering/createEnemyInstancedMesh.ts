@@ -8,6 +8,7 @@ import { INSTANCE_CAPACITY } from './instancing'
 
 const VERTEX_SHADER = /* glsl */ `
 #include <common>
+#include <fog_pars_vertex>
 uniform vec2 spritesheetSize;
 attribute vec2 instanceUVOffset;
 attribute vec3 instanceColor;
@@ -18,6 +19,7 @@ varying vec3 vColor;
 void main() {
     #include <begin_vertex>
     #include <project_vertex>
+    #include <fog_vertex>
 
     vec2 cellSize = 1.0 / spritesheetSize;
     vUv = uv * cellSize + instanceUVOffset;
@@ -26,7 +28,9 @@ void main() {
 `
 
 const FRAGMENT_SHADER = /* glsl */ `
+#include <fog_pars_fragment>
 uniform sampler2D map;
+uniform vec3 tint;
 
 varying vec2 vUv;
 varying vec3 vColor;
@@ -35,7 +39,8 @@ void main() {
     vec4 texColor = texture2D(map, vUv);
     // ponytail: low threshold keeps soft glows (orbs) while pixel art is unaffected
     if (texColor.a < 0.02) discard;
-    gl_FragColor = vec4(texColor.rgb * vColor, texColor.a);
+    gl_FragColor = vec4(texColor.rgb * vColor * tint, texColor.a);
+    #include <fog_fragment>
 }
 `
 
@@ -46,7 +51,11 @@ function createMaterial(
   options: EnemyIMConfig['material'] = {}
 ): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
+    // ponytail: these values are filled by the renderer from the scene fog
+    fog: true,
     uniforms: {
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      tint: { value: new THREE.Color(options.tint ?? 0xffffff) },
       map: { value: texture },
       spritesheetSize: { value: new THREE.Vector2(columns, rows) }
     },
@@ -113,6 +122,8 @@ export interface EnemyIMConfig {
   material?: {
     blending?: THREE.Blending
     depthWrite?: boolean
+    /** Multiplies the sprite, which no light reaches. */
+    tint?: number
   }
 }
 

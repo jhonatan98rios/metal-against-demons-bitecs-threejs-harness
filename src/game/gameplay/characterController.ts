@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { World } from 'bitecs'
 
+import type { Obstacle } from '../core/scenarios/atmosphere'
 import { ARENA } from '../core/scenarios/definitions'
 import { Position } from '../core/shared/components/Position'
 import { Velocity } from '../core/shared/components/Velocity'
@@ -103,6 +104,19 @@ const setAnimationRowFromAxis = (playerEid: number, axis: Axis) => {
 const clamp = (value: number, limit: number) =>
   Math.max(-limit, Math.min(limit, value))
 
+// ponytail: moves the player out to the edge of the circle, which makes them
+// slide around the obstacle instead of stopping
+const leaveObstacles = (playerEid: number, obstacles: Obstacle[]) => {
+  for (const { x, z, radius } of obstacles) {
+    const dx = Position.x[playerEid] - x
+    const dz = Position.z[playerEid] - z
+    const distance = Math.hypot(dx, dz)
+    if (distance >= radius || distance === 0) continue
+    Position.x[playerEid] = x + (dx / distance) * radius
+    Position.z[playerEid] = z + (dz / distance) * radius
+  }
+}
+
 const movePlayer = (
   playerEid: number,
   axis: Axis,
@@ -138,7 +152,8 @@ export function createCharacterController(
   world: World,
   input: ControllerInput,
   speed = 20,
-  getCameraAngle: () => number = () => 0
+  getCameraAngle: () => number = () => 0,
+  obstacles: Obstacle[] = []
 ) {
   const controllerWorld = world as ControllerWorld
 
@@ -158,6 +173,7 @@ export function createCharacterController(
       setAnimationRowFromAxis(playerEid, axis)
 
       movePlayer(playerEid, axis, speed, delta)
+      leaveObstacles(playerEid, obstacles)
 
       const velocity = new THREE.Vector3(axis.x, 0, axis.z)
 
