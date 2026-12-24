@@ -17,6 +17,15 @@ import { Sprite } from '../../shared/components/Sprite'
 import { CRAWLER } from '../definitions/crawler'
 import { Position } from '../../shared/components/Position'
 import { Velocity } from '../../shared/components/Velocity'
+import {
+  buildSpatialGrid,
+  CELL_SIZE,
+  cellCoord,
+  createGrid,
+  GRID_HALF,
+  GRID_SIZE,
+  type Grid
+} from './spatialGrid'
 
 interface BoidsWorld extends World {
   playerEid?: number
@@ -39,22 +48,6 @@ interface BoidsAccumulators {
 const BOID_TERMS = [Enemy, Position, Velocity, Boids, Not(Inactive)]
 const BOIDS_MS_PER_TICK = 50 // 20 Hz
 const MAX_ACCUM_MS = BOIDS_MS_PER_TICK * 4
-const CELL_SIZE = 8
-const GRID_SIZE = 256
-const GRID_HALF = GRID_SIZE >> 1
-const GRID_CELL_COUNT = GRID_SIZE * GRID_SIZE
-
-const NEIGHBOR_OFFSETS: readonly [number, number][] = [
-  [-1, -1],
-  [-1, 0],
-  [-1, 1],
-  [0, -1],
-  [0, 0],
-  [0, 1],
-  [1, -1],
-  [1, 0],
-  [1, 1]
-]
 
 const LOD_NEAR = 15
 const LOD_NEAR_SQ = LOD_NEAR * LOD_NEAR
@@ -62,40 +55,6 @@ const LOD_MID = 35
 const LOD_MID_SQ = LOD_MID * LOD_MID
 const MIN_NEIGHBORS = 2
 const DEBUG_BOIDS = false
-
-// ---------------------------------------------------------------------------
-// processNeighborPair -- single-pair accumulation
-// ---------------------------------------------------------------------------
-
-/** Separation (inverse-square), alignment (velocity matching), cohesion. */
-function processNeighborPair(
-  eid: number,
-  nid: number,
-  sepRadSq: number,
-  perceptionRadSq: number,
-  accumulators: BoidsAccumulators
-): void {
-  const dx = Position.x[eid] - Position.x[nid]
-  const dz = Position.z[eid] - Position.z[nid]
-  const distSq = dx * dx + dz * dz
-
-  if (distSq <= 0) return
-
-  if (distSq < sepRadSq) {
-    // ponytail: 1/dist instead of 1/distSq — stronger mid-range push for flock spread
-    const invDist = 1 / Math.sqrt(distSq)
-    accumulators.separationX += dx * invDist
-    accumulators.separationZ += dz * invDist
-  }
-
-  if (distSq >= perceptionRadSq) return
-
-  accumulators.alignmentX += Velocity.x[nid]
-  accumulators.alignmentZ += Velocity.z[nid]
-  accumulators.cohesionX += Position.x[nid]
-  accumulators.cohesionZ += Position.z[nid]
-  accumulators.neighborCount++
-}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -183,95 +142,128 @@ function getVelocityForces(
 }
 
 // ---------------------------------------------------------------------------
-// buildSpatialGrid -- O(N), recycled buckets
+// Neighbor loop
 // ---------------------------------------------------------------------------
 
-function buildSpatialGrid(
-  entities: readonly number[],
-  gridBuckets: (number[] | undefined)[],
-  usedCells: number[],
-  recycled: number[][]
+interface NeighborSearch {
+  slot: number
+  cell: number
+  x: number
+  z: number
+  separationRadSq: number
+  perceptionRadSq: number
+}
+
+/** Pushes away from every enemy of the cell inside the separation radius. */
+function accumulateSeparation(
+  grid: Grid,
+  cell: number,
+  search: NeighborSearch,
+  accumulators: BoidsAccumulators
 ): void {
-  // eslint-disable-next-line functional/no-let
-  for (let i = 0; i < usedCells.length; i++) {
-    const cellIdx = usedCells[i]
-    const bucket = gridBuckets[cellIdx]
-    if (bucket) {
-      bucket.length = 0
-      recycled.push(bucket)
-      gridBuckets[cellIdx] = undefined
-    }
-  }
-  usedCells.length = 0
+  const { x: xs, z: zs } = grid
+  const { x, z, separationRadSq } = search
+  const end = grid.start[cell] + grid.count[cell]
 
   // eslint-disable-next-line functional/no-let
-  for (let i = 0; i < entities.length; i++) {
-    const eid = entities[i]
-    const cx = Math.floor(Position.x[eid] / CELL_SIZE) + GRID_HALF,
-      cz = Math.floor(Position.z[eid] / CELL_SIZE) + GRID_HALF,
-      cellIdx = cx * GRID_SIZE + cz
-    const existing = gridBuckets[cellIdx]
-    if (existing) {
-      existing.push(eid)
-    } else {
-      const newBucket = recycled.length > 0 ? recycled.pop()! : []
-      gridBuckets[cellIdx] = newBucket
-      usedCells.push(cellIdx)
-      newBucket.push(eid)
-    }
+  for (let slot = grid.start[cell]; slot < end; slot++) {
+    const dx = x - xs[slot]
+    const dz = z - zs[slot]
+    const distSq = dx * dx + dz * dz
+    if (distSq >= separationRadSq || distSq <= 0) continue
+    // ponytail: unit push instead of 1/dist — stronger mid-range flock spread
+    const invDist = 1 / Math.sqrt(distSq)
+    accumulators.separationX += dx * invDist
+    accumulators.separationZ += dz * invDist
   }
 }
 
-// ---------------------------------------------------------------------------
-// accumulateFlockingForces -- neighbor loop extracted from processEntity
-// to keep it under line limit.
-// ponytail: global lock, per-entity flocking if throughput matters
+/** Alignment and cohesion with a whole cell, minus the enemy itself. */
+function accumulateTotals(
+  grid: Grid,
+  cell: number,
+  search: NeighborSearch,
+  accumulators: BoidsAccumulators
+): void {
+  const { slot } = search
+  const self = cell === search.cell ? 1 : 0
+  accumulators.alignmentX += grid.sumVx[cell] - self * grid.vx[slot]
+  accumulators.alignmentZ += grid.sumVz[cell] - self * grid.vz[slot]
+  accumulators.cohesionX += grid.sumX[cell] - self * grid.x[slot]
+  accumulators.cohesionZ += grid.sumZ[cell] - self * grid.z[slot]
+  accumulators.neighborCount += grid.count[cell] - self
+}
+
+const square = (value: number) => value * value
+
+/**
+ * Separation is exact. Alignment and cohesion take the whole cell when its
+ * center is in view: checking each enemy cost most of the tick.
+ */
+function accumulateCell(
+  grid: Grid,
+  ix: number,
+  iz: number,
+  search: NeighborSearch,
+  accumulators: BoidsAccumulators
+): void {
+  const cell = ix * GRID_SIZE + iz
+  if (grid.count[cell] === 0) return
+
+  // distance from the enemy to the cell center, folded to one quadrant
+  const half = CELL_SIZE / 2
+  const dx = Math.abs(search.x - (ix - GRID_HALF) * CELL_SIZE - half)
+  const dz = Math.abs(search.z - (iz - GRID_HALF) * CELL_SIZE - half)
+  const nearSq = square(Math.max(0, dx - half)) + square(Math.max(0, dz - half))
+
+  if (nearSq < search.separationRadSq)
+    accumulateSeparation(grid, cell, search, accumulators)
+  if (square(dx) + square(dz) < search.perceptionRadSq)
+    accumulateTotals(grid, cell, search, accumulators)
+}
+
+/** Visits the 3x3 cells around the enemy. */
 function accumulateFlockingForces(
   eid: number,
-  pos: { x: number; z: number },
+  slot: number,
   accumulators: BoidsAccumulators,
-  gridBuckets: (number[] | undefined)[],
+  grid: Grid,
   attenuation: number
-): void {
-  const separationRad = Boids.separationRadius[eid] * attenuation
-  const perceptionRad = Boids.perceptionRadius[eid] * attenuation
-  const cx = Math.floor(pos.x / CELL_SIZE) + GRID_HALF
-  const cz = Math.floor(pos.z / CELL_SIZE) + GRID_HALF
-  // eslint-disable-next-line functional/no-let
-  for (let oi = 0; oi < NEIGHBOR_OFFSETS.length; oi++) {
-    const ox = NEIGHBOR_OFFSETS[oi][0],
-      oz = NEIGHBOR_OFFSETS[oi][1],
-      ck = (cx + ox) * GRID_SIZE + (cz + oz)
-    if (ck < 0 || ck >= GRID_CELL_COUNT) continue
-    const bucket = gridBuckets[ck]
-    if (!bucket) continue
-    // eslint-disable-next-line functional/no-let
-    for (let j = 0; j < bucket.length; j++) {
-      processNeighborPair(
-        eid,
-        bucket[j],
-        separationRad * separationRad,
-        perceptionRad * perceptionRad,
-        accumulators
-      )
-    }
+): NeighborSearch {
+  const x = grid.x[slot]
+  const z = grid.z[slot]
+  const cx = cellCoord(x)
+  const cz = cellCoord(z)
+  const search: NeighborSearch = {
+    slot,
+    cell: cx * GRID_SIZE + cz,
+    x,
+    z,
+    separationRadSq: square(Boids.separationRadius[eid] * attenuation),
+    perceptionRadSq: square(Boids.perceptionRadius[eid] * attenuation)
   }
+  const lastX = Math.min(GRID_SIZE - 1, cx + 1)
+  const lastZ = Math.min(GRID_SIZE - 1, cz + 1)
+  // eslint-disable-next-line functional/no-let
+  for (let ix = Math.max(0, cx - 1); ix <= lastX; ix++) {
+    // eslint-disable-next-line functional/no-let
+    for (let iz = Math.max(0, cz - 1); iz <= lastZ; iz++)
+      accumulateCell(grid, ix, iz, search, accumulators)
+  }
+  return search
 }
 
-// ---------------------------------------------------------------------------
-/** Utilitary function to simplify getting acumulators */
-function getBoidsAccumulators(
-  accumulators: BoidsAccumulators
-): BoidsAccumulators {
-  return {
-    separationX: accumulators.separationX,
-    separationZ: accumulators.separationZ,
-    alignmentX: accumulators.alignmentX,
-    alignmentZ: accumulators.alignmentZ,
-    cohesionX: accumulators.cohesionX,
-    cohesionZ: accumulators.cohesionZ,
-    neighborCount: accumulators.neighborCount
-  }
+// ponytail: enemies processed later in this tick align with the new velocity
+function writeVelocity(
+  eid: number,
+  { slot, cell }: NeighborSearch,
+  velocity: { x: number; z: number },
+  grid: Grid
+): void {
+  grid.sumVx[cell] += velocity.x - grid.vx[slot]
+  grid.sumVz[cell] += velocity.z - grid.vz[slot]
+  Velocity.x[eid] = grid.vx[slot] = velocity.x
+  Velocity.z[eid] = grid.vz[slot] = velocity.z
 }
 
 // ---------------------------------------------------------------------------
@@ -279,20 +271,22 @@ function getBoidsAccumulators(
 function processEntity(
   eid: number,
   playerEid: number,
-  distSq: number,
+  slot: number,
   accumulators: BoidsAccumulators,
-  gridBuckets: (number[] | undefined)[]
+  grid: Grid
 ): void {
-  const mx = Position.x[eid],
-    mz = Position.z[eid],
+  const mx = grid.x[slot],
+    mz = grid.z[slot],
+    distSq =
+      (mx - Position.x[playerEid]) ** 2 + (mz - Position.z[playerEid]) ** 2,
     ms = Boids.maxSpeed[eid],
     attenuation = distSq > LOD_MID_SQ ? 0.4 : distSq > LOD_NEAR_SQ ? 0.7 : 1.0
 
-  accumulateFlockingForces(
+  const search = accumulateFlockingForces(
     eid,
-    { x: mx, z: mz },
+    slot,
     accumulators,
-    gridBuckets,
+    grid,
     attenuation
   )
   const dp = Math.sqrt(distSq),
@@ -303,12 +297,7 @@ function processEntity(
     { x: Position.x[playerEid], z: Position.z[playerEid] },
     dp
   )
-  const flocking = normalizeFlockingForces(
-    eid,
-    mx,
-    mz,
-    getBoidsAccumulators(accumulators)
-  )
+  const flocking = normalizeFlockingForces(eid, mx, mz, accumulators)
 
   const sw = Boids.separationWeight[eid]
   const separation = {
@@ -317,8 +306,7 @@ function processEntity(
   }
   const forces = getVelocityForces(sw, pw, separation, pursuit, flocking)
   const velocity = clampVelocity(forces.x, forces.z, ms)
-  Velocity.x[eid] = velocity.x
-  Velocity.z[eid] = velocity.z
+  writeVelocity(eid, search, velocity, grid)
 
   // ponytail: flip sprite row based on horizontal position relative to player
   // crawler rows are inverted (row 0 = right, row 1 = left) vs apparition (row 0 = left, row 1 = right)
@@ -384,16 +372,14 @@ function logBoidsDebugMetrics(state: BoidsDebugState): void {
 /** Run one boids tick: grid build, per-entity process, debug capture. */
 function runBoidsTick(
   world: World,
-  gridBuckets: (number[] | undefined)[],
-  usedCells: number[],
-  recycled: number[][],
+  grid: Grid,
   debugState: BoidsDebugState
 ): void {
   const playerEid = (world as BoidsWorld).playerEid
   if (typeof playerEid !== 'number') return
   const entities = query(world, [...BOID_TERMS]) as readonly number[]
   if (entities.length === 0) return
-  buildSpatialGrid(entities, gridBuckets, usedCells, recycled)
+  buildSpatialGrid(entities, grid)
   const tickStart = performance.now()
   const accumulators: BoidsAccumulators = {
     separationX: 0,
@@ -414,10 +400,7 @@ function runBoidsTick(
     accumulators.cohesionX = 0
     accumulators.cohesionZ = 0
     accumulators.neighborCount = 0
-    const dx = Position.x[eid] - Position.x[playerEid],
-      dz = Position.z[eid] - Position.z[playerEid],
-      distSq = dx * dx + dz * dz
-    processEntity(eid, playerEid, distSq, accumulators, gridBuckets)
+    processEntity(eid, playerEid, grid.slots[i], accumulators, grid)
     if (DEBUG_BOIDS)
       updateBoidsDebugCounters(debugState, accumulators.neighborCount)
   }
@@ -436,10 +419,7 @@ function runBoidsTick(
  * attenuates neighbor radii (never disables flocking), and debug metrics.
  */
 export function createBoidsSystem(world: World) {
-  const gridBuckets: (number[] | undefined)[] = []
-  gridBuckets.length = GRID_CELL_COUNT
-  const usedCells: number[] = []
-  const recycled: number[][] = []
+  const grid = createGrid()
   const tickState = { accumMs: 0, lastTime: 0 }
   const debugState: BoidsDebugState = {
     entityCount: 0,
@@ -452,7 +432,7 @@ export function createBoidsSystem(world: World) {
   return {
     update() {
       if (!shouldBoidsTick(tickState)) return
-      runBoidsTick(world, gridBuckets, usedCells, recycled, debugState)
+      runBoidsTick(world, grid, debugState)
     }
   }
 }

@@ -28,7 +28,7 @@ Drive enemy entity movement using Craig Reynolds' boids algorithm — separation
 
 ### Constraints
 
-- **Single system only**: All boids logic lives in one file (`boidsSystem.ts` under `core/enemies/systems/`). No splitting into sub-systems or helpers that live outside that file (internal helpers are fine).
+- **Single system only**: All boids logic lives in `boidsSystem.ts`; its grid lives in `spatialGrid.ts`, next to it.
 - **ECS query-driven**: Uses `query(world, [Active, Enemy, Position, Velocity, Boids])` — no manual entity iteration.
 - **Worker pool compatibility**: The boids system only writes `Velocity`. The existing worker pool (`createWorkerPool`) already queries `[Active, Animation, Velocity]` and integrates `Velocity` → `Position`. This separation keeps boids logic main-threaded and the velocity integration parallelized.
 - **Game loop order**: Must be `controller.update(dt)` → `boidsSystem.update(dt)` → `animationSystem.update(dt)` (worker pool). Player controller runs first (sets player pos), then boids sets enemy velocity, then worker pool moves everything.
@@ -180,9 +180,9 @@ export function createBoidsSystem(world: World) {
 | `src/game/core/shared/components/Boids.ts`                              | file     | New `Boids` component definition with 7 per-entity f32 fields + constants.         |
 | `src/game/core/enemies/systems/boidsSystem.ts`                          | file     | New boids system: `createBoidsSystem(world)` factory, returns `{ update(dt) }`.    |
 | `src/game/core/enemies/systems/boidsSystem.ts::createBoidsSystem`       | function | Factory that wires `world.playerEid` access and returns the update closure.        |
-| `src/game/core/enemies/systems/boidsSystem.ts::processNeighborPair`     | function | (internal) Adds one neighbor to the separation, alignment and cohesion totals.     |
+| `src/game/core/enemies/systems/boidsSystem.ts::accumulateCell`          | function | (internal) Adds one cell to the separation, alignment and cohesion totals.         |
 | `src/game/core/enemies/systems/boidsSystem.ts::normalizeFlockingForces` | function | (internal) Turns the alignment and cohesion totals into weighted forces.           |
-| `src/game/core/enemies/systems/boidsSystem.ts::buildSpatialGrid`        | function | (internal) Groups enemies by grid cell on every tick.                              |
+| `src/game/core/enemies/systems/spatialGrid.ts::buildSpatialGrid`        | function | Groups enemies by grid cell on every tick.                                         |
 | `src/game/core/enemies/systems/boidsSystem.ts::computePursuitDirection` | function | (internal) Unit vector toward the player.                                          |
 | `src/game/core/enemies/systems/boidsSystem.ts::clampVelocity`           | function | (internal) Clamp combined force magnitude to maxSpeed, write to Velocity.x/z.      |
 | `src/game/core/enemies/entity.ts::setupApparition`                      | function | Updated to add `Boids` component + defaults.                                       |
