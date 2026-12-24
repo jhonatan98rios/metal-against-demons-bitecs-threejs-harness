@@ -4,7 +4,7 @@ import type { Atmosphere } from '../../core/scenarios/atmosphere'
 // fall towards the camera
 export const LIMBO_ATMOSPHERE: Atmosphere = {
   haze: 0x1d4142,
-  hazeRange: [45, 340],
+  hazeRange: [65, 360],
   sun: {
     color: 0xb4e4e6,
     intensity: 2.2,

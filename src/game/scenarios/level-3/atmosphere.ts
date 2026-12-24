@@ -3,7 +3,7 @@ import type { Atmosphere } from '../../core/scenarios/atmosphere'
 // ponytail: pink moonlight from behind, with a haze that closes early
 export const LUST_ATMOSPHERE: Atmosphere = {
   haze: 0x8f3a6c,
-  hazeRange: [60, 380],
+  hazeRange: [80, 400],
   sun: {
     color: 0xffb6cc,
     intensity: 2.6,

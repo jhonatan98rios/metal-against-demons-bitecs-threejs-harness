@@ -72,7 +72,7 @@ describe('cameraSystem first-person look', () => {
   it('ignores pitch and stays top-down in mode 0', () => {
     const { camera, system } = buildSystem(0, [{ yaw: 0, pitch: 99 }])
     system.update()
-    expect(camera.position.y).toBeCloseTo(28)
+    expect(camera.position.y).toBeCloseTo(36.4)
     expect(direction(camera).y).toBeLessThan(0)
   })
 })

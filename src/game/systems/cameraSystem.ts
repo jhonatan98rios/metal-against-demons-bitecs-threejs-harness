@@ -14,9 +14,10 @@ type Look = {
   pitch: number
 }
 
-// ponytail: raised & pushed back — ~28% higher, ~20% farther, shows more road
-const TOPDOWN_OFFSET = new THREE.Vector3(0, 28, 65)
-const TOPDOWN_LOOK_AHEAD_Z = 20 // look this far ahead of player instead of at feet
+// ponytail: change the three numbers together, so the angle stays the same.
+// `fadeInFrontOfPlayer` depends on them
+const TOPDOWN_OFFSET = new THREE.Vector3(0, 36.4, 84.5)
+const TOPDOWN_LOOK_AHEAD_Z = 26 // look this far ahead of player instead of at feet
 const FP_EYE_Y = 3
 const FP_LOOK_AHEAD = 20
 // ponytail: ~83° of vertical range — enough for FPS, never flips over
