@@ -43,7 +43,7 @@ Giant rock walls close the desert arena, and the road leaves it through an arche
 ### Feature Dependencies
 
 - `gameplay-polish.md`: arena limits.
-- `phase-system.md`: every phase uses the desert scenario.
+- `phase-system.md`: the desert is the map of phases 1, 3 and 4.
 
 ### External Dependencies
 
@@ -74,9 +74,9 @@ Use glossary anchors to reconnect later maintenance work to the source code that
 | Location                                                        | Type     | Description                                |
 | --------------------------------------------------------------- | -------- | ------------------------------------------ |
 | `src/game/core/scenarios/definitions.ts::ARENA`                 | constant | Limits the walls follow.                   |
-| `src/game/scenarios/level-1/world/rockSurface.ts::wallPoint`    | function | Point of a wall at a position and height.  |
-| `src/game/scenarios/level-1/world/rockSurface.ts::tunnelArch`   | function | Outline of the tunnel mouth.               |
+| `src/game/scenarios/shared/rockSurface.ts::wallPoint`           | function | Point of a wall at a position and height.  |
+| `src/game/scenarios/level-1/world/tunnel.ts::tunnelArch`        | function | Outline of the tunnel mouth.               |
 | `src/game/scenarios/level-1/world/createWalls.ts::createWalls`  | function | Rock mesh: walls, tunnels and outer ledge. |
 | `src/game/scenarios/level-1/world/tunnelHaze.ts::withMouthHaze` | function | Haze of the tunnels.                       |
-| `src/game/rendering/createRender.ts::createRender`              | function | Distance where the haze closes.            |
+| `src/game/scenarios/level-1/atmosphere.ts::DESERT_ATMOSPHERE`   | function | Distance where the haze closes.            |
 | `src/game/scenarios/level-1/world/createRoad.ts::createRoad`    | function | Road in the arena and in the tunnels.      |

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { ARENA } from '../../../core/scenarios/definitions'
-import { ROAD_WIDTH, ROAD_X, tunnelArch, wallPoint } from './rockSurface'
+import { ARENA } from '../../core/scenarios/definitions'
+import { wallPoint } from './rockSurface'
 
 const steps = Array.from({ length: 121 }, (_, i) => (i - 60) * 5)
 const heights = [-3, 0, 5, 20, 60, 110]
@@ -24,13 +24,5 @@ describe('arena walls', () => {
       expect(wallPoint('west', along, 0)[0]).toBeGreaterThan(-ARENA.HALF_X - 4)
       expect(wallPoint('east', along, 0)[0]).toBeLessThan(ARENA.HALF_X + 4)
     }
-  })
-
-  it('leave the lanes of the road free under the tunnel arch', () => {
-    const overRoad = tunnelArch(28).filter(
-      ({ x }) => Math.abs(x - ROAD_X) <= ROAD_WIDTH * 0.4
-    )
-    expect(overRoad.length).toBeGreaterThan(0)
-    for (const { y } of overRoad) expect(y).toBeGreaterThan(15)
   })
 })

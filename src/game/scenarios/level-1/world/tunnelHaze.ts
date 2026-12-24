@@ -1,6 +1,6 @@
 import type * as THREE from 'three'
 
-import { WALL_Z } from './rockSurface'
+import { WALL_Z } from '../../shared/rockSurface'
 
 /**
  * Gives everything inside a tunnel the haze of its mouth. With its own distance,

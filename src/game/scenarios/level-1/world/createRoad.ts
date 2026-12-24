@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 
-import { ROAD_WIDTH, ROAD_X, TUNNEL_DEPTH, WALL_Z } from './rockSurface'
+import { WALL_Z } from '../../shared/rockSurface'
+import { ROAD_WIDTH, ROAD_X, TUNNEL_DEPTH } from './tunnel'
 import { withMouthHaze } from './tunnelHaze'
 
 const ROAD_Y = -1

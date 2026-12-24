@@ -1,11 +1,7 @@
-import { ARENA } from '../../../core/scenarios/definitions'
+import { ARENA } from '../../core/scenarios/definitions'
 
 export type Point = [x: number, y: number, z: number]
 export type Side = 'north' | 'south' | 'west' | 'east'
-
-/** Center of the road, and so of the tunnels. */
-export const ROAD_X = 30
-export const ROAD_WIDTH = 30
 
 // ponytail: room for a sprite standing on the arena limit
 const WALL_GAP = 2
@@ -14,16 +10,12 @@ const WALL_HEIGHT = 95
 /** How far the wall leans back per unit of height. */
 const WALL_LEAN = 0.22
 
-// ponytail: a little narrower than the road, so the sand beside it stays outside
-const TUNNEL_HALF_WIDTH = 14.6
-const TUNNEL_HEIGHT = 30
-export const TUNNEL_DEPTH = 70
-
 /** Where the rock starts, measured from the center of the arena. */
 export const WALL_X = ARENA.HALF_X + WALL_GAP
 export const WALL_Z = ARENA.HALF_Z + WALL_GAP
 
-const hash = (x: number, y: number) => {
+/** Fixed random number from 0 to 1 for a pair of numbers. */
+export const hash = (x: number, y: number) => {
   const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453
   return n - Math.floor(n)
 }
@@ -97,16 +89,3 @@ export const wallTop = (side: Side, along: number): number =>
   WALL_HEIGHT +
   (valueNoise((along + SEED[side]) / 40, 7) - 0.5) * 35 +
   (valueNoise((along + SEED[side]) / 11, 9) - 0.5) * 16
-
-/** Outline of the tunnel mouth, from its left foot to its right foot. */
-export function tunnelArch(segments: number): { x: number; y: number }[] {
-  return Array.from({ length: segments + 1 }, (_, i) => {
-    const angle = Math.PI * (1 - i / segments)
-    // ponytail: the power squares the arch, so its feet stand straight up
-    const rise = Math.max(0, Math.sin(angle)) ** 0.5
-    return {
-      x: ROAD_X + Math.cos(angle) * TUNNEL_HALF_WIDTH,
-      y: WALL_BOTTOM + rise * TUNNEL_HEIGHT
-    }
-  })
-}
