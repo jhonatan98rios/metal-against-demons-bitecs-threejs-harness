@@ -16,11 +16,12 @@ function setupTexture(path: string): THREE.Texture {
   return texture
 }
 
-/** Flat gray rock. The relief is only in the texture. */
-export function createGround(): THREE.Mesh {
+/** Flat rock. The relief is only in the texture. */
+export function createRockGround(color = 0xffffff): THREE.Mesh {
   const map = setupTexture('/world/limbo-rock.jpg')
   map.colorSpace = THREE.SRGBColorSpace
   const material = new THREE.MeshLambertMaterial({
+    color,
     map,
     normalMap: setupTexture('/world/rock-normal.jpg'),
     normalScale: new THREE.Vector2(0.6, 0.6)

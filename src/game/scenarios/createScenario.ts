@@ -7,10 +7,13 @@ import { createFillGrounds, createGround } from './level-1/world/createGround'
 import { createRoad } from './level-1/world/createRoad'
 import { createWalls } from './level-1/world/createWalls'
 import { LIMBO_ATMOSPHERE } from './level-2/atmosphere'
-import { createGround as createLimboGround } from './level-2/world/createGround'
-import { createTrees } from './level-2/world/createTrees'
-import { createWalls as createLimboWalls } from './level-2/world/createWalls'
 import { layTrees, trunkOf } from './level-2/world/treeLayout'
+import { LUST_ATMOSPHERE } from './level-3/atmosphere'
+import { createMist } from './level-3/world/createMist'
+import { gardenObstacles, layGarden } from './level-3/world/gardenLayout'
+import { createClosedWalls } from './shared/createClosedWalls'
+import { createProps } from './shared/createProps'
+import { createRockGround } from './shared/createRockGround'
 
 /** Builds a scenario and returns what blocks the player in it. */
 type ScenarioBuilder = (scene: THREE.Scene, onReady: () => void) => Obstacle[]
@@ -25,11 +28,24 @@ function buildDesert(scene: THREE.Scene): Obstacle[] {
 function buildLimbo(scene: THREE.Scene, onReady: () => void): Obstacle[] {
   const trees = layTrees()
   scene.add(
-    createLimboGround(),
-    createLimboWalls(),
-    createTrees(trees, onReady)
+    createRockGround(),
+    createClosedWalls(),
+    createProps('/world/dead-tree.glb', trees, onReady)
   )
   return trees.map(trunkOf)
+}
+
+function buildLust(scene: THREE.Scene, onReady: () => void): Obstacle[] {
+  const garden = layGarden()
+  const { roses, vines, bushes } = garden
+  scene.add(
+    createRockGround(0xf07a78),
+    createClosedWalls(0xb05068),
+    createProps('/world/rose.glb', [...roses, ...bushes], onReady),
+    createProps('/world/thorn-vine.glb', vines, onReady),
+    createMist()
+  )
+  return gardenObstacles(garden)
 }
 
 const SCENARIO_BUILDS: Record<
@@ -37,7 +53,8 @@ const SCENARIO_BUILDS: Record<
   { atmosphere: Atmosphere; build: ScenarioBuilder }
 > = {
   [SCENARIOS.LEVEL1]: { atmosphere: DESERT_ATMOSPHERE, build: buildDesert },
-  [SCENARIOS.LEVEL2]: { atmosphere: LIMBO_ATMOSPHERE, build: buildLimbo }
+  [SCENARIOS.LEVEL2]: { atmosphere: LIMBO_ATMOSPHERE, build: buildLimbo },
+  [SCENARIOS.LEVEL3]: { atmosphere: LUST_ATMOSPHERE, build: buildLust }
 }
 
 export const getAtmosphere = (scenarioId: SCENARIOS): Atmosphere =>

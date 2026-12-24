@@ -24,14 +24,14 @@ Map 2 of the game, used by the second phase: a dark limbo of gray rock, giant de
 ### Constraints
 
 - The tree is made by `tools/blender/dead_tree.py`, which runs in Blender without a window. The command is at the top of the file.
-- The fade in `treeFade.ts` depends on where the top-down camera keeps the player on the screen.
+- The fade in `fadeInFrontOfPlayer.ts` depends on where the top-down camera keeps the player on the screen.
 - The shadow map is drawn once, when the trees arrive. Anything that moves must not cast a shadow.
 
 ### Out of Scope
 
 - Enemies that walk around the trees.
 - New enemies for this map.
-- Maps for phases 3 and 4, which still use the desert.
+- A map for phase 4, which still uses the desert.
 
 ---
 
@@ -70,15 +70,15 @@ Map 2 of the game, used by the second phase: a dark limbo of gray rock, giant de
 
 Use glossary anchors to reconnect later maintenance work to the source code that implements this feature.
 
-| Location                                                            | Type     | Description                     |
-| ------------------------------------------------------------------- | -------- | ------------------------------- |
-| `src/game/scenarios/createScenario.ts::createScenario`              | function | Builds the scenario of a phase. |
-| `src/game/core/scenarios/atmosphere.ts::Atmosphere`                 | type     | Light and haze of a scenario.   |
-| `src/game/scenarios/level-2/atmosphere.ts::LIMBO_ATMOSPHERE`        | constant | Look of the Limbo.              |
-| `src/game/scenarios/level-2/world/treeLayout.ts::layTrees`          | function | Where the trees stand.          |
-| `src/game/scenarios/level-2/world/createTrees.ts::createTrees`      | function | Loads and draws the trees.      |
-| `src/game/scenarios/level-2/world/treeFade.ts::fadeInFrontOfPlayer` | function | See-through trees.              |
-| `src/game/scenarios/level-2/world/createGround.ts::createGround`    | function | Rock ground.                    |
-| `src/game/scenarios/level-2/world/createWalls.ts::createWalls`      | function | Closed rock walls.              |
-| `src/game/scenarios/shared/rockMesh.ts::addWall`                    | function | Rock wall used by both maps.    |
-| `tools/blender/dead_tree.py::build_high`                            | function | Shape of the tree.              |
+| Location                                                                | Type     | Description                     |
+| ----------------------------------------------------------------------- | -------- | ------------------------------- |
+| `src/game/scenarios/createScenario.ts::createScenario`                  | function | Builds the scenario of a phase. |
+| `src/game/core/scenarios/atmosphere.ts::Atmosphere`                     | type     | Light and haze of a scenario.   |
+| `src/game/scenarios/level-2/atmosphere.ts::LIMBO_ATMOSPHERE`            | constant | Look of the Limbo.              |
+| `src/game/scenarios/level-2/world/treeLayout.ts::layTrees`              | function | Where the trees stand.          |
+| `src/game/scenarios/shared/createProps.ts::createProps`                 | function | Loads and draws the trees.      |
+| `src/game/scenarios/shared/fadeInFrontOfPlayer.ts::fadeInFrontOfPlayer` | function | See-through trees.              |
+| `src/game/scenarios/shared/createRockGround.ts::createRockGround`       | function | Rock ground.                    |
+| `src/game/scenarios/shared/createClosedWalls.ts::createClosedWalls`     | function | Closed rock walls.              |
+| `src/game/scenarios/shared/rockMesh.ts::addWall`                        | function | Rock wall used by both maps.    |
+| `tools/blender/dead_tree.py::build_high`                                | function | Shape of the tree.              |

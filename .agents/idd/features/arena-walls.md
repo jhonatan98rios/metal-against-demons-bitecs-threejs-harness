@@ -43,7 +43,7 @@ Giant rock walls close the desert arena, and the road leaves it through an arche
 ### Feature Dependencies
 
 - `gameplay-polish.md`: arena limits.
-- `phase-system.md`: the desert is the map of phases 1, 3 and 4.
+- `phase-system.md`: the desert is the map of phases 1 and 4.
 
 ### External Dependencies
 
