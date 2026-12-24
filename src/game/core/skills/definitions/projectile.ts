@@ -12,6 +12,7 @@ import {
   releasePoolProjectiles
 } from '../../projectiles/systems/despawnSystem'
 import { Projectile } from '../../projectiles/components/Projectile'
+import { requestSound } from '../../shared/soundEvents'
 import { loadPlayerState } from '../../player/meta'
 import type { World } from 'bitecs'
 
@@ -78,6 +79,7 @@ function setupProjectileSystems(
     const eid = poolAcquire(x, z, vx, vz, ttl)
     if (eid >= 0) {
       Projectile.damage[eid] = state.damage
+      requestSound('shoot')
     }
     return eid
   }

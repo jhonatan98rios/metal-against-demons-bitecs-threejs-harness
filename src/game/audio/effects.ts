@@ -38,6 +38,37 @@ function renderFanfare(notes: number[], step: number): Float32Array {
 }
 
 const RENDER: Record<EffectId, () => Float32Array> = {
+  // plucked string
+  shoot: () =>
+    lowPass(
+      renderTone({
+        seconds: 0.14,
+        from: 660,
+        to: 330,
+        decay: 22,
+        voice: mix(saw, square, 0.5)
+      }),
+      3000
+    ),
+  bat: () =>
+    renderTone({
+      seconds: 0.16,
+      from: 1100,
+      to: 500,
+      decay: 18,
+      voice: mix(sine, noise, 0.4)
+    }),
+  lightning: () =>
+    lowPass(
+      renderTone({
+        seconds: 0.55,
+        from: 200,
+        to: 45,
+        decay: 7,
+        voice: mix(noise, saw, 0.4)
+      }),
+      5000
+    ),
   hit: () =>
     lowPass(
       renderTone({

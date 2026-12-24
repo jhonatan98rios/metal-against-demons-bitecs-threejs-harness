@@ -9,6 +9,9 @@ const MUSIC_URL = '/audio/music.mp3'
 
 /** Loudness of each effect, and the shortest gap between two of them. */
 const EFFECT_MIX: Record<EffectId, { gain: number; gapS: number }> = {
+  shoot: { gain: 0.25, gapS: 0.08 },
+  bat: { gain: 0.22, gapS: 0.08 },
+  lightning: { gain: 0.5, gapS: 0.15 },
   hit: { gain: 0.25, gapS: 0.06 },
   kill: { gain: 0.35, gapS: 0.08 },
   orb: { gain: 0.2, gapS: 0.05 },

@@ -27,6 +27,7 @@ import {
 } from '../../projectiles/systems/despawnSystem'
 import { Projectile } from '../../projectiles/components/Projectile'
 import type { ProjectileSpriteConfig } from '../../projectiles/pool/projectilePool'
+import { requestSound } from '../../shared/soundEvents'
 import { loadPlayerState } from '../../player/meta'
 
 // lightning_1.png: 1296×176, 8 frames in a single row (162×176 each)
@@ -241,6 +242,7 @@ function createStrikeSpawnSystem(
       const eid = pool.acquire(tx, tz, STRIKE_TTL)
       if (eid < 0) return
       damageStrikeArea(world, tx, tz, stats.damage)
+      requestSound('lightning')
     }
   }
 }
