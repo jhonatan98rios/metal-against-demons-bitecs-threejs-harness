@@ -24,7 +24,7 @@ saved in `localStorage`.
 
 ## Capabilities
 
-- Four phases, unlocked in order, that differ in enemy count, pool size and
+- Four phases, unlocked in order (all open while `UNLOCK_ALL` is true), that differ in enemy count, pool size and
   spawn interval.
 - Run loop: enemies chase the player, skills attack automatically, kills drop XP
   orbs, and each level offers a skill choice.

@@ -4,7 +4,10 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 
 import { PHASES, type PhaseDef } from '@/src/game/core/phases/definitions'
-import { getHighestCompletedIndex } from '@/src/game/core/progress/storage'
+import {
+  getHighestCompletedIndex,
+  UNLOCK_ALL
+} from '@/src/game/core/progress/storage'
 import { SCENARIO_DEFS } from '@/src/game/core/scenarios/definitions'
 import {
   loadPlayerState,
@@ -228,7 +231,9 @@ export default function Home() {
             ? 'All levels cleared'
             : `Current level: ${unlockedCount} of ${PHASES.length}`}
         </p>
-        <LevelCarousel unlockedCount={unlockedCount} />
+        <LevelCarousel
+          unlockedCount={UNLOCK_ALL ? PHASES.length : unlockedCount}
+        />
       </main>
     </div>
   )

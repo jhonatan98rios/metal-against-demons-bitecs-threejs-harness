@@ -22,27 +22,31 @@ describe('phase progress storage', () => {
   })
 
   it('starts with only the first phase unlocked', () => {
-    expect(isUnlocked(0)).toBe(true)
-    expect(isUnlocked(1)).toBe(false)
+    expect(isUnlocked(0, false)).toBe(true)
+    expect(isUnlocked(1, false)).toBe(false)
   })
 
   it('unlocks exactly the next phase after completing one', () => {
     completePhase(0)
-    expect(isUnlocked(0)).toBe(true)
-    expect(isUnlocked(1)).toBe(true)
-    expect(isUnlocked(2)).toBe(false)
+    expect(isUnlocked(0, false)).toBe(true)
+    expect(isUnlocked(1, false)).toBe(true)
+    expect(isUnlocked(2, false)).toBe(false)
   })
 
   it('replaying a completed phase never unlocks further phases', () => {
     completePhase(0)
     completePhase(0)
     expect(getHighestCompletedIndex()).toBe(0)
-    expect(isUnlocked(2)).toBe(false)
+    expect(isUnlocked(2, false)).toBe(false)
   })
 
   it('persists the highest completed index', () => {
     completePhase(2)
     expect(getHighestCompletedIndex()).toBe(2)
-    expect(isUnlocked(3)).toBe(true)
+    expect(isUnlocked(3, false)).toBe(true)
+  })
+
+  it('opens every phase when all of them are unlocked', () => {
+    expect(isUnlocked(3, true)).toBe(true)
   })
 })

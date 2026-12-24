@@ -16,7 +16,7 @@ Replace the fixed-100-enemy spawn with a data-driven phase definition system. Ea
 - [x] **AC4**: `createVictorySystem` triggers victory when no enemy is active and no spawner is left. Runs after `deathSystem` in the loop.
 - [x] **AC5**: The victory screen shows "VICTORY" and a Return to Menu button, which stops the game and loads `/`.
 - [x] **AC6**: During VICTORY state, game systems (controller, boids, damage, death, etc.) are NOT updated — only render and HUD. Same pattern as GAME_OVER already follows.
-- [x] **AC7**: The home page shows the phases in a carousel with name and description. Locked phases cannot be opened.
+- [x] **AC7**: The home page shows the phases in a carousel with name and description. Locked phases cannot be opened. While `UNLOCK_ALL` is true, for testing, no phase is locked.
 - [x] **AC8**: Selecting a phase navigates to `/scenes/phase-1?phase=<id>`. The phase-1 page reads `searchParams.phase` and passes it to `start(phaseId)`.
 - [x] **AC9**: `start()` accepts an optional `phaseId`. A missing, unknown or locked phase falls back to the first one.
 - [x] **AC10**: Phase definitions are imported by `app/page.tsx` to render the selection list — shared data, no duplication.

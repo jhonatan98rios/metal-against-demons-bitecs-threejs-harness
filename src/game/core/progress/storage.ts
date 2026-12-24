@@ -1,5 +1,9 @@
 const STORAGE_KEY = 'mad-progress'
 
+// ponytail: every phase is open while the maps are being tested. Set it to false
+// to unlock them in order again
+export const UNLOCK_ALL: boolean = true
+
 export function getHighestCompletedIndex(): number {
   if (typeof window === 'undefined') return -1
   const raw = window.localStorage.getItem(STORAGE_KEY)
@@ -16,6 +20,6 @@ export function completePhase(index: number): void {
   }
 }
 
-export function isUnlocked(index: number): boolean {
-  return index <= getHighestCompletedIndex() + 1
+export function isUnlocked(index: number, unlockAll = UNLOCK_ALL): boolean {
+  return unlockAll || index <= getHighestCompletedIndex() + 1
 }
