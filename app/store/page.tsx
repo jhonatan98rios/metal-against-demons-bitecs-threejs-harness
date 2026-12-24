@@ -9,9 +9,7 @@ import {
   type PlayerState
 } from '@/src/game/core/player/meta'
 import {
-  ITEMS_PER_SHELF,
   MAX_ITEM_LEVEL,
-  STORE_ITEMS,
   loadItemLevels,
   totalUpgrades,
   upgradeCost,
@@ -19,115 +17,13 @@ import {
   type ItemLevels,
   type StoreItem
 } from '@/src/game/core/store/upgrades'
+import { StoreShelf } from './StoreShelf'
 import { UpgradeModal } from './UpgradeModal'
 
-// 3 items must fit side by side, and 4 shelves must fit the viewport height —
-// min() picks whichever budget is tighter, so nothing overflows on mobile.
-const ITEM_SIZE = 'w-[min(25%,calc((100dvh-260px)/4.8))]'
-
-const SHELVES: readonly StoreItem[][] = Array.from(
-  { length: STORE_ITEMS.length / ITEMS_PER_SHELF },
-  (_, index) =>
-    STORE_ITEMS.slice(index * ITEMS_PER_SHELF, (index + 1) * ITEMS_PER_SHELF)
-)
-
-function ItemArt({ level, maxed }: { level: number; maxed: boolean }) {
-  const border = maxed
-    ? 'border-amber-400 bg-amber-950/60'
-    : 'border-zinc-600 hover:border-zinc-400'
-  const badge = maxed ? 'text-amber-300' : 'text-zinc-300'
-  return (
-    // ponytail: square art placeholder — swap for item art when drawn
-    <span
-      className={`relative aspect-square w-full rounded border bg-zinc-800 shadow-[0_4px_10px_rgba(0,0,0,0.6)] transition-colors ${border}`}
-    >
-      <span
-        className={`absolute inset-x-0 bottom-0 rounded-b bg-black/70 text-center font-mono text-[9px] leading-4 ${badge}`}
-      >
-        {level}/{MAX_ITEM_LEVEL}
-      </span>
-    </span>
-  )
-}
-
-function ItemSlot({
-  item,
-  level,
-  onSelect
-}: {
-  item: StoreItem
-  level: number
-  onSelect: () => void
-}) {
-  const maxed = level >= MAX_ITEM_LEVEL
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      title={`${item.name} — ${item.description}`}
-      aria-label={`${item.name}, level ${level} of ${MAX_ITEM_LEVEL}`}
-      className={`${ITEM_SIZE} flex touch-manipulation flex-col items-center select-none active:scale-95`}
-    >
-      <ItemArt level={level} maxed={maxed} />
-      <span className="line-clamp-3 h-[33px] w-full flex items-center justify-center text-center font-mono text-[9px] leading-[11px] text-zinc-300 bg-black">
-        {item.name}
-      </span>
-    </button>
-  )
-}
-
-function Shelf({
-  items,
-  levels,
-  onSelect
-}: {
-  items: readonly StoreItem[]
-  levels: ItemLevels
-  onSelect: (item: StoreItem) => void
-}) {
-  return (
-    <div className="flex flex-col justify-end">
-      <div className="flex items-end justify-around mb-1">
-        {items.map((item) => (
-          <ItemSlot
-            key={item.id}
-            item={item}
-            level={levels[item.id] ?? 0}
-            onSelect={() => onSelect(item)}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function StoreBody({
-  levels,
-  coins,
-  onSelect
-}: {
-  levels: ItemLevels
-  coins: number
-  onSelect: (item: StoreItem) => void
-}) {
-  return (
-    <>
-      <header className="text-center">
-        <p className="mt-2 font-mono text-sm text-amber-300">🪙 {coins}</p>
-      </header>
-      <div className="flex flex-col mt-32">
-        {SHELVES.map((shelf, index) => (
-          <Shelf
-            key={index}
-            items={shelf}
-            levels={levels}
-            onSelect={onSelect}
-          />
-        ))}
-      </div>
-    </>
-  )
-}
+const BACKGROUND =
+  'fixed inset-0 overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#3a1208,#0c0504_70%)]'
+const PLATE =
+  'rounded border border-amber-900 bg-black/70 px-3 py-1.5 font-serif text-sm text-amber-100 shadow-[0_2px_8px_rgba(0,0,0,0.6)]'
 
 function StoreModal({
   selected,
@@ -173,8 +69,7 @@ export default function StorePage() {
     setPlayer(loadPlayerState())
   }, [])
 
-  if (levels === null || player === null)
-    return <div className="min-h-[100dvh] bg-zinc-950" />
+  if (levels === null || player === null) return <div className={BACKGROUND} />
 
   // soulslike: one price for the whole store, driven by total upgrades bought.
   const cost = upgradeCost(totalUpgrades(levels))
@@ -186,21 +81,18 @@ export default function StorePage() {
   }
 
   return (
-    <div className="relative min-h-[100dvh] overflow-hidden bg-[url(/store_bg.png)] bg-cover bg-center">
-      {/* ponytail: hell music-shop backdrop art goes behind this content */}
+    <main className={BACKGROUND}>
+      <h1 className="sr-only">Infernal Music Store</h1>
+      <StoreShelf levels={levels} selected={selected} onSelect={setSelected} />
       <Link
         href="/"
-        className="fixed top-4 left-4 z-10 rounded border border-zinc-700 bg-zinc-800/80 px-3 py-1.5 font-mono text-sm text-zinc-100 backdrop-blur transition-colors hover:border-zinc-500"
+        className={`${PLATE} absolute top-3 left-3 transition-colors hover:border-amber-500`}
       >
-        ‹ Back
+        ‹ Voltar
       </Link>
-      <main className="mx-auto flex h-[100dvh] w-full max-w-md flex-col justify-center gap-6 px-8 py-6">
-        <StoreBody
-          levels={levels}
-          coins={player.money}
-          onSelect={setSelected}
-        />
-      </main>
+      <p className={`${PLATE} absolute top-3 right-3 font-bold`}>
+        🪙 {player.money}
+      </p>
       <StoreModal
         selected={selected}
         levels={levels}
@@ -209,6 +101,6 @@ export default function StorePage() {
         onBuy={upgrade}
         onClose={() => setSelected(null)}
       />
-    </div>
+    </main>
   )
 }

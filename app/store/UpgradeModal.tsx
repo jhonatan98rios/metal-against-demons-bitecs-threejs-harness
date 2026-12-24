@@ -22,19 +22,24 @@ export function UpgradeModal({
 }) {
   const canBuy = !maxed && affordable
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-8">
-      <div className="w-full max-w-sm rounded border border-zinc-600 bg-zinc-900 p-4 shadow-[0_8px_24px_rgba(0,0,0,0.8)]">
-        <h2 className="font-mono text-lg font-bold text-amber-400">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={item.name}
+        className="w-full max-w-sm rounded border-2 border-amber-900 bg-linear-to-b from-[#2a130a] to-[#120705] p-5 shadow-[0_8px_32px_#000,inset_0_0_24px_rgba(255,90,20,0.12)]"
+      >
+        <h2 className="font-serif text-xl font-bold text-amber-300">
           {item.name}
         </h2>
-        <p className="mt-2 font-mono text-xs leading-relaxed text-zinc-300">
+        <p className="mt-2 font-serif text-sm leading-relaxed text-amber-100/80">
           {item.description}
         </p>
-        <p className="mt-2 font-mono text-xs text-amber-300">
+        <p className="mt-2 font-serif text-sm text-orange-400">
           {maxed ? 'Efeito' : 'Upgrade'}: {item.effect}
         </p>
-        <div className="mt-3 flex items-center justify-between">
-          <span className="font-mono text-sm text-zinc-300">
+        <div className="mt-4 flex items-center justify-between">
+          <span className="font-serif text-sm text-amber-100">
             Nível {level}/{MAX_ITEM_LEVEL}
             {maxed ? '' : ` → ${level + 1}`}
           </span>
@@ -43,8 +48,10 @@ export function UpgradeModal({
               type="button"
               disabled={!canBuy}
               onClick={onConfirm}
-              className={`rounded border border-zinc-600 bg-zinc-800 px-3 py-1 font-mono text-xs active:scale-95 ${
-                canBuy ? 'text-amber-400' : 'text-red-400 opacity-50'
+              className={`rounded border border-amber-700 bg-red-950 px-4 py-2 font-serif text-sm font-bold active:scale-95 ${
+                canBuy
+                  ? 'text-amber-300 hover:bg-red-900'
+                  : 'text-red-400 opacity-50'
               }`}
             >
               {maxed ? 'MAX' : `🪙 ${cost}`}
@@ -52,7 +59,7 @@ export function UpgradeModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded border border-zinc-700 bg-zinc-800 px-3 py-1 font-mono text-xs text-zinc-200 active:scale-95"
+              className="rounded border border-amber-900 bg-black/40 px-4 py-2 font-serif text-sm text-amber-100 active:scale-95"
             >
               Fechar
             </button>

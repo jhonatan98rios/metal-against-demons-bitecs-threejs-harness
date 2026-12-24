@@ -37,7 +37,7 @@ Show an intermediate modal with the item's description before spending coins, so
 
 ### Feature Dependencies
 
-- Store shelf UI (`app/store/page.tsx`) — the click entry point and pricing logic live here today; the modal replaces the inline upgrade button.
+- Store shelf UI (`app/store/StoreShelf.tsx`, see `store-scene.md`) — the click entry point. The pricing logic lives in `app/store/page.tsx`.
 
 ### External Dependencies
 
@@ -76,7 +76,7 @@ closeUpgrade(): void         — dismiss without side effects
 
 | Location                                       | Type     | Description                                                       |
 | ---------------------------------------------- | -------- | ----------------------------------------------------------------- |
-| `app/store/page.tsx`                           | file     | Store page: shelf UI, pricing, and upgrade entry point.           |
+| `app/store/page.tsx`                           | file     | Store page: coins, pricing and purchase.                          |
 | `app/store/page.tsx::upgrade`                  | function | Current inline handler; becomes the confirm action for the modal. |
 | `src/game/core/store/upgrades.ts::STORE_ITEMS` | constant | Item catalog carrying `name`, `description`.                      |
 | `src/game/core/store/upgrades.ts::upgradeCost` | function | Soulslike pricing reused by shelf and modal.                      |

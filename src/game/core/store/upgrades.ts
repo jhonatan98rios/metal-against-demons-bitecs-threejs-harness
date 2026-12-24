@@ -12,7 +12,6 @@
 const STORAGE_KEY = 'mad-store-upgrades'
 
 export const MAX_ITEM_LEVEL = 10
-export const ITEMS_PER_SHELF = 3
 
 /** Price of the first upgrade ever, in coins. */
 export const UPGRADE_BASE_COST = 30

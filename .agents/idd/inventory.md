@@ -49,7 +49,7 @@ QA tooling. No backend, API routes or database.
 | ---------------------------- | ------ | ----------------------------- | --------------------------------------------------- |
 | `/`                          | GET    | `app/page.tsx`                | Menu with the phase carousel.                       |
 | `/scenes/phase-1?phase=<id>` | GET    | `app/scenes/phase-1/page.tsx` | Game scene for every phase, despite the route name. |
-| `/store`                     | GET    | `app/store/page.tsx`          | Item shelves and upgrade modal.                     |
+| `/store`                     | GET    | `app/store/page.tsx`          | 3D store, item buttons and upgrade modal.           |
 | `/player`                    | GET    | `app/player/page.tsx`         | Attributes and upgrade points.                      |
 | `/config`                    | GET    | `app/config/page.tsx`         | Settings page.                                      |
 
