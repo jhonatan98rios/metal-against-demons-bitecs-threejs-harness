@@ -22,6 +22,7 @@ import { createCameraSystem } from './systems/cameraSystem'
 import { createCameraSwitcher } from './ui/cameraSwitcher'
 import { createFirstPersonOverlay } from './ui/FirstPersonOverlay'
 import { createLevelUpSystem } from './core/player/levelUpSystem'
+import { enterFullscreen, onFullscreenExit } from './ui/fullscreen'
 import { PlayerHUD } from './ui/PlayerHUD'
 import { Health } from './core/shared/components/Health'
 import { Position } from './core/shared/components/Position'
@@ -62,6 +63,16 @@ function setupBackButton(gameState: ReturnType<typeof createGameStateSystem>) {
   }
   window.addEventListener('popstate', onPop)
   return () => window.removeEventListener('popstate', onPop)
+}
+
+// ponytail: in fullscreen, Esc and the Android back gesture only leave
+// fullscreen, so leaving it is the pause
+function pauseOnFullscreenExit(
+  gameState: ReturnType<typeof createGameStateSystem>
+) {
+  return onFullscreenExit(() => {
+    if (gameState.getState() === STATES.PLAYING) gameState.togglePause()
+  })
 }
 
 // ponytail: per-frame helpers extracted to keep loop complexity low
@@ -229,6 +240,7 @@ function setupHud(
   // ponytail: Resume/upgrade clicks are user gestures — relock the pointer in
   // the same click, so resuming is one action instead of two
   const onResume = () => {
+    enterFullscreen()
     if (systems.camera.isFirstPerson()) void systems.pointerLock?.lock()
   }
   return createHUD(gameState, skillManager, systems.audio, onResume, () => {
@@ -302,6 +314,7 @@ export function start(phaseId?: string): () => void {
   teardown.push(
     startGameLoop(systems, world, renderCtx, hud, fpOverlay),
     setupBackButton(gameState),
+    pauseOnFullscreenExit(gameState),
     ...[fpOverlay, hud, input, systems.animation, systems.audio, renderCtx].map(
       (part) => () => part?.destroy()
     )

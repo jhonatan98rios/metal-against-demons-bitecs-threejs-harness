@@ -11,6 +11,7 @@ import {
   xpToNextLevel,
   type PlayerState
 } from '@/src/game/core/player/meta'
+import { enterFullscreen } from '@/src/game/ui/fullscreen'
 
 function LevelCardContent({
   phase,
@@ -68,6 +69,7 @@ function LevelCard({
     <Link
       data-card
       href={`/scenes/phase-1?phase=${phase.id}`}
+      onNavigate={enterFullscreen}
       className={`${cardClass} transition-colors hover:border-zinc-500`}
     >
       <LevelCardContent phase={phase} unlocked />
