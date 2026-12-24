@@ -12,7 +12,7 @@ export interface Tree {
 /** Size of the square that holds one tree. */
 const CELL = 64
 /** Radius of the trunk of the model, at the height of the player. */
-const TRUNK_RADIUS = 6.5
+const TRUNK_RADIUS = 8
 /** The player starts here, so no tree may stand on it. */
 const START = { x: 30, z: 0 }
 const START_CLEARING = 45

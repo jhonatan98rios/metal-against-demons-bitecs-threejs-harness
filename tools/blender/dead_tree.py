@@ -41,26 +41,48 @@ def root_path(angle, reach, wobble):
     for i in range(10):
         t = i / 9
         a = angle + math.sin(t * 3) * wobble
-        out = 2.2 + (reach - 2.2) * t**1.3
-        height = 11 * (1 - t) ** 2.4 + 0.6 - 2.6 * t**2
+        out = 1.5 + (reach - 1.5) * t**1.3
+        height = 17 * (1 - t) ** 2.4 + 0.6 - 2.6 * t**2
         points.append(Vector((math.cos(a) * out, math.sin(a) * out, height)))
     return points
 
 
+def taper(points, first, last):
+    """Limb whose radius goes from one value to the other."""
+    end = len(points) - 1
+    radii = [first + (last - first) * (i / end) ** 0.85 for i in range(end + 1)]
+    return points, radii
+
+
+def leave_trunk(limb, heading, steps=5):
+    """Starts a limb in the direction of the trunk and turns it little by little."""
+    points = [limb[0]]
+    for i in range(1, len(limb)):
+        step = limb[i] - limb[i - 1]
+        turned = heading.lerp(step.normalized(), min(1, i / steps)).normalized()
+        points.append(points[-1] + turned * step.length)
+    return points
+
+
 def grow(rng):
-    """Every limb of a tree, as (points, first radius, last radius)."""
+    """Every limb of a tree, as (points, radii)."""
     limbs = []
     lean = Vector((rng.uniform(-0.25, 0.25), rng.uniform(-0.2, 0.2), 1))
     base = Vector((0, 0, -2.5))
     trunk = limb_path(rng, base, lean, rng.uniform(17, 22), 0.25, 0.03, 10)
-    limbs.append((trunk, 5.4, 3.7))
+    # The trunk also ends as a point, inside the limbs.
+    trunk_radii = taper(trunk, 5.4, 4.1)[1]
+    trunk_radii[-4:] = [3.7, 2.8, 1.7, 0.5]
+    limbs.append((trunk, trunk_radii))
 
     turn = rng.uniform(0, math.tau)
     roots = rng.randint(5, 7)
     for i in range(roots):
         angle = turn + math.tau * i / roots + rng.uniform(-0.3, 0.3)
         root = root_path(angle, rng.uniform(9, 14), rng.uniform(-0.5, 0.5))
-        limbs.append((root, 2.5, 0.8))
+        # Roots start as a point inside the trunk. Flat tops would form a ledge
+        # around it, like the seat of a chair.
+        limbs.append((root, [0.3, 1.0, 1.7, 2.2, 2.4, 2.3, 2.0, 1.6, 1.2, 0.8]))
 
     forks = 3
     turn = rng.uniform(0, math.tau)
@@ -68,21 +90,22 @@ def grow(rng):
         angle = turn + math.tau * i / forks + rng.uniform(-0.4, 0.4)
         spread = rng.uniform(0.6, 1.1)
         out = Vector((math.cos(angle) * spread, math.sin(angle) * spread, 1))
-        start = trunk[-2 - i % 2]
+        start = trunk[-5]
         main = limb_path(rng, start, out, rng.uniform(36, 48), 0.3, 0.06, 14)
-        limbs.append((main, 3.5 - i * 0.4, 0.9))
+        main = leave_trunk(main, (start - trunk[-6]).normalized())
+        limbs.append(taper(main, 3.9 - i * 0.3, 0.9))
         for at in rng.sample(range(5, 13), 3):
             side = (main[at] - main[at - 1]).normalized()
             push = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0.35))
             length = rng.uniform(13, 22)
             twig = limb_path(rng, main[at], side + push, length, 0.5, 0.05, 9)
-            limbs.append((twig, 1.9 - at * 0.06, 0.4))
+            limbs.append(taper(twig, 1.9 - at * 0.06, 0.4))
     return limbs
 
 
 def tube(limb, twist, sides=20):
     """Closed tube whose section has lobes that twist along the limb."""
-    points, first, last = limb
+    points, radii = limb
     verts, faces = [], []
     along = Vector((0, 0, 1))
     frame = Quaternion()
@@ -92,13 +115,11 @@ def tube(limb, twist, sides=20):
         heading = (after - before).normalized()
         frame = along.rotation_difference(heading) @ frame
         along = heading
-        t = i / (len(points) - 1)
-        radius = first + (last - first) * t**0.85
         for s in range(sides):
             a = math.tau * s / sides
             lobes = 0.13 * math.sin(3 * a + twist + i * 0.5)
             lobes += 0.07 * math.sin(5 * a - i * 0.7)
-            r = radius * (1 + lobes)
+            r = radii[i] * (1 + lobes)
             verts.append(point + frame @ Vector((math.cos(a) * r, math.sin(a) * r, 0)))
     for i in range(len(points) - 1):
         for s in range(sides):
