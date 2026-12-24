@@ -28,7 +28,7 @@ QA tooling. No backend, API routes or database.
 | Shared      | `src/game/core/shared/`              | ECS shared    | Common components, shared-memory allocation and damage helper.      |
 | Gameplay    | `src/game/gameplay/`                 | Input         | Keyboard, joystick, camera look and character controller.           |
 | Rendering   | `src/game/rendering/`                | Three.js      | Renderer, instanced enemies and orbs, sprites, popups and vignette. |
-| Scenarios   | `src/game/scenarios/`                | Three.js      | Desert ground and road.                                             |
+| Scenarios   | `src/game/scenarios/`                | Three.js      | Desert ground, road, rock walls and tunnels.                        |
 | Systems     | `src/game/systems/`                  | Cross-domain  | Game state, camera, victory and worker pool.                        |
 | UI          | `src/game/ui/`                       | DOM           | HUD, level-up modal, camera button and first-person hands.          |
 | Audio       | `src/game/audio/`                    | Web Audio     | Synthesized effects, music file, mixer and volume settings.         |

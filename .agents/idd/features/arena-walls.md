@@ -1,0 +1,76 @@
+# Feature: Arena Walls And Tunnel
+
+> **Status**: `complete`
+
+This file is the primary execution and maintenance contract for the feature.
+
+## What
+
+Giant rock walls close the desert arena, and the road leaves it through an arched tunnel at each end, as in the original Unreal version of the game.
+
+## Acceptance Criteria
+
+- [x] Four rock walls surround the arena, just outside the limit where the player stops.
+- [x] The road enters an arched tunnel in the north and in the south wall, and the tunnel fades to black.
+- [x] No wall enters the area where the player can walk, and no rock covers the lanes of the road.
+- [x] The south wall never hides the player from the top-down camera.
+- [x] The walls are visible in top-down and first-person view, in portrait and landscape.
+
+## Details
+
+### Constraints
+
+- The walls follow `ARENA`, so a change to the arena moves them too.
+- The south wall is not drawn while the camera is outside the arena, which is where the top-down camera stands near it.
+- The haze is lighter than before (100 to 1000 units), so the walls stay dark from the center of the arena. Tunnels ignore it.
+- The rock shape comes from fixed noise, so it is the same in every game.
+- `public/world/rock.jpg` and `public/world/rock-normal.jpg` can be replaced by any tileable texture.
+
+### Out of Scope
+
+- Walking inside the tunnel.
+- Enemies coming out of the tunnel.
+- Shots stopping at the walls.
+
+---
+
+## Dependencies
+
+### Feature Dependencies
+
+- `gameplay-polish.md`: arena limits.
+- `phase-system.md`: every phase uses the desert scenario.
+
+### External Dependencies
+
+- None.
+
+---
+
+## Technical Considerations
+
+### Performance
+
+- Fixed geometry built once: four rock meshes, three road meshes, and no light or shadow of its own.
+
+### Security
+
+- None.
+
+### Backward Compatibility
+
+- None.
+
+---
+
+## Glossary
+
+Use glossary anchors to reconnect later maintenance work to the source code that implements this feature.
+
+| Location                                                       | Type     | Description                                |
+| -------------------------------------------------------------- | -------- | ------------------------------------------ |
+| `src/game/core/scenarios/definitions.ts::ARENA`                | constant | Limits the walls follow.                   |
+| `src/game/scenarios/level-1/world/rockSurface.ts::wallPoint`   | function | Point of a wall at a position and height.  |
+| `src/game/scenarios/level-1/world/rockSurface.ts::tunnelArch`  | function | Outline of the tunnel mouth.               |
+| `src/game/scenarios/level-1/world/createWalls.ts::createWalls` | function | Rock mesh: walls, tunnels and outer ledge. |
+| `src/game/scenarios/level-1/world/createRoad.ts::createRoad`   | function | Road in the arena and in the tunnels.      |

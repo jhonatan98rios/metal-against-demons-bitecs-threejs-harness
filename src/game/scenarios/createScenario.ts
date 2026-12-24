@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { SCENARIOS } from '../core/scenarios/definitions'
 import { createFillGrounds, createGround } from './level-1/world/createGround'
 import { createRoad } from './level-1/world/createRoad'
+import { createWalls } from './level-1/world/createWalls'
 
 export function createScenario(
   scene: THREE.Scene<THREE.Object3DEventMap>,
@@ -17,5 +18,6 @@ export function createScenario(
       scene.add(fill)
     }
     scene.add(createRoad())
+    scene.add(createWalls())
   }
 }

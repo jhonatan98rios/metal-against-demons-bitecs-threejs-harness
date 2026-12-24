@@ -145,8 +145,9 @@ export const createRender = (canvas: HTMLCanvasElement) => {
 
   // sand haze background — warm desert atmosphere
   scene.background = new THREE.Color(SKY_COLOR)
-  // fog: dust haze — starts closer, blends horizon with sky
-  scene.fog = new THREE.Fog(SKY_COLOR, 70, 550)
+  // fog: dust haze — light enough to keep the far walls dark, they close the
+  // horizon now
+  scene.fog = new THREE.Fog(SKY_COLOR, 100, 1000)
 
   const camera = createCamera()
 
