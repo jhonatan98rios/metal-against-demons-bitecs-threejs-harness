@@ -1,9 +1,11 @@
 import { STATES } from '../core/shared/components/GameState'
 import { drainSounds } from '../core/shared/soundEvents'
 import { EFFECT_IDS, type EffectId, renderEffect } from './effects'
-import { mixMusic, MUSIC_LAYERS, type MusicLayer, renderLayer } from './music'
 import { loadAudioSettings, saveAudioSettings } from './settings'
 import { SAMPLE_RATE } from './synth'
+
+/** Drop a file here to give the game music. Without it, only effects play. */
+const MUSIC_URL = '/audio/music.mp3'
 
 /** Loudness of each effect, and the shortest gap between two of them. */
 const EFFECT_MIX: Record<EffectId, { gain: number; gapS: number }> = {
@@ -32,18 +34,15 @@ const STATE_SOUND: Partial<Record<number, EffectId>> = {
 }
 
 // ponytail: samples never change, so a second game reuses them
-const samples = new Map<string, Float32Array>()
+const samples = new Map<EffectId, Float32Array>()
 
-const getSamples = (id: string, render: () => Float32Array) => {
+const getSamples = (id: EffectId) => {
   const cached = samples.get(id)
   if (cached) return cached
-  const rendered = render()
+  const rendered = renderEffect(id)
   samples.set(id, rendered)
   return rendered
 }
-
-const getLayer = (layer: MusicLayer) =>
-  getSamples(layer.id, () => renderLayer(layer))
 
 const toBuffer = (ctx: AudioContext, data: Float32Array) => {
   const buffer = ctx.createBuffer(1, data.length, SAMPLE_RATE)
@@ -64,8 +63,6 @@ function createMixer(ctx: AudioContext) {
   return { music: createBus(), effects: createBus() }
 }
 
-type Mixer = ReturnType<typeof createMixer>
-
 function createEffectPlayer(ctx: AudioContext, bus: GainNode) {
   const buffers = new Map<EffectId, AudioBuffer>()
   const lastPlayed = new Map<EffectId, number>()
@@ -77,12 +74,7 @@ function createEffectPlayer(ctx: AudioContext, bus: GainNode) {
     if (now - (lastPlayed.get(id) ?? -Infinity) < gapS) return
     lastPlayed.set(id, now)
 
-    const buffer =
-      buffers.get(id) ??
-      toBuffer(
-        ctx,
-        getSamples(id, () => renderEffect(id))
-      )
+    const buffer = buffers.get(id) ?? toBuffer(ctx, getSamples(id))
     buffers.set(id, buffer)
 
     const source = ctx.createBufferSource()
@@ -96,38 +88,52 @@ function createEffectPlayer(ctx: AudioContext, bus: GainNode) {
   }
 }
 
-/** Renders everything after the first frame, one sound per task. */
-function prepareSounds(ctx: AudioContext, mixer: Mixer) {
-  const jobs = [
-    ...EFFECT_IDS.map(
-      (id) => () => void getSamples(id, () => renderEffect(id))
-    ),
-    ...MUSIC_LAYERS.map((layer) => () => void getLayer(layer)),
-    () => {
-      const music = ctx.createBufferSource()
-      music.buffer = toBuffer(
-        ctx,
-        getSamples('music', () => mixMusic(getLayer))
-      )
-      music.loop = true
-      music.connect(mixer.music)
-      music.start()
-    }
-  ]
+/** Renders the effects after the first frame, one per task. */
+function prepareEffects(ctx: AudioContext) {
+  const pending = [...EFFECT_IDS]
   const next = () => {
-    if (ctx.state === 'closed') return
-    jobs.shift()?.()
-    if (jobs.length > 0) setTimeout(next, 0)
+    const id = pending.shift()
+    if (id === undefined || ctx.state === 'closed') return
+    getSamples(id)
+    setTimeout(next, 0)
   }
   setTimeout(next, 0)
 }
 
+// ponytail: an audio element streams the song; decoding a whole one into
+// memory takes tens of megabytes on a phone
+function createMusic(ctx: AudioContext, bus: GainNode) {
+  const song = new Audio(MUSIC_URL)
+  song.loop = true
+  ctx.createMediaElementSource(song).connect(bus)
+  return {
+    // ponytail: rejects without a file or before the first gesture
+    play: () => void song.play().catch(() => {}),
+    pause: () => song.pause(),
+    destroy: () => {
+      song.pause()
+      song.removeAttribute('src')
+      song.load()
+    }
+  }
+}
+
 /** Browsers only let sound start after a click, tap or key press. */
-function createUnlock(ctx: AudioContext, shouldRun: () => boolean) {
+function createUnlock(
+  ctx: AudioContext,
+  music: ReturnType<typeof createMusic>,
+  shouldRun: () => boolean
+) {
   const events = ['pointerdown', 'pointerup', 'keydown'] as const
   const sync = () => {
     if (ctx.state === 'closed') return
-    void (shouldRun() ? ctx.resume() : ctx.suspend())
+    if (shouldRun()) {
+      void ctx.resume()
+      music.play()
+    } else {
+      void ctx.suspend()
+      music.pause()
+    }
   }
   events.forEach((name) => window.addEventListener(name, sync))
   document.addEventListener('visibilitychange', sync)
@@ -153,16 +159,18 @@ export function createAudio(): GameAudio {
   const settings = loadAudioSettings()
   const mixer = createMixer(ctx)
   const play = createEffectPlayer(ctx, mixer.effects)
+  const music = createMusic(ctx, mixer.music)
   const current: { state: number } = { state: -1 }
   const unlock = createUnlock(
     ctx,
+    music,
     () => !document.hidden && current.state !== STATES.PAUSED
   )
 
   const applyVolume = () => {
     const on = settings.muted ? 0 : 1
-    const music = settings.music * (MUSIC_LEVEL[current.state] ?? 0) * on
-    mixer.music.gain.setTargetAtTime(music, ctx.currentTime, 0.12)
+    const level = settings.music * (MUSIC_LEVEL[current.state] ?? 0) * on
+    mixer.music.gain.setTargetAtTime(level, ctx.currentTime, 0.12)
     mixer.effects.gain.setTargetAtTime(
       settings.effects * on,
       ctx.currentTime,
@@ -170,7 +178,7 @@ export function createAudio(): GameAudio {
     )
   }
 
-  prepareSounds(ctx, mixer)
+  prepareEffects(ctx)
 
   return {
     update(state) {
@@ -191,6 +199,7 @@ export function createAudio(): GameAudio {
     isMuted: () => settings.muted,
     destroy() {
       unlock.destroy()
+      music.destroy()
       void ctx.close()
     }
   }

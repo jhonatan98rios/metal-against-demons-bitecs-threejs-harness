@@ -31,7 +31,7 @@ QA tooling. No backend, API routes or database.
 | Scenarios   | `src/game/scenarios/`                | Three.js      | Desert ground and road.                                             |
 | Systems     | `src/game/systems/`                  | Cross-domain  | Game state, camera, victory and worker pool.                        |
 | UI          | `src/game/ui/`                       | DOM           | HUD, level-up modal, camera button and first-person hands.          |
-| Audio       | `src/game/audio/`                    | Web Audio     | Synthesized music and effects, mixer and volume settings.           |
+| Audio       | `src/game/audio/`                    | Web Audio     | Synthesized effects, music file, mixer and volume settings.         |
 | Run control | `src/game/runLifecycle.ts`           | Orchestration | Restart, starting skills and end-of-run rewards.                    |
 
 ## Entrypoints
