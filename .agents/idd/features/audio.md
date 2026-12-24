@@ -12,7 +12,7 @@ Sound effects during a run, a slot for a music file, and volume settings.
 
 - [x] `public/audio/music.mp3`, when present, loops as the music; without it the game runs with effects only.
 - [x] Music plays while the game is played, is quieter during a level-up, and is silent on pause, game over and victory.
-- [x] Every skill shot, enemy hit, enemy death, orb and hit taken has a sound; so do level-up, game over and victory.
+- [x] Every enemy hit, enemy death, orb and hit taken has a sound; so do level-up, game over and victory.
 - [x] However many enemies are hit in one frame, each sound plays once, with a minimum gap between repeats.
 - [x] Sound starts with the first click, tap or key press, and stops while the tab is hidden.
 - [x] Music volume, effects volume and mute are set on `/config` and kept between visits; the HUD has a mute button.
@@ -25,6 +25,7 @@ Sound effects during a run, a slot for a music file, and volume settings.
 - `core/` never touches the audio API. It calls `requestSound`, and the audio layer drains the requests once per frame.
 - Effects are computed as samples at 22050 Hz, after the first frame, one per task.
 - The music is never synthesized: a generated song was tried and rejected. The user picks the file.
+- Skills make no sound when they fire: synthesized shots were tried and rejected.
 - The song is streamed by an audio element, not decoded whole into memory.
 - Samples are kept for the whole visit, so a second game does not render them again.
 
