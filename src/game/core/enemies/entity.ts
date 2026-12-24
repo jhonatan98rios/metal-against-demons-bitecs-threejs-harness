@@ -1,5 +1,6 @@
 import { addComponent, addEntity, World } from 'bitecs'
 
+import { Boss } from './components/Boss'
 import { Enemy } from './components/Enemy'
 
 import { Health } from '../shared/components/Health'
@@ -14,6 +15,7 @@ import { Billboard } from '../shared/components/Billboard'
 
 import { APPARITION } from './definitions/apparition'
 import { CRAWLER } from './definitions/crawler'
+import type { BossDef, EnemyDef } from './definitions/types'
 
 const ENEMY_COMPONENTS = [
   Enemy,
@@ -34,60 +36,45 @@ const addEnemyComponents = (world: World, eid: number) => {
   })
 }
 
-const setupEnemyTag = (eid: number) => {
+const setupStats = (eid: number, def: EnemyDef) => {
   Enemy.isEnemy[eid] = 1
+  Enemy.xpValue[eid] = def.XP_VALUE
+  Enemy.damage[eid] = def.DAMAGE
+  Enemy.leftRow[eid] = def.LEFT_ROW
+  Enemy.extraRadius[eid] = 0
+  Health.current[eid] = def.HEALTH
+  Health.max[eid] = def.MAX_HEALTH
 }
 
-const setupHealth = (eid: number) => {
-  Health.current[eid] = APPARITION.HEALTH
-  Health.max[eid] = APPARITION.MAX_HEALTH
-}
-
-const setupPosition = (eid: number, x: number, z: number) => {
+const setupMotion = (eid: number, x: number, z: number) => {
   Position.x[eid] = x
   Position.y[eid] = 5
   Position.z[eid] = z
-}
-
-const setupVelocity = (eid: number) => {
   Velocity.x[eid] = 0
   Velocity.z[eid] = 0
 }
 
-const setupRenderable = (eid: number) => {
+const setupSprite = (eid: number, def: EnemyDef) => {
   Renderable.isRenderable[eid] = 1
+  Billboard.isBillboard[eid] = 1
+  Sprite.texture[eid] = def.TEXTURE
+  Sprite.columns[eid] = def.COLUMNS
+  Sprite.rows[eid] = def.ROWS
+  Sprite.width[eid] = def.WIDTH
+  Sprite.height[eid] = def.HEIGHT
 }
 
-const setupSprite = (eid: number) => {
-  Sprite.texture[eid] = APPARITION.TEXTURE
-
-  Sprite.columns[eid] = APPARITION.COLUMNS
-  Sprite.rows[eid] = APPARITION.ROWS
-
-  Sprite.width[eid] = APPARITION.WIDTH
-  Sprite.height[eid] = APPARITION.HEIGHT
-}
-
-const setupAnimation = (eid: number) => {
+const setupAnimation = (eid: number, def: EnemyDef, facingLeft: boolean) => {
   Animation.currentFrame[eid] = 0
   Animation.elapsed[eid] = 0
-
-  Animation.fps[eid] = APPARITION.ANIM_FPS
-
-  Animation.startFrame[eid] = APPARITION.START_FRAME
-  Animation.endFrame[eid] = APPARITION.END_FRAME
+  Animation.fps[eid] = def.ANIM_FPS
+  Animation.startFrame[eid] = def.START_FRAME
+  Animation.endFrame[eid] = def.END_FRAME
+  AnimationRow.row[eid] = facingLeft ? def.LEFT_ROW : 1 - def.LEFT_ROW
 }
 
-const setupAnimationRow = (eid: number, facingLeft: boolean) => {
-  AnimationRow.row[eid] = facingLeft ? 0 : 1
-}
-
-const setupBillboard = (eid: number) => {
-  Billboard.isBillboard[eid] = 1
-}
-
-const setupBoids = (eid: number) => {
-  Boids.maxSpeed[eid] = BOIDS_DEFAULTS.MAX_SPEED * APPARITION.SPEED
+const setupBoids = (eid: number, def: EnemyDef) => {
+  Boids.maxSpeed[eid] = BOIDS_DEFAULTS.MAX_SPEED * def.SPEED
   Boids.perceptionRadius[eid] = BOIDS_DEFAULTS.PERCEPTION_RADIUS
   Boids.separationRadius[eid] = BOIDS_DEFAULTS.SEPARATION_RADIUS
   Boids.separationWeight[eid] = BOIDS_DEFAULTS.SEPARATION_WEIGHT
@@ -96,12 +83,19 @@ const setupBoids = (eid: number) => {
   Boids.pursuitWeight[eid] = BOIDS_DEFAULTS.PURSUIT_WEIGHT
 }
 
-const setupXpValue = (eid: number) => {
-  Enemy.xpValue[eid] = APPARITION.XP_VALUE
-}
-
-const setupDamage = (eid: number) => {
-  Enemy.damage[eid] = APPARITION.DAMAGE
+// ponytail: writes every field, so a pooled entity keeps nothing of its last use
+const setupEnemy = (
+  eid: number,
+  def: EnemyDef,
+  x: number,
+  z: number,
+  facingLeft: boolean
+) => {
+  setupStats(eid, def)
+  setupMotion(eid, x, z)
+  setupSprite(eid, def)
+  setupAnimation(eid, def, facingLeft)
+  setupBoids(eid, def)
 }
 
 export function setupApparition(
@@ -110,20 +104,7 @@ export function setupApparition(
   z: number,
   facingLeft = true
 ) {
-  setupEnemyTag(eid)
-
-  setupHealth(eid)
-  setupPosition(eid, x, z)
-  setupVelocity(eid)
-
-  setupRenderable(eid)
-  setupSprite(eid)
-  setupAnimation(eid)
-  setupAnimationRow(eid, facingLeft)
-  setupBoids(eid)
-  setupBillboard(eid)
-  setupXpValue(eid)
-  setupDamage(eid)
+  setupEnemy(eid, APPARITION, x, z, facingLeft)
 }
 
 export function createApparition(
@@ -133,57 +114,9 @@ export function createApparition(
   facingLeft = true
 ) {
   const eid = addEntity(world)
-
   addEnemyComponents(world, eid)
-
   setupApparition(eid, x, z, facingLeft)
-
   return eid
-}
-
-// -- Crawler ----------------------------------------------------------------
-
-const setupCrawlerHealth = (eid: number) => {
-  Health.current[eid] = CRAWLER.HEALTH
-  Health.max[eid] = CRAWLER.MAX_HEALTH
-}
-
-const setupCrawlerSprite = (eid: number) => {
-  Sprite.texture[eid] = CRAWLER.TEXTURE
-  Sprite.columns[eid] = CRAWLER.COLUMNS
-  Sprite.rows[eid] = CRAWLER.ROWS
-  Sprite.width[eid] = CRAWLER.WIDTH
-  Sprite.height[eid] = CRAWLER.HEIGHT
-}
-
-const setupCrawlerAnimation = (eid: number) => {
-  Animation.currentFrame[eid] = 0
-  Animation.elapsed[eid] = 0
-  Animation.fps[eid] = CRAWLER.ANIM_FPS
-  Animation.startFrame[eid] = CRAWLER.START_FRAME
-  Animation.endFrame[eid] = CRAWLER.END_FRAME
-}
-
-const setupCrawlerAnimationRow = (eid: number, facingLeft: boolean) => {
-  AnimationRow.row[eid] = facingLeft ? 1 : 0
-}
-
-const setupCrawlerBoids = (eid: number) => {
-  Boids.maxSpeed[eid] = BOIDS_DEFAULTS.MAX_SPEED * CRAWLER.SPEED
-  Boids.perceptionRadius[eid] = BOIDS_DEFAULTS.PERCEPTION_RADIUS
-  Boids.separationRadius[eid] = BOIDS_DEFAULTS.SEPARATION_RADIUS
-  Boids.separationWeight[eid] = BOIDS_DEFAULTS.SEPARATION_WEIGHT
-  Boids.alignmentWeight[eid] = BOIDS_DEFAULTS.ALIGNMENT_WEIGHT
-  Boids.cohesionWeight[eid] = BOIDS_DEFAULTS.COHESION_WEIGHT
-  Boids.pursuitWeight[eid] = BOIDS_DEFAULTS.PURSUIT_WEIGHT
-}
-
-const setupCrawlerXpValue = (eid: number) => {
-  Enemy.xpValue[eid] = CRAWLER.XP_VALUE
-}
-
-const setupCrawlerDamage = (eid: number) => {
-  Enemy.damage[eid] = CRAWLER.DAMAGE
 }
 
 export function setupCrawler(
@@ -192,18 +125,7 @@ export function setupCrawler(
   z: number,
   facingLeft = true
 ) {
-  setupEnemyTag(eid)
-  setupCrawlerHealth(eid)
-  setupPosition(eid, x, z)
-  setupVelocity(eid)
-  setupRenderable(eid)
-  setupCrawlerSprite(eid)
-  setupCrawlerAnimation(eid)
-  setupCrawlerAnimationRow(eid, facingLeft)
-  setupCrawlerBoids(eid)
-  setupBillboard(eid)
-  setupCrawlerXpValue(eid)
-  setupCrawlerDamage(eid)
+  setupEnemy(eid, CRAWLER, x, z, facingLeft)
 }
 
 export function createCrawler(
@@ -216,4 +138,23 @@ export function createCrawler(
   addEnemyComponents(world, eid)
   setupCrawler(eid, x, z, facingLeft)
   return eid
+}
+
+/** Turns a pooled enemy into the boss of the phase. */
+export function setupBoss(
+  world: World,
+  eid: number,
+  def: BossDef,
+  x: number,
+  z: number
+) {
+  setupEnemy(eid, def, x, z, true)
+  addComponent(world, eid, Boss)
+  Boss.isBoss[eid] = 1
+  Enemy.extraRadius[eid] = def.EXTRA_RADIUS
+  // ponytail: ignores the horde and always walks at full speed
+  Boids.separationWeight[eid] = 0
+  Boids.alignmentWeight[eid] = 0
+  Boids.cohesionWeight[eid] = 0
+  Boids.pursuitWeight[eid] = Boids.maxSpeed[eid]
 }

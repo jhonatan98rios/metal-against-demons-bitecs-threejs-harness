@@ -12,7 +12,7 @@ import { Inactive } from '../../shared/components/Inactive'
 import { Position } from '../../shared/components/Position'
 import { requestSound } from '../../shared/soundEvents'
 
-const DAMAGE_RADIUS_SQ = 1.5 * 1.5
+const DAMAGE_RADIUS = 1.5
 const COOLDOWN_S = 0.5
 
 interface PlayerDamageWorld extends World {
@@ -44,7 +44,8 @@ export function createPlayerDamageSystem(world: World) {
 
         const dx = px - Position.x[eid]
         const dz = pz - Position.z[eid]
-        if (dx * dx + dz * dz > DAMAGE_RADIUS_SQ) {
+        const reach = DAMAGE_RADIUS + Enemy.extraRadius[eid]
+        if (dx * dx + dz * dz > reach * reach) {
           cooldowns.delete(eid)
           continue
         }

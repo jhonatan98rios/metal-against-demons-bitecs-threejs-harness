@@ -44,6 +44,27 @@ const initOrb = (world: World, eid: number) => {
   addComponent(world, eid, Inactive)
 }
 
+const setOrbXp = (eid: number, xpValue: number) => {
+  Orb.xpValue[eid] = xpValue
+  Glow.intensity[eid] = Math.min(255, ORB.GLOW_BASE + xpValue * ORB.GLOW_PER_XP)
+}
+
+/** Adds the XP to the orb on the ground closest to the kill. */
+const mergeIntoNearest = (
+  world: World,
+  x: number,
+  z: number,
+  xpValue: number
+): number => {
+  const distSq = (eid: number) =>
+    (Position.x[eid] - x) ** 2 + (Position.z[eid] - z) ** 2
+  const orbs = [...query(world, [Orb, Not(Inactive)])]
+  if (orbs.length === 0) return -1
+  const nearest = orbs.reduce((a, b) => (distSq(b) < distSq(a) ? b : a))
+  setOrbXp(nearest, Orb.xpValue[nearest] + xpValue)
+  return nearest
+}
+
 export function createOrbPool(world: World, size: number) {
   const freeList: number[] = []
 
@@ -63,15 +84,12 @@ export function createOrbPool(world: World, size: number) {
   return {
     acquire(x: number, z: number, xpValue: number): number {
       const eid = freeList.pop()
-      if (eid === undefined) return -1
+      // ponytail: an endless horde can drop more orbs than the pool holds
+      if (eid === undefined) return mergeIntoNearest(world, x, z, xpValue)
 
       Active.isActive[eid] = 1
       removeComponent(world, eid, Inactive)
-      Orb.xpValue[eid] = xpValue
-      Glow.intensity[eid] = Math.min(
-        255,
-        ORB.GLOW_BASE + xpValue * ORB.GLOW_PER_XP
-      )
+      setOrbXp(eid, xpValue)
       Position.x[eid] = x
       Position.y[eid] = ORB.HOVER_Y
       Position.z[eid] = z

@@ -8,6 +8,7 @@ import {
 } from 'bitecs'
 
 import { Active } from '../../shared/components/Active'
+import { Boss } from '../components/Boss'
 import { Enemy } from '../components/Enemy'
 import { Health } from '../../shared/components/Health'
 import { Inactive } from '../../shared/components/Inactive'
@@ -74,6 +75,8 @@ export function createEnemyPool(world: World, poolSize: number) {
   const release = (eid: number) => {
     Active.isActive[eid] = 0
     addComponent(world, eid, Inactive)
+    removeComponent(world, eid, Boss)
+    Boss.isBoss[eid] = 0
 
     freeList.push(eid)
   }

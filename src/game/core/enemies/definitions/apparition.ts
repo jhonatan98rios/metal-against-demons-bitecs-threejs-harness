@@ -27,6 +27,9 @@ export const APPARITION = {
   /** Downward sprite offset in world units (sprite sits lower than its center) */
   Y_OFFSET: -0.5,
 
+  /** Spritesheet row that faces left */
+  LEFT_ROW: 0,
+
   /** Starting health value */
   HEALTH: 7,
 

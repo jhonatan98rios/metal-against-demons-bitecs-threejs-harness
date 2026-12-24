@@ -1,9 +1,21 @@
-import { addComponent, addEntity, query, removeEntity, World } from 'bitecs'
+import {
+  addComponent,
+  addEntity,
+  Not,
+  query,
+  removeEntity,
+  World
+} from 'bitecs'
 
+import type { PhaseDef } from '../../phases/definitions'
 import { ARENA } from '../../scenarios/definitions'
+import { Inactive } from '../../shared/components/Inactive'
 import { Position } from '../../shared/components/Position'
-import { Spawner } from '../components/Spawner'
-import { setupApparition, setupCrawler } from '../entity'
+import { Boss } from '../components/Boss'
+import { Enemy } from '../components/Enemy'
+import { ENDLESS, Spawner } from '../components/Spawner'
+import type { BossDef } from '../definitions/types'
+import { setupApparition, setupBoss, setupCrawler } from '../entity'
 
 interface EnemyPoolHandle {
   acquire: () => number
@@ -11,14 +23,24 @@ interface EnemyPoolHandle {
 
 type SpawnWorld = World & { playerEid: number }
 
+type PlaceEnemy = (eid: number, playerEid: number) => void
+
 interface SpawnPoolConfig {
   pool: EnemyPoolHandle
   interval: number
-  total: number
+  /** Leave it out for a horde that never ends */
+  total?: number
+  /** Waits while this many common enemies are alive */
+  maxActive?: number
+  /** Sets up the acquired entity. Defaults to a common enemy. */
+  place?: PlaceEnemy
 }
 
 /** Enemies never appear closer to the player than this. */
 export const MIN_SPAWN_DISTANCE = 40
+
+/** The boss appears this far from the player: outside the screen, not lost. */
+export const BOSS_SPAWN_DISTANCE = 60
 
 const randomInArena = (half: number) => (Math.random() * 2 - 1) * half
 
@@ -36,15 +58,43 @@ const pickSpawnPoint = (playerEid: number) => {
 }
 
 // ponytail: 50/50 type split
-const placeEnemy = (eid: number, playerEid: number) => {
+const placeEnemy: PlaceEnemy = (eid, playerEid) => {
   const { x, z } = pickSpawnPoint(playerEid)
   const setup = Math.random() > 0.5 ? setupApparition : setupCrawler
   setup(eid, x, z, Math.random() > 0.5)
 }
 
+// ponytail: past the wall → same step the other way. The arena is much wider
+// than the step, so the mirrored point is always inside
+const stepInside = (from: number, step: number, half: number) =>
+  Math.abs(from + step) <= half ? from + step : from - step
+
+const placeBoss =
+  (world: World, def: BossDef): PlaceEnemy =>
+  (eid, playerEid) => {
+    const angle = Math.random() * Math.PI * 2
+    const stepX = Math.cos(angle) * BOSS_SPAWN_DISTANCE
+    const stepZ = Math.sin(angle) * BOSS_SPAWN_DISTANCE
+    const x = stepInside(Position.x[playerEid], stepX, ARENA.HALF_X)
+    const z = stepInside(Position.z[playerEid], stepZ, ARENA.HALF_Z)
+    setupBoss(world, eid, def, x, z)
+  }
+
+const isFinished = (spawner: number) =>
+  Spawner.total[spawner] !== ENDLESS &&
+  Spawner.spawned[spawner] >= Spawner.total[spawner]
+
+const hasRoom = (world: World, maxActive = Infinity) =>
+  query(world, [Enemy, Not(Boss), Not(Inactive)]).length < maxActive
+
+const isDue = (world: World, spawner: number, config: SpawnPoolConfig) =>
+  Spawner.accumulator[spawner] >= Spawner.interval[spawner] &&
+  !isFinished(spawner) &&
+  hasRoom(world, config.maxActive)
+
 const updateSpawners = (
   world: SpawnWorld,
-  handles: EnemyPoolHandle[],
+  configs: SpawnPoolConfig[],
   dt: number
 ) => {
   const spawners = query(world, [Spawner])
@@ -54,27 +104,24 @@ const updateSpawners = (
   for (let i = 0; i < spawners.length; i++) {
     const eid = spawners[i]
     const interval = Spawner.interval[eid]
+    const config = configs[Spawner.poolIndex[eid]]
 
     // ponytail: cap accumulation so a pause/resume never bursts spawns
     Spawner.accumulator[eid] = Math.min(Spawner.accumulator[eid] + dt, interval)
 
-    while (
-      Spawner.accumulator[eid] >= interval &&
-      Spawner.spawned[eid] < Spawner.total[eid]
-    ) {
-      const acquired = handles[Spawner.poolIndex[eid]].acquire()
+    while (isDue(world, eid, config)) {
+      const acquired = config.pool.acquire()
 
       // ponytail: pool exhausted — backpressure, retry next frame
       if (acquired === -1) break
 
-      placeEnemy(acquired, world.playerEid)
+      const place = config.place ?? placeEnemy
+      place(acquired, world.playerEid)
       Spawner.spawned[eid] += 1
       Spawner.accumulator[eid] -= interval
     }
 
-    if (Spawner.spawned[eid] >= Spawner.total[eid]) {
-      done.push(eid)
-    }
+    if (isFinished(eid)) done.push(eid)
   }
 
   // eslint-disable-next-line functional/no-let
@@ -88,8 +135,6 @@ export function createEnemySpawnSystem(
   world: SpawnWorld,
   pools: SpawnPoolConfig[]
 ) {
-  const handles = pools.map((config) => config.pool)
-
   const createSpawners = () => {
     pools.forEach((config, index) => {
       const eid = addEntity(world)
@@ -97,7 +142,7 @@ export function createEnemySpawnSystem(
       Spawner.interval[eid] = config.interval
       Spawner.accumulator[eid] = 0
       Spawner.spawned[eid] = 0
-      Spawner.total[eid] = config.total
+      Spawner.total[eid] = config.total ?? ENDLESS
       Spawner.poolIndex[eid] = index
     })
   }
@@ -106,7 +151,7 @@ export function createEnemySpawnSystem(
 
   return {
     update(dt: number) {
-      updateSpawners(world, handles, dt)
+      updateSpawners(world, pools, dt)
     },
 
     /** Start spawning from zero (called on run restart). */
@@ -115,4 +160,20 @@ export function createEnemySpawnSystem(
       createSpawners()
     }
   }
+}
+
+/** Spawns the horde of a phase and, if it has one, its boss. */
+export function createPhaseSpawnSystem(
+  world: SpawnWorld,
+  pool: EnemyPoolHandle,
+  { boss, enemyCount, maxActive, spawnInterval }: PhaseDef
+) {
+  const horde = { pool, interval: spawnInterval, total: enemyCount, maxActive }
+  if (!boss) return createEnemySpawnSystem(world, [horde])
+  // ponytail: the boss is a spawner that fires once, `spawnAtS` into the run
+  const place = placeBoss(world, boss.def)
+  return createEnemySpawnSystem(world, [
+    horde,
+    { pool, interval: boss.spawnAtS, total: 1, place }
+  ])
 }

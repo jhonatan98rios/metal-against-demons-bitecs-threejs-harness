@@ -13,8 +13,6 @@ import { AnimationRow } from '../../shared/components/AnimationRow'
 import { Boids } from '../../shared/components/Boids'
 import { Enemy } from '../components/Enemy'
 import { Inactive } from '../../shared/components/Inactive'
-import { Sprite } from '../../shared/components/Sprite'
-import { CRAWLER } from '../definitions/crawler'
 import { Position } from '../../shared/components/Position'
 import { Velocity } from '../../shared/components/Velocity'
 import {
@@ -60,14 +58,18 @@ const DEBUG_BOIDS = false
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Unit vector toward player. Uses pre-computed distance (no sqrt). */
+/**
+ * Unit vector toward player. Uses pre-computed distance (no sqrt).
+ * Zero once the player is within `reach`.
+ */
 function computePursuitDirection(
   myX: number,
   myZ: number,
   player: { x: number; z: number },
-  distToPlayer: number
+  distToPlayer: number,
+  reach: number
 ): { x: number; z: number } {
-  if (distToPlayer <= 0.01) return { x: 0, z: 0 }
+  if (distToPlayer <= Math.max(0.01, reach)) return { x: 0, z: 0 }
   return {
     x: (player.x - myX) / distToPlayer,
     z: (player.z - myZ) / distToPlayer
@@ -295,7 +297,8 @@ function processEntity(
     mx,
     mz,
     { x: Position.x[playerEid], z: Position.z[playerEid] },
-    dp
+    dp,
+    Enemy.extraRadius[eid]
   )
   const flocking = normalizeFlockingForces(eid, mx, mz, accumulators)
 
@@ -309,10 +312,8 @@ function processEntity(
   writeVelocity(eid, search, velocity, grid)
 
   // ponytail: flip sprite row based on horizontal position relative to player
-  // crawler rows are inverted (row 0 = right, row 1 = left) vs apparition (row 0 = left, row 1 = right)
-  const rowRight = Sprite.texture[eid] === CRAWLER.TEXTURE ? 0 : 1
-  const rowLeft = Sprite.texture[eid] === CRAWLER.TEXTURE ? 1 : 0
-  AnimationRow.row[eid] = mx < Position.x[playerEid] ? rowRight : rowLeft
+  const leftRow = Enemy.leftRow[eid]
+  AnimationRow.row[eid] = mx < Position.x[playerEid] ? 1 - leftRow : leftRow
 }
 
 // ---------------------------------------------------------------------------

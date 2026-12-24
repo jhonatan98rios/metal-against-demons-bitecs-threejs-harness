@@ -12,7 +12,7 @@ saved in `localStorage`.
 
 - Mode: brownfield
 - Source: discovery
-- Last Updated: 2026-12-23
+- Last Updated: 2026-12-24
 
 ## Projects
 
@@ -24,8 +24,9 @@ saved in `localStorage`.
 
 ## Capabilities
 
-- Four phases, unlocked in order (all open while `UNLOCK_ALL` is true), that differ in enemy count, pool size and
-  spawn interval.
+- Three phases, unlocked in order (all open while `UNLOCK_ALL` is true), that differ in spawn
+  pace, active enemy limit and goal. Each one is an endless
+  horde won by killing its boss. A fourth phase exists but is disabled.
 - Run loop: enemies chase the player, skills attack automatically, kills drop XP
   orbs, and each level offers a skill choice.
 - Three skills with upgrades: projectile, red bolt and lightning.

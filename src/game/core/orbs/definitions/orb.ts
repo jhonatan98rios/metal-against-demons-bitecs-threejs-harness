@@ -33,5 +33,8 @@ export const ORB = {
 
   /** Glow (u8, 0-255): intensity = GLOW_BASE + xpValue * GLOW_PER_XP, capped at 255 */
   GLOW_BASE: 80,
-  GLOW_PER_XP: 16
+  GLOW_PER_XP: 16,
+
+  /** Orbs on the ground at once when the horde is endless */
+  ENDLESS_POOL_SIZE: 1000
 } as const

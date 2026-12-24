@@ -5,7 +5,8 @@ import { createEnemyPool } from './core/enemies/pool/enemyPool'
 import { createBoidsSystem } from './core/enemies/systems/boidsSystem'
 import { createEnemyDeathSystem } from './core/enemies/systems/deathSystem'
 import { createPlayerDamageSystem } from './core/enemies/systems/playerDamageSystem'
-import { createEnemySpawnSystem } from './core/enemies/systems/spawnSystem'
+import { createPhaseSpawnSystem } from './core/enemies/systems/spawnSystem'
+import { ORB } from './core/orbs/definitions/orb'
 import { createOrbPool } from './core/orbs/pool/orbPool'
 import { createOrbMagnetSystem } from './core/orbs/systems/magnetSystem'
 import { createOrbCollectSystem } from './core/orbs/systems/collectSystem'
@@ -261,17 +262,6 @@ function resolvePhase(phaseId?: string): { phase: PhaseDef; index: number } {
   return { phase, index: PHASES.indexOf(phase) }
 }
 
-// ponytail: phase config → spawner entity, one per enemy pool
-function setupEnemySpawning(
-  world: ReturnType<typeof setupWorld>,
-  pool: ReturnType<typeof createEnemyPool>,
-  phase: PhaseDef
-) {
-  return createEnemySpawnSystem(world, [
-    { pool, interval: phase.spawnInterval, total: phase.enemyCount }
-  ])
-}
-
 /** The renderer with the scenario of the phase in it. */
 function createStage(canvas: HTMLCanvasElement, { scenario }: PhaseDef) {
   const renderCtx = createRender(canvas, getAtmosphere(scenario))
@@ -284,13 +274,14 @@ function createStage(canvas: HTMLCanvasElement, { scenario }: PhaseDef) {
 
 /** Everything a phase needs that a restart takes back to zero. */
 function createRun(world: ReturnType<typeof setupWorld>, phase: PhaseDef) {
-  const enemyPool = createEnemyPool(world, phase.poolSize)
+  // ponytail: one more slot, so the boss appears even with a full horde
+  const enemyPool = createEnemyPool(world, phase.maxActive + 1)
   const skillManager = createSkillManager(world)
   giveStartingSkills(skillManager)
   return {
     enemyPool,
-    enemySpawn: setupEnemySpawning(world, enemyPool, phase),
-    orbPool: createOrbPool(world, phase.enemyCount),
+    enemySpawn: createPhaseSpawnSystem(world, enemyPool, phase),
+    orbPool: createOrbPool(world, phase.enemyCount ?? ORB.ENDLESS_POOL_SIZE),
     skillManager
   }
 }
@@ -471,7 +462,8 @@ function createGameSystems(
       world,
       scene,
       camera,
-      getAtmosphere(PHASES[phaseIndex].scenario).spriteTint
+      getAtmosphere(PHASES[phaseIndex].scenario).spriteTint,
+      PHASES[phaseIndex].boss?.def
     ),
     animation: createWorkerPool(world),
     levelUp: createLevelUpSystem(world, () => gameState.setLevelUp()),

@@ -6,14 +6,14 @@ This file is the primary execution and maintenance contract for the feature.
 
 ## What
 
-Replace the fixed-100-enemy spawn with a data-driven phase definition system. Each phase specifies a number of enemies to spawn (ramping up). The home page lists available phases for selection. A kill counter tracks progress: when all enemies in the phase are dead, the game transitions to a VICTORY state with a menu that redirects back to the home screen. A new `VICTORY` state is added alongside `PLAYING`, `PAUSED`, `LEVEL_UP`, and `GAME_OVER`.
+Replace the fixed-100-enemy spawn with a data-driven phase definition system. Each phase specifies its spawn pace, how many enemies can be alive at once, and how it is won: by killing its boss (see `boss-encounter.md`) or, until it has one, a number of enemies. The home page lists available phases for selection. A kill counter tracks progress: when the goal of the phase is met, the game transitions to a VICTORY state with a menu that redirects back to the home screen. A new `VICTORY` state is added alongside `PLAYING`, `PAUSED`, `LEVEL_UP`, and `GAME_OVER`.
 
 ## Acceptance Criteria
 
-- [x] **AC1**: `src/game/core/phases/definitions.ts` defines four phases with `id`, `name`, `description`, `enemyCount`, `poolSize`, `spawnInterval` and `scenario` (200, 200, 300 and 5000 enemies).
-- [x] **AC2**: `createEnemyPool` uses the phase's `poolSize`, and the spawner uses its `enemyCount` and `spawnInterval`.
+- [x] **AC1**: `src/game/core/phases/definitions.ts` defines three playable phases and a disabled fourth, with `id`, `name`, `description`, `maxActive`, `spawnInterval`, `scenario` and either `boss` (phases 1 to 3) or `enemyCount` (phase 4). `PHASES` leaves out the ones marked `disabled`.
+- [x] **AC2**: `createEnemyPool` has `maxActive` slots plus one for the boss, and `createPhaseSpawnSystem` builds the spawners of the phase.
 - [x] **AC3**: `GameState` extended with `VICTORY = 4`. `createGameStateSystem` gains a `setVictory()` method. The HUD knows about the VICTORY state for overlay rendering.
-- [x] **AC4**: `createVictorySystem` triggers victory when no enemy is active and no spawner is left. Runs after `deathSystem` in the loop.
+- [x] **AC4**: `createVictorySystem` triggers victory when no target is alive and none is still to come. The target is the boss in a boss phase, and every enemy in the others. Runs after `deathSystem` in the loop.
 - [x] **AC5**: The victory screen shows "VICTORY" and a Return to Menu button, which stops the game and loads `/`.
 - [x] **AC6**: During VICTORY state, game systems (controller, boids, damage, death, etc.) are NOT updated — only render and HUD. Same pattern as GAME_OVER already follows.
 - [x] **AC7**: The home page shows the phases in a carousel with name and description. Locked phases cannot be opened. While `UNLOCK_ALL` is true, for testing, no phase is locked.
@@ -34,7 +34,7 @@ Replace the fixed-100-enemy spawn with a data-driven phase definition system. Ea
 
 ### Out of Scope
 
-- No difficulty curve beyond enemy count. Enemy stats, spawn patterns, and AI are identical across phases.
+- No difficulty curve beyond spawn pace and count. Common enemy stats, spawn patterns, and AI are identical across phases.
 - No between-phase transition screen during gameplay (endless runner with end-of-phase victory, not sequential waves).
 - No saved run state. Only the highest completed phase is saved, to unlock the next one.
 - No phase deletion callback (phases are static definitions, not runtime entities to be deleted).
@@ -83,9 +83,12 @@ Replace the fixed-100-enemy spawn with a data-driven phase definition system. Ea
 interface PhaseDef {
   id: string          // e.g. "phase-1"
   name: string        // e.g. "First Contact"
-  description: string // e.g. "20 enemies — a gentle start"
-  enemyCount: number  // how many enemies to spawn
-  poolSize: number    // pool size (>= enemyCount)
+  description: string
+  maxActive: number     // common enemies alive at the same time
+  spawnInterval: number // seconds between spawns
+  scenario: SCENARIOS
+  boss?: BossEvent      // exactly one of boss or enemyCount
+  enemyCount?: number
 }
 
 // Phase definitions array
@@ -98,7 +101,7 @@ function start(phaseId?: string): void
 STATES.VICTORY = 4
 
 // New system
-function createVictorySystem(world, onVictory: () => void): { update(): void }
+function createVictorySystem(world, onVictory: () => void, isBossPhase?: boolean): { update(): void }
 
 // Updated gameStateSystem
 createGameStateSystem(...): { ..., setVictory(): void }
@@ -112,10 +115,10 @@ Use glossary anchors to reconnect later maintenance work to the source code that
 
 | Location                                       | Type          | Description                                                                                         |
 | ---------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------- |
-| `src/game/core/phases/definitions.ts`          | file (new)    | Static phase data array: id, name, description, enemyCount, poolSize.                               |
+| `src/game/core/phases/definitions.ts`          | file (new)    | Static phase data array: goal, active limit, spawn pace, scenario.                                  |
 | `src/game/core/shared/components/GameState.ts` | file (modify) | Add `VICTORY: 4` to STATES enum.                                                                    |
 | `src/game/systems/gameStateSystem.ts`          | file (modify) | Add `setVictory()` method. Handle VICTORY alongside GAME_OVER in terminal state handler.            |
-| `src/game/systems/victorySystem.ts`            | file (new)    | `createVictorySystem`: queries active enemies, calls `onVictory` callback when zero remain.         |
+| `src/game/systems/victorySystem.ts`            | file (new)    | `createVictorySystem`: calls `onVictory` when the boss, or every enemy, is dead.                    |
 | `src/game/main.ts`                             | file (modify) | Accept `phaseId`, use phase data for pool/spawn, wire `createVictorySystem`, guard loop on VICTORY. |
 | `src/game/ui/PlayerHUD.ts`                     | file (modify) | Add VICTORY overlay with a "Return to Menu" button.                                                 |
 | `app/page.tsx`                                 | file (modify) | Phase selection list: name, description, select button → navigates with `phase` query param.        |

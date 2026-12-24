@@ -1,7 +1,9 @@
 import * as THREE from 'three'
 
+import { Boss } from '../core/enemies/components/Boss'
 import { Health } from '../core/shared/components/Health'
 import { Position } from '../core/shared/components/Position'
+import { Sprite } from '../core/shared/components/Sprite'
 import {
   type Facing,
   INSTANCE_CAPACITY,
@@ -12,6 +14,10 @@ import {
 export const BAR_W = 2
 export const BAR_H = 0.2
 export const BAR_Y = 3.5
+// ponytail: the feet of a boss are 4 below its position, so this is just above
+// the top of its frame
+const BOSS_BAR_GAP = -3.5
+const BOSS_BAR_SCALE = 5
 
 /** Green, yellow or red, by how much health is left. */
 export const setHealthColor = (color: THREE.Color, ratio: number) =>
@@ -56,16 +62,19 @@ export function createEnemyHealthBars(scene: THREE.Scene) {
 
       const index = counter.value++
       const ratio = Math.max(0, current / max)
+      const isBoss = Boss.isBoss[eid] === 1
+      const scale = isBoss ? BOSS_BAR_SCALE : 1
       position.x = Position.x[eid]
-      position.y = Position.y[eid] + BAR_Y
+      position.y =
+        Position.y[eid] + (isBoss ? Sprite.height[eid] + BOSS_BAR_GAP : BAR_Y)
       position.z = Position.z[eid]
-      writeBillboard(back, index, position, facing)
+      writeBillboard(back, index, position, facing, scale)
 
       // ponytail: shrink toward the left edge of the bar
-      const offset = (BAR_W * (ratio - 1)) / 2
+      const offset = (BAR_W * scale * (ratio - 1)) / 2
       position.x += facing.cos * offset
       position.z -= facing.sin * offset
-      writeBillboard(fill, index, position, facing, ratio)
+      writeBillboard(fill, index, position, facing, ratio * scale)
       fill.setColorAt(index, setHealthColor(color, ratio))
     },
 

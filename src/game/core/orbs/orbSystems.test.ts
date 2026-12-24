@@ -107,6 +107,17 @@ describe('orb glow', () => {
 })
 
 describe('orb pool', () => {
+  it('adds the XP to the nearest orb when the pool is empty', () => {
+    const { pool, collect } = setup()
+    const [near] = [0, 50, 100, 150].map((x) => pool.acquire(x, 0, 10))
+    XP.current[PLAYER] = 0
+
+    expect(pool.acquire(5, 0, 7)).toBe(near)
+    collect.collectAll()
+
+    expect(XP.current[PLAYER]).toBe(47)
+  })
+
   it('releaseAll frees every active orb for reuse', () => {
     const { pool } = setup()
     pool.acquire(1, 1, 10)

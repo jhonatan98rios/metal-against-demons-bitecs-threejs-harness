@@ -216,7 +216,8 @@ export default function Home() {
   }, [])
 
   const unlockedCount = Math.min(highestCompleted + 2, PHASES.length)
-  const allCleared = highestCompleted === PHASES.length - 1
+  // ponytail: >= because the save can point to a phase that is disabled now
+  const allCleared = highestCompleted >= PHASES.length - 1
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-900">

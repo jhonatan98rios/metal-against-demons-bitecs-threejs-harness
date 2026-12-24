@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { APPARITION } from '../enemies/definitions/apparition'
-import { CRAWLER } from '../enemies/definitions/crawler'
-import { PHASES } from '../phases/definitions'
+import { BOSS_1 } from '../enemies/definitions/boss1'
 import { runCoins } from '../player/meta'
 import {
   MAX_ITEM_LEVEL,
@@ -89,9 +87,9 @@ describe('upgrade pricing', () => {
     expect(upgradeCost(totalUpgrades(levels))).toBeGreaterThan(before)
   })
 
-  it('lets a phase-1 clear buy exactly 3 upgrades', () => {
-    const avgKillXp = (APPARITION.XP_VALUE + CRAWLER.XP_VALUE) / 2
-    const coins = runCoins(PHASES[0].enemyCount * avgKillXp)
+  it('pays exactly 3 upgrades for the phase-1 boss alone', () => {
+    // the boss is the only kill a clear needs; the horde pays extra
+    const coins = runCoins(BOSS_1.XP_VALUE)
     const three = upgradeCost(0) + upgradeCost(1) + upgradeCost(2)
     expect(coins).toBeGreaterThanOrEqual(three)
     expect(coins).toBeLessThan(three + upgradeCost(3))

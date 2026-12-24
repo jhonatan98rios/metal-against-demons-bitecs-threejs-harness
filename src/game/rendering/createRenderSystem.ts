@@ -41,6 +41,7 @@ import {
 import { faceCamera, uploadInstances, writeBillboard } from './instancing'
 import { APPARITION } from '../core/enemies/definitions/apparition'
 import { CRAWLER } from '../core/enemies/definitions/crawler'
+import type { BossDef } from '../core/enemies/definitions/types'
 
 const renderObjects = new Map<
   number,
@@ -241,13 +242,7 @@ const _up = new THREE.Vector3(0, 1, 0)
 interface EnemyIMSlot {
   im: EnemyInstancedMesh
   counter: number
-}
-
-// ponytail: per-texture sprite Y offset — crawler frame is centered, needs to sit lower
-const SPRITE_Y_OFFSET: Record<string, number> = {
-  [APPARITION.TEXTURE]: APPARITION.Y_OFFSET,
-  [CRAWLER.TEXTURE]: CRAWLER.Y_OFFSET,
-  [ORB.TEXTURE]: ORB.Y_OFFSET
+  yOffset: number
 }
 
 function updateShadowMatrix(
@@ -268,8 +263,7 @@ function updateShadowMatrix(
 
 function updateEnemyInstance(
   eid: number,
-  index: number,
-  im: EnemyInstancedMesh,
+  { im, counter: index, yOffset }: EnemyIMSlot,
   cam: { x: number; z: number },
   delta: number
 ) {
@@ -293,7 +287,6 @@ function updateEnemyInstance(
     im.colorBuffer[index * 3 + 2] = 1
   }
 
-  const yOffset = SPRITE_Y_OFFSET[Sprite.texture[eid]] ?? 0
   _pos.set(Position.x[eid], Position.y[eid] + yOffset, Position.z[eid])
   faceCamera(_pos.x, _pos.z, cam, _facing)
   writeBillboard(im.mesh, index, _pos, _facing)
@@ -303,6 +296,7 @@ function updateEnemyInstance(
 
 function finalizeEnemyIM(slot: EnemyIMSlot) {
   const { im, counter } = slot
+  slot.counter = 0 // starts over for the next frame
   im.mesh.count = counter
   im.shadow.count = counter
   const { instanceUVOffset, instanceColor } = im.mesh.geometry.attributes
@@ -362,7 +356,8 @@ function handleInactive(eid: number) {
 // ponytail: one InstancedMesh per texture, pre-created at system init
 function createEnemyIMSlots(
   scene: THREE.Scene,
-  tint: number
+  tint: number,
+  boss?: BossDef
 ): Map<string, EnemyIMSlot> {
   const map = new Map<string, EnemyIMSlot>()
 
@@ -372,6 +367,7 @@ function createEnemyIMSlots(
     ROWS: number
     WIDTH: number
     HEIGHT: number
+    Y_OFFSET: number
   }
 
   const makeSlot = (def: SpriteDef, material?: EnemyIMConfig['material']) => {
@@ -384,12 +380,14 @@ function createEnemyIMSlots(
         height: def.HEIGHT,
         material
       }),
-      counter: 0
+      counter: 0,
+      yOffset: def.Y_OFFSET
     })
   }
 
   makeSlot(APPARITION, { tint })
   makeSlot(CRAWLER, { tint })
+  if (boss) makeSlot(boss, { tint })
   makeSlot(ORB, {
     // ponytail: additive glow — a magic XP sphere, not a flat sprite
     blending: THREE.AdditiveBlending,
@@ -403,22 +401,19 @@ export const createRenderSystem = (
   world: World,
   scene: THREE.Scene,
   camera: THREE.PerspectiveCamera,
-  spriteTint: number
+  spriteTint: number,
+  boss?: BossDef
 ) => {
   // ponytail: these caches hold objects of the previous scene after a remount
   renderObjects.clear()
   enemyPopups.clear()
   clearPopupTextures()
-  const enemyIMByTexture = createEnemyIMSlots(scene, spriteTint)
+  const enemyIMByTexture = createEnemyIMSlots(scene, spriteTint, boss)
   const healthBars = createEnemyHealthBars(scene)
 
   return (delta: number) => {
     const entities = query(world, [Active, Position, Renderable])
     const cam = { x: camera.position.x, z: camera.position.z }
-
-    enemyIMByTexture.forEach((s) => {
-      s.counter = 0
-    })
 
     for (const eid of entities) {
       if (Active.isActive[eid] === 0) {
@@ -428,7 +423,7 @@ export const createRenderSystem = (
 
       if (Enemy.isEnemy[eid] === 1) {
         const slot = enemyIMByTexture.get(Sprite.texture[eid])!
-        updateEnemyInstance(eid, slot.counter, slot.im, cam, delta)
+        updateEnemyInstance(eid, slot, cam, delta)
         healthBars.add(eid, _facing)
         syncEnemyPopup(eid, scene, delta)
         slot.counter++
@@ -436,7 +431,7 @@ export const createRenderSystem = (
         // ponytail: cap at instanced capacity instead of throwing on overflow
         const slot = enemyIMByTexture.get(Sprite.texture[eid])
         if (slot && slot.counter * 2 < slot.im.uvBuffer.length) {
-          updateEnemyInstance(eid, slot.counter, slot.im, cam, delta)
+          updateEnemyInstance(eid, slot, cam, delta)
           applyGlow(eid, slot.counter, slot.im)
           slot.counter++
         }

@@ -1,6 +1,7 @@
 import type { createEnemyPool } from './core/enemies/pool/enemyPool'
 import type { createEnemySpawnSystem } from './core/enemies/systems/spawnSystem'
 import type { createOrbPool } from './core/orbs/pool/orbPool'
+import { PHASES } from './core/phases/definitions'
 import { createPlayerDeathSystem } from './core/player/deathSystem'
 import { runXpRequirement } from './core/player/levelUpSystem'
 import { grantRunRewards } from './core/player/meta'
@@ -35,12 +36,16 @@ export function wireRunEndings(
       world,
       grant(() => gameState.setGameOver())
     ),
-    victory: createVictorySystem(world, () => {
-      // ponytail: victory lands on the same frame as the last kill, so its
-      // orb can never be picked up by walking — grant it before the rewards
-      collectOrbs()
-      finish()
-    })
+    victory: createVictorySystem(
+      world,
+      () => {
+        // ponytail: victory lands on the same frame as the last kill, so its
+        // orb can never be picked up by walking — grant it before the rewards
+        collectOrbs()
+        finish()
+      },
+      PHASES[phaseIndex].boss !== undefined
+    )
   }
 }
 

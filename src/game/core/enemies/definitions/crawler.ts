@@ -27,6 +27,9 @@ export const CRAWLER = {
   /** Downward sprite offset in world units (sprite sits lower than its center) */
   Y_OFFSET: -2.25,
 
+  /** Spritesheet row that faces left */
+  LEFT_ROW: 1,
+
   /** Starting health value */
   HEALTH: 5,
 

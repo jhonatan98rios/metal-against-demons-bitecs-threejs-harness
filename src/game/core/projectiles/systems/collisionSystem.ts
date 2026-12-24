@@ -7,7 +7,7 @@ import { Position } from '../../shared/components/Position'
 import { applyDamage } from '../../shared/damage'
 import { Projectile } from '../components/Projectile'
 
-const HIT_RADIUS_SQ = 2 * 2
+const HIT_RADIUS = 2
 
 type PoolEntry = {
   release: (eid: number) => void
@@ -37,7 +37,8 @@ function checkProjectileHit(
 
     const dx = px - Position.x[eid]
     const dz = pz - Position.z[eid]
-    if (dx * dx + dz * dz > HIT_RADIUS_SQ) continue
+    const reach = HIT_RADIUS + Enemy.extraRadius[eid]
+    if (dx * dx + dz * dz > reach * reach) continue
 
     applyDamage(eid, Projectile.damage[pid])
     entry.hitThisFrame.add(eid)

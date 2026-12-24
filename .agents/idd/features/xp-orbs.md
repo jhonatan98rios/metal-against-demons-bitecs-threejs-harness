@@ -18,7 +18,7 @@ the player and grants its carried `Enemy.xpValue` XP when collected.
 - [x] **AC4**: An orb magnet system moves every active orb toward the player at a fixed speed once the player is within `ORB.MAGNET_RADIUS` (XZ distance); orbs outside the radius stay idle.
 - [x] **AC5**: An orb collect system adds `Orb.xpValue[eid]` to `XP.current[playerEid]` and releases the orb once the player is within `ORB.COLLECT_RADIUS` (XZ distance); `levelUpSystem` and `PlayerHUD` keep working unchanged.
 - [x] **AC6**: Orbs render as a single light-blue sprite through the existing instanced-mesh path (one draw call, no per-entity `THREE.Mesh`), hidden while pooled/inactive.
-- [x] **AC7**: Orb pool size is derived from the phase so active orbs can never exhaust the pool (max concurrent orbs = total enemies), i.e. no XP is lost to a failed `acquire`.
+- [x] **AC7**: No XP is lost to an empty pool. A phase with `enemyCount` gets one orb per enemy; an endless one gets `ORB.ENDLESS_POOL_SIZE`, and past that the XP joins the nearest orb on the ground.
 - [x] **AC8**: Restart calls `releaseAll()` on the orb pool so no leftover orb from the previous run can grant XP after the reset.
 - [x] **AC9**: One colocated vitest covers the magnet step and the XP grant on collection; `pnpm validate:full` reports no errors.
 
@@ -33,7 +33,7 @@ the player and grants its carried `Enemy.xpValue` XP when collected.
 - Orb components are minimal: `Active`, `Orb`, `Position`, `Renderable`, `Sprite`. No `Velocity`: the magnet system integrates position directly (orbs are outside the worker movement query, so a velocity would never be applied).
 - All distance math is XZ-only, consistent with projectile collision.
 - ECS code (`core/`) must not import rendering; rendering may import the `Orb` component.
-- No TTL on orbs: they persist until collected, so the pool bound is the total enemy count of the phase.
+- No TTL on orbs: they persist until collected.
 
 ### Out of Scope
 
@@ -78,7 +78,7 @@ the player and grants its carried `Enemy.xpValue` XP when collected.
 - Pool: O(1) acquire/release via free list, same as projectiles.
 - Magnet + collect: one O(active orbs) pass per frame; skip via `Not(Inactive)`.
 - Rendering: one ORB InstancedMesh slot (plus its shadow) — no per-orb meshes or materials.
-- Pool bound: `phase.enemyCount` orbs pre-allocated, matching the maximum possible concurrent drops.
+- Pool bound: `phase.enemyCount` orbs pre-allocated, or `ORB.ENDLESS_POOL_SIZE` in an endless phase. An empty pool costs one scan of the orbs per kill.
 
 ### Security
 
@@ -108,7 +108,7 @@ Orb.xpValue[eid] = f32
 
 // Pool
 function createOrbPool(world: World, size: number): {
-  acquire(x: number, z: number, xpValue: number): number  // -1 if exhausted
+  acquire(x: number, z: number, xpValue: number): number  // the nearest orb if exhausted
   release(eid: number): void
   releaseAll(): void
 }

@@ -13,5 +13,9 @@ export const Enemy = {
   /** XP granted to player when this enemy dies */
   xpValue: sab.u16(MAX_ENTITIES),
   /** Contact damage dealt to the player per hit */
-  damage: sab.u16(MAX_ENTITIES)
+  damage: sab.u16(MAX_ENTITIES),
+  /** How much wider than a common enemy it is (0 for common enemies) */
+  extraRadius: sab.f32(MAX_ENTITIES),
+  /** Spritesheet row that faces left; the other one faces right */
+  leftRow: sab.u8(MAX_ENTITIES)
 }
