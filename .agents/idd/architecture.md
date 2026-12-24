@@ -60,6 +60,7 @@ death → level up → victory. Rendering and the HUD run in every state.
 | `mad-player`         | `localStorage` | `src/game/core/player/meta.ts`      | Level, XP, coins, points, attributes. |
 | `mad-progress`       | `localStorage` | `src/game/core/progress/storage.ts` | Index of the highest completed phase. |
 | `mad-store-upgrades` | `localStorage` | `src/game/core/store/upgrades.ts`   | Level of each store item.             |
+| `mad-audio`          | `localStorage` | `src/game/audio/settings.ts`        | Music and effects volume, and mute.   |
 | Component arrays     | Shared memory  | `src/game/core/shared/constants.ts` | Zeroed when a new world is set up.    |
 
 ## Integrations

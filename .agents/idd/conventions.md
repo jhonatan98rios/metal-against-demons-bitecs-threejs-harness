@@ -80,16 +80,17 @@ enforce.
 
 ## Component Locations
 
-| Component Type        | Preferred Location                           | Notes                                              |
-| --------------------- | -------------------------------------------- | -------------------------------------------------- |
-| App route/layout UI   | `app/`                                       | Current web surface.                               |
-| Global styling        | `app/globals.css`                            | Tailwind import and theme variables live here.     |
-| Static assets         | `public/`                                    | Icons and other files served by Next.js.           |
-| Tooling and scripts   | `tools/`                                     | Harness and future developer automation.           |
-| ECS and game rules    | `src/game/core/`                             | Components, entities, pools and systems by domain. |
-| Input and controllers | `src/game/gameplay/`                         | Keyboard, touch, mouse and character movement.     |
-| Three.js code         | `src/game/rendering/`, `src/game/scenarios/` | Renderer and level geometry.                       |
-| Game DOM              | `src/game/ui/`                               | HUD, modals and overlays.                          |
+| Component Type        | Preferred Location                           | Notes                                                |
+| --------------------- | -------------------------------------------- | ---------------------------------------------------- |
+| App route/layout UI   | `app/`                                       | Current web surface.                                 |
+| Global styling        | `app/globals.css`                            | Tailwind import and theme variables live here.       |
+| Static assets         | `public/`                                    | Icons and other files served by Next.js.             |
+| Tooling and scripts   | `tools/`                                     | Harness and future developer automation.             |
+| ECS and game rules    | `src/game/core/`                             | Components, entities, pools and systems by domain.   |
+| Input and controllers | `src/game/gameplay/`                         | Keyboard, touch, mouse and character movement.       |
+| Three.js code         | `src/game/rendering/`, `src/game/scenarios/` | Renderer and level geometry.                         |
+| Game DOM              | `src/game/ui/`                               | HUD, modals and overlays.                            |
+| Sound                 | `src/game/audio/`                            | Game rules ask with `requestSound`, they never play. |
 
 ## Anti-Patterns
 

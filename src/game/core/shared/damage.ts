@@ -1,6 +1,7 @@
 import { DamagePopup, DAMAGE_POPUP_DURATION_S } from './components/DamagePopup'
 import { Health } from './components/Health'
 import { HitEffect } from './components/HitEffect'
+import { requestSound } from './soundEvents'
 
 /** How long the red hit flash lasts, in seconds. */
 export const HIT_FLASH_DURATION_S = 0.15
@@ -14,4 +15,5 @@ export function applyDamage(eid: number, amount: number): void {
   HitEffect.timer[eid] = HIT_FLASH_DURATION_S
   DamagePopup.timer[eid] = DAMAGE_POPUP_DURATION_S
   DamagePopup.damage[eid] = amount
+  requestSound('hit')
 }

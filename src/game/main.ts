@@ -14,6 +14,7 @@ import { createInput } from './gameplay/input'
 import { createVirtualJoystick } from './gameplay/virtualJoystick'
 import { createCameraTouchController } from './gameplay/cameraTouchController'
 import { createCameraMouseController } from './gameplay/cameraMouseController'
+import { createAudio, type GameAudio } from './audio/createAudio'
 import { createWorkerPool } from './systems/createWorkerPool'
 import { createRender } from './rendering/createRender'
 import { createRenderSystem } from './rendering/createRenderSystem'
@@ -165,6 +166,7 @@ function startGameLoop(
 
     systems.render(delta.current)
     tickVisuals(systems, renderCtx, world, hud, fpOverlay)
+    systems.audio.update(GameState.status[world.stateEid])
     frame.id = requestAnimationFrame(loop)
   }
 
@@ -178,6 +180,7 @@ function startGameLoop(
 function createHUD(
   gameState: ReturnType<typeof createGameStateSystem>,
   skillManager: ReturnType<typeof createSkillManager>,
+  audio: GameAudio,
   onResume: () => void,
   onReturnToMenu: () => void
 ): PlayerHUD | null {
@@ -200,6 +203,8 @@ function createHUD(
       onResume()
     },
     onReturnToMenu,
+    onToggleMute: () => audio.toggleMute(),
+    isMuted: () => audio.isMuted(),
     getUpgradeOptions: () => {
       currentOptions = skillManager.getUpgradeOptions()
       return currentOptions
@@ -226,7 +231,7 @@ function setupHud(
   const onResume = () => {
     if (systems.camera.isFirstPerson()) void systems.pointerLock?.lock()
   }
-  return createHUD(gameState, skillManager, onResume, () => {
+  return createHUD(gameState, skillManager, systems.audio, onResume, () => {
     stop()
     // ponytail: full page nav cleans up everything, no lingering DOM
     window.location.href = '/'
@@ -297,11 +302,9 @@ export function start(phaseId?: string): () => void {
   teardown.push(
     startGameLoop(systems, world, renderCtx, hud, fpOverlay),
     setupBackButton(gameState),
-    () => fpOverlay.destroy(),
-    () => hud?.destroy(),
-    () => input.destroy(),
-    () => systems.animation.destroy(),
-    () => renderCtx.destroy()
+    ...[fpOverlay, hud, input, systems.animation, systems.audio, renderCtx].map(
+      (part) => () => part?.destroy()
+    )
   )
   return stop
 }
@@ -434,6 +437,7 @@ function createGameSystems(
     gameState,
     skillManager,
     destroyables,
+    audio: createAudio(),
     pointerLock,
     collision: getCollisionSystem(world),
     boids: createBoidsSystem(world),

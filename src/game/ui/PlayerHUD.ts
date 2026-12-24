@@ -42,9 +42,14 @@ function createBar(color: string): BarElements {
   return { wrapper, fill, label }
 }
 
-function createPauseButton(onToggle: () => void): HTMLButtonElement {
+function createIconButton(
+  icon: string,
+  title: string,
+  onClick: () => void
+): HTMLButtonElement {
   const btn = document.createElement('button')
-  btn.textContent = '⏸'
+  btn.textContent = icon
+  btn.title = title
   Object.assign(btn.style, {
     width: '24px',
     height: '24px',
@@ -64,7 +69,7 @@ function createPauseButton(onToggle: () => void): HTMLButtonElement {
   })
   btn.addEventListener('click', (e) => {
     e.stopPropagation()
-    onToggle()
+    onClick()
   })
   return btn
 }
@@ -81,8 +86,7 @@ function makeRow(children: HTMLElement[]): HTMLDivElement {
 }
 
 function buildHUDContainer(
-  pauseBtn: HTMLButtonElement,
-  levelLabel: HTMLSpanElement,
+  topRow: HTMLElement[],
   hpBar: BarElements,
   xpBar: BarElements
 ): HTMLDivElement {
@@ -101,7 +105,7 @@ function buildHUDContainer(
     pointerEvents: 'none',
     zIndex: '10'
   })
-  container.appendChild(makeRow([pauseBtn, levelLabel]))
+  container.appendChild(makeRow(topRow))
   container.appendChild(makeRow([hpBar.wrapper, hpBar.label]))
   container.appendChild(makeRow([xpBar.wrapper, xpBar.label]))
   return container
@@ -205,6 +209,9 @@ export interface HUDActions {
   onTogglePause: () => void
   onRestart: () => void
   onReturnToMenu: () => void
+  /** Returns whether the game is muted now. */
+  onToggleMute: () => boolean
+  isMuted: () => boolean
   getUpgradeOptions: () => LevelUpOption[]
   onUpgradeSelect: (index: number) => void
 }
@@ -224,7 +231,15 @@ export class PlayerHUD {
   constructor(parent: HTMLElement, actions: HUDActions) {
     this.parent = parent
     this.actions = actions
-    this.pauseBtn = createPauseButton(actions.onTogglePause)
+    this.pauseBtn = createIconButton('⏸', 'Pause', actions.onTogglePause)
+    const muteIcon = (muted: boolean) => (muted ? '🔇' : '🔊')
+    const muteBtn = createIconButton(
+      muteIcon(actions.isMuted()),
+      'Sound on or off',
+      () => {
+        muteBtn.textContent = muteIcon(actions.onToggleMute())
+      }
+    )
     this.hpBar = createBar('#4c4')
     this.xpBar = createBar('#48c')
     this.levelLabel = document.createElement('span')
@@ -234,8 +249,7 @@ export class PlayerHUD {
     })
 
     this.container = buildHUDContainer(
-      this.pauseBtn,
-      this.levelLabel,
+      [this.pauseBtn, muteBtn, this.levelLabel],
       this.hpBar,
       this.xpBar
     )
