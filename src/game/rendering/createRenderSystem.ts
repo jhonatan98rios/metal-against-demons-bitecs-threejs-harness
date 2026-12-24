@@ -18,6 +18,7 @@ import { ORB } from '../core/orbs/definitions/orb'
 
 import { createSpriteRender, applySpriteGlow } from './createSpriteRender'
 import {
+  clearPopupTextures,
   createDamagePopupSprite,
   ENEMY_POPUP_COLOR,
   PLAYER_POPUP_COLOR,
@@ -30,6 +31,14 @@ import {
   EnemyIMConfig,
   EnemyInstancedMesh
 } from './createEnemyInstancedMesh'
+import {
+  BAR_H,
+  BAR_W,
+  BAR_Y,
+  createEnemyHealthBars,
+  setHealthColor
+} from './createEnemyHealthBars'
+import { faceCamera, uploadInstances, writeBillboard } from './instancing'
 import { APPARITION } from '../core/enemies/definitions/apparition'
 import { CRAWLER } from '../core/enemies/definitions/crawler'
 
@@ -108,11 +117,7 @@ const syncBillboardRotation = (
   object.quaternion.copy(_rot)
 }
 
-// -- health bars -----------------------------------------------------------
-
-const BAR_W = 2
-const BAR_H = 0.2
-const BAR_Y = 3.5
+// -- player health bar -----------------------------------------------------------
 
 const createHealthBar = (): { bg: THREE.Mesh; fill: THREE.Mesh } => {
   const fillGeo = new THREE.PlaneGeometry(BAR_W, BAR_H)
@@ -141,8 +146,6 @@ const createHealthBar = (): { bg: THREE.Mesh; fill: THREE.Mesh } => {
 
   return { bg, fill }
 }
-
-// -- non-enemy health bars (attached to mesh) ------------------------------
 
 const getOrCreateHealthBar = (
   mesh: THREE.Mesh
@@ -175,62 +178,7 @@ const updateHealthBar = (mesh: THREE.Mesh, eid: number) => {
   parts.fill.position.x = (BAR_W * (ratio - 1)) / 2
 
   const fillMat = parts.fill.material as THREE.MeshBasicMaterial
-  if (ratio > 0.5) {
-    fillMat.color.setHSL(0.33, 1, 0.5)
-  } else if (ratio > 0.25) {
-    fillMat.color.setHSL(0.15, 1, 0.5)
-  } else {
-    fillMat.color.setHSL(0, 1, 0.5)
-  }
-}
-
-// -- enemy health bars (standalone, not attached to instanced mesh) --------
-
-const enemyHealthBars = new Map<number, { bg: THREE.Mesh; fill: THREE.Mesh }>()
-
-const syncEnemyHealthBar = (
-  eid: number,
-  scene: THREE.Scene,
-  cam: { x: number; z: number }
-) => {
-  const current = Health.current[eid]
-  const max = Health.max[eid]
-
-  if (current >= max) {
-    const existing = enemyHealthBars.get(eid)
-    if (existing) existing.bg.visible = false
-    return
-  }
-
-  const bar =
-    enemyHealthBars.get(eid) ??
-    (() => {
-      const hb = createHealthBar()
-      scene.add(hb.bg)
-      enemyHealthBars.set(eid, hb)
-      return hb
-    })()
-
-  bar.bg.visible = true
-  bar.bg.position.set(Position.x[eid], Position.y[eid] + BAR_Y, Position.z[eid])
-  _rot.setFromAxisAngle(
-    _up,
-    Math.atan2(cam.x - Position.x[eid], cam.z - Position.z[eid])
-  )
-  bar.bg.quaternion.copy(_rot)
-
-  const ratio = Math.max(0, current / max)
-  bar.fill.scale.x = ratio
-  bar.fill.position.x = (BAR_W * (ratio - 1)) / 2
-
-  const fillMat = bar.fill.material as THREE.MeshBasicMaterial
-  if (ratio > 0.5) {
-    fillMat.color.setHSL(0.33, 1, 0.5)
-  } else if (ratio > 0.25) {
-    fillMat.color.setHSL(0.15, 1, 0.5)
-  } else {
-    fillMat.color.setHSL(0, 1, 0.5)
-  }
+  setHealthColor(fillMat.color, ratio)
 }
 
 // -- enemy damage popups (scene sprites, follow enemy position) ------------
@@ -240,7 +188,8 @@ const enemyPopups = new Map<number, THREE.Sprite>()
 const syncEnemyPopup = (eid: number, scene: THREE.Scene, delta: number) => {
   if (DamagePopup.timer[eid] <= 0) {
     const existing = enemyPopups.get(eid)
-    if (existing) existing.visible = false
+    // ponytail: out of the scene, a hidden sprite still costs time every frame
+    existing?.removeFromParent()
     return
   }
 
@@ -248,10 +197,10 @@ const syncEnemyPopup = (eid: number, scene: THREE.Scene, delta: number) => {
     enemyPopups.get(eid) ??
     (() => {
       const s = createDamagePopupSprite(ENEMY_POPUP_COLOR)
-      scene.add(s)
       enemyPopups.set(eid, s)
       return s
     })()
+  if (!sprite.parent) scene.add(sprite)
 
   updateWorldDamagePopup(sprite, eid, delta)
 }
@@ -282,9 +231,9 @@ const applyHitFlash = (
 // -- per-frame helpers (reuse allocations) ---------------------------------
 
 const _pos = new THREE.Vector3()
+const _facing = { sin: 0, cos: 1 }
+const _flat = { sin: 0, cos: 1 }
 const _rot = new THREE.Quaternion()
-const _scl = new THREE.Vector3(1, 1, 1)
-const _mat = new THREE.Matrix4()
 const _up = new THREE.Vector3(0, 1, 0)
 
 // -- enemy instanced mesh routing ------------------------------------------
@@ -308,9 +257,13 @@ function updateShadowMatrix(
   yOffset: number
 ) {
   _pos.y = Position.y[eid] + yOffset - Sprite.height[eid] / 2 + 0.3
-  _scl.set(Math.max(0.55, Sprite.width[eid] * 0.32), 0.28, 1)
-  _mat.compose(_pos, new THREE.Quaternion(), _scl)
-  im.shadow.setMatrixAt(index, _mat)
+  writeBillboard(
+    im.shadow,
+    index,
+    _pos,
+    _flat,
+    Math.max(0.55, Sprite.width[eid] * 0.32)
+  )
 }
 
 function updateEnemyInstance(
@@ -342,24 +295,21 @@ function updateEnemyInstance(
 
   const yOffset = SPRITE_Y_OFFSET[Sprite.texture[eid]] ?? 0
   _pos.set(Position.x[eid], Position.y[eid] + yOffset, Position.z[eid])
-  _scl.set(1, 1, 1)
-  _rot.setFromAxisAngle(
-    _up,
-    Math.atan2(cam.x - Position.x[eid], cam.z - Position.z[eid])
-  )
-  _mat.compose(_pos, _rot, _scl)
-  im.mesh.setMatrixAt(index, _mat)
+  faceCamera(_pos.x, _pos.z, cam, _facing)
+  writeBillboard(im.mesh, index, _pos, _facing)
 
   updateShadowMatrix(im, index, eid, yOffset)
 }
 
 function finalizeEnemyIM(slot: EnemyIMSlot) {
-  slot.im.mesh.count = slot.counter
-  slot.im.mesh.instanceMatrix.needsUpdate = true
-  slot.im.shadow.count = slot.counter
-  slot.im.shadow.instanceMatrix.needsUpdate = true
-  slot.im.mesh.geometry.attributes.instanceUVOffset.needsUpdate = true
-  slot.im.mesh.geometry.attributes.instanceColor.needsUpdate = true
+  const { im, counter } = slot
+  im.mesh.count = counter
+  im.shadow.count = counter
+  const { instanceUVOffset, instanceColor } = im.mesh.geometry.attributes
+  uploadInstances(im.mesh.instanceMatrix, counter)
+  uploadInstances(im.shadow.instanceMatrix, counter)
+  uploadInstances(instanceUVOffset as THREE.BufferAttribute, counter)
+  uploadInstances(instanceColor as THREE.BufferAttribute, counter)
 }
 
 const findDamagePopup = (object: THREE.Mesh) =>
@@ -401,10 +351,7 @@ function renderNonEnemy(
 
 function handleInactive(eid: number) {
   if (Enemy.isEnemy[eid]) {
-    const bar = enemyHealthBars.get(eid)
-    if (bar) bar.bg.visible = false
-    const popup = enemyPopups.get(eid)
-    if (popup) popup.visible = false
+    enemyPopups.get(eid)?.removeFromParent()
     DamagePopup.timer[eid] = 0
     return
   }
@@ -456,9 +403,10 @@ export const createRenderSystem = (
 ) => {
   // ponytail: these caches hold objects of the previous scene after a remount
   renderObjects.clear()
-  enemyHealthBars.clear()
   enemyPopups.clear()
+  clearPopupTextures()
   const enemyIMByTexture = createEnemyIMSlots(scene)
+  const healthBars = createEnemyHealthBars(scene)
 
   return (delta: number) => {
     const entities = query(world, [Active, Position, Renderable])
@@ -477,7 +425,7 @@ export const createRenderSystem = (
       if (Enemy.isEnemy[eid] === 1) {
         const slot = enemyIMByTexture.get(Sprite.texture[eid])!
         updateEnemyInstance(eid, slot.counter, slot.im, cam, delta)
-        syncEnemyHealthBar(eid, scene, cam)
+        healthBars.add(eid, _facing)
         syncEnemyPopup(eid, scene, delta)
         slot.counter++
       } else if (Orb.isOrb[eid] === 1) {
@@ -494,5 +442,6 @@ export const createRenderSystem = (
     }
 
     enemyIMByTexture.forEach((slot) => finalizeEnemyIM(slot))
+    healthBars.flush()
   }
 }

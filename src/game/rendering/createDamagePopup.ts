@@ -28,7 +28,6 @@ const drawDamageText = (
   const ctx = canvas.getContext('2d')
   if (!ctx) return
 
-  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H)
   ctx.font = 'bold 96px sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -40,18 +39,38 @@ const drawDamageText = (
   ctx.fillText(formatDamageText(damage), CANVAS_W / 2, CANVAS_H / 2)
 }
 
-export const createDamagePopupSprite = (color: string): THREE.Sprite => {
+const textures = new Map<string, THREE.CanvasTexture>()
+
+/** Drops the textures of the previous game. */
+export const clearPopupTextures = () => {
+  textures.forEach((texture) => texture.dispose())
+  textures.clear()
+}
+
+// ponytail: one texture per text and color. One per enemy cost 128 KB each and
+// a redraw on every different hit
+const getDamageTexture = (damage: number, color: string) => {
+  const key = color + formatDamageText(damage)
+  const cached = textures.get(key)
+  if (cached) return cached
+
   const canvas = document.createElement('canvas')
   canvas.width = CANVAS_W
   canvas.height = CANVAS_H
 
+  drawDamageText(canvas, damage, color)
+
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.minFilter = THREE.LinearFilter
+  textures.set(key, texture)
+  return texture
+}
 
+export const createDamagePopupSprite = (color: string): THREE.Sprite => {
   const sprite = new THREE.Sprite(
     new THREE.SpriteMaterial({
-      map: texture,
+      map: getDamageTexture(0, color),
       transparent: true,
       depthTest: false,
       depthWrite: false
@@ -61,7 +80,6 @@ export const createDamagePopupSprite = (color: string): THREE.Sprite => {
   sprite.position.y = POPUP_Y
   sprite.renderOrder = 3
   sprite.visible = false
-  sprite.userData.canvas = canvas
   sprite.userData.color = color
   sprite.userData.lastDamage = -1
   return sprite
@@ -86,13 +104,7 @@ const tickPopup = (
   const material = sprite.material
   const damage = DamagePopup.damage[eid]
   if (sprite.userData.lastDamage !== damage) {
-    drawDamageText(
-      sprite.userData.canvas as HTMLCanvasElement,
-      damage,
-      sprite.userData.color as string
-    )
-    const map = material.map as THREE.CanvasTexture
-    map.needsUpdate = true
+    material.map = getDamageTexture(damage, sprite.userData.color as string)
     sprite.userData.lastDamage = damage
   }
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 
 import { Glow } from '../core/shared/components/Glow'
+import { INSTANCE_CAPACITY } from './instancing'
 
 // ponytail: single InstancedMesh per texture — N textures → N draw calls
 // per-instance: matrix (position + billboard rotation), UV offset (sprite frame), color (hit flash)
@@ -38,9 +39,6 @@ void main() {
 }
 `
 
-// ponytail: hardcoded capacity, bump if more enemies needed
-const ENEMY_CAPACITY = 5000
-
 function createMaterial(
   texture: THREE.Texture,
   columns: number,
@@ -71,7 +69,7 @@ function initOffScreenInstances(
     new THREE.Vector3(1, 1, 1)
   )
 
-  Array.from({ length: ENEMY_CAPACITY }, (_, i) => {
+  Array.from({ length: INSTANCE_CAPACITY }, (_, i) => {
     colorBuffer[i * 3] = 1
     colorBuffer[i * 3 + 1] = 1
     colorBuffer[i * 3 + 2] = 1
@@ -93,7 +91,7 @@ function createShadowMesh(): THREE.InstancedMesh {
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1
   })
-  const shadow = new THREE.InstancedMesh(geometry, material, ENEMY_CAPACITY)
+  const shadow = new THREE.InstancedMesh(geometry, material, INSTANCE_CAPACITY)
   shadow.frustumCulled = false
   return shadow
 }
@@ -153,13 +151,13 @@ export function createEnemyIM(
     config.rows,
     config.material
   )
-  const mesh = new THREE.InstancedMesh(geometry, material, ENEMY_CAPACITY)
+  const mesh = new THREE.InstancedMesh(geometry, material, INSTANCE_CAPACITY)
   mesh.frustumCulled = false
 
   const shadow = createShadowMesh()
 
-  const uvBuffer = new Float32Array(ENEMY_CAPACITY * 2)
-  const colorBuffer = new Float32Array(ENEMY_CAPACITY * 3)
+  const uvBuffer = new Float32Array(INSTANCE_CAPACITY * 2)
+  const colorBuffer = new Float32Array(INSTANCE_CAPACITY * 3)
 
   mesh.geometry.setAttribute(
     'instanceUVOffset',
