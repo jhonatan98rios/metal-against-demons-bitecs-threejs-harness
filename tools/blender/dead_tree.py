@@ -250,8 +250,7 @@ def baked_material(color, normal):
     return material, color_node, normal_node
 
 
-def bake(high, low):
-    source = bark_material()
+def bake(high, low, source):
     high.data.materials.append(source)
 
     color = bpy.data.images.new("BarkColor", TEXTURE, TEXTURE)
@@ -325,7 +324,7 @@ def main():
     low = build_low(high)
     print("HIGH", len(high.data.polygons), "LOW", len(low.data.polygons))
     print("SIZE", tuple(round(d) for d in low.dimensions))
-    bake(high, low)
+    bake(high, low, bark_material())
     if PREVIEW:
         preview(high)
     export(low)
