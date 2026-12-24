@@ -11,7 +11,7 @@ Remove small gameplay defects: unfair spawns, a map without limits, a level-up t
 ## Acceptance Criteria
 
 - [x] **AC1**: Enemies never spawn closer than `MIN_SPAWN_DISTANCE` (40 units) to the player, and always spawn inside the arena.
-- [x] **AC2**: The player cannot leave the arena (`ARENA`: x ±300, z ±240), so the edge of the ground is never reached.
+- [x] **AC2**: The player cannot leave the arena (`ARENA`: x ±400, z ±320), so the edge of the ground is never reached.
 - [x] **AC3**: On touch devices, the first tap on a level-up card selects it and only a second tap confirms it.
 - [x] **AC4**: `Boids.separationRadius` is a distance in world units, scaled by LOD like the perception radius.
 

@@ -4,6 +4,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { createDamageVignette } from './createDamageVignette'
+import { ARENA } from '../core/scenarios/definitions'
 import { Position } from '../core/shared/components/Position'
 
 // -- color palette: sunset sandstorm — pink/salmon shift, diffuse light ---------
@@ -145,9 +146,9 @@ export const createRender = (canvas: HTMLCanvasElement) => {
 
   // sand haze background — warm desert atmosphere
   scene.background = new THREE.Color(SKY_COLOR)
-  // fog: dust haze — light enough to keep the far walls dark, they close the
-  // horizon now
-  scene.fog = new THREE.Fog(SKY_COLOR, 100, 1000)
+  // fog: dust haze — near walls stay dark, and it closes at the length of the
+  // arena, so the opposite wall cannot be seen from the other end
+  scene.fog = new THREE.Fog(SKY_COLOR, 250, ARENA.HALF_Z * 2)
 
   const camera = createCamera()
 

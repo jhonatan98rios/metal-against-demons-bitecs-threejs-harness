@@ -13,6 +13,7 @@ import {
   wallPoint,
   wallTop
 } from './rockSurface'
+import { withMouthHaze } from './tunnelHaze'
 
 const COLUMN_WIDTH = 5
 const WALL_ROWS = 22
@@ -152,7 +153,7 @@ function addLedge(rock: RockBuilder, columns: Column[]) {
   )
 }
 
-function createRockMaterials() {
+function createRockMaterial() {
   const load = (path: string) => {
     const texture = new THREE.TextureLoader().load(path)
     texture.wrapS = THREE.RepeatWrapping
@@ -162,16 +163,12 @@ function createRockMaterials() {
   }
   const map = load('/world/rock.jpg')
   map.colorSpace = THREE.SRGBColorSpace
-  const wall = new THREE.MeshLambertMaterial({
+  return new THREE.MeshLambertMaterial({
     map,
     normalMap: load('/world/rock-normal.jpg'),
     normalScale: new THREE.Vector2(1.5, 1.5),
     vertexColors: true
   })
-  // ponytail: haze would turn the dark end of the tunnel into a bright disc
-  const tunnel = wall.clone()
-  tunnel.fog = false
-  return { wall, tunnel }
 }
 
 // ponytail: the top-down camera stands outside, behind the south wall. Drawing
@@ -202,7 +199,8 @@ export function createWalls(): THREE.Group {
   const opening = arch.map(({ x, y }): Column => ({ along: x, bottom: y }))
   const front = [...left, ...opening.slice(1, -1), ...right]
   const sides = range(-WALL_Z - 60, WALL_Z + 160)
-  const { wall, tunnel } = createRockMaterials()
+  const wall = createRockMaterial()
+  const tunnel = withMouthHaze(wall.clone())
 
   const walls = new THREE.Group()
   walls.name = 'Walls'

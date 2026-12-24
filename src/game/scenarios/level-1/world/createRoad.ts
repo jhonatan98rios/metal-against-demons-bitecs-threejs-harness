@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 
 import { ROAD_WIDTH, ROAD_X, TUNNEL_DEPTH, WALL_Z } from './rockSurface'
+import { withMouthHaze } from './tunnelHaze'
 
 const ROAD_Y = -1
 /** World units covered by one repeat of the road texture. */
@@ -56,11 +57,10 @@ function darken(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
 export function createRoad(): THREE.Group {
   const texture = setupTexture()
   const end = WALL_Z + TUNNEL_ROAD_LENGTH
-  const tunnelMaterial = createMaterial(texture)
+  const tunnelMaterial = withMouthHaze(createMaterial(texture))
   tunnelMaterial.vertexColors = true
   // ponytail: vertex colors do not darken emission, so the tunnel has none
   tunnelMaterial.emissive.set(0x000000)
-  tunnelMaterial.fog = false
 
   const road = new THREE.Group()
   road.add(

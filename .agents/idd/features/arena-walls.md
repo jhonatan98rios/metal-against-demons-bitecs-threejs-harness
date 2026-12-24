@@ -15,6 +15,7 @@ Giant rock walls close the desert arena, and the road leaves it through an arche
 - [x] No wall enters the area where the player can walk, and no rock covers the lanes of the road.
 - [x] The foot of every wall is at most 4 units past the limit where the player stops, so there is no invisible wall in front of the rock.
 - [x] The south wall never hides the player from the top-down camera.
+- [x] From one end of the arena, the haze hides the wall at the opposite end.
 - [x] The walls are visible in top-down and first-person view, in portrait and landscape.
 
 ## Details
@@ -23,7 +24,8 @@ Giant rock walls close the desert arena, and the road leaves it through an arche
 
 - The walls follow `ARENA`, so a change to the arena moves them too.
 - The south wall is not drawn while the camera is outside the arena, which is where the top-down camera stands near it.
-- The haze is lighter than before (100 to 1000 units), so the walls stay dark from the center of the arena. Tunnels ignore it.
+- The top-down camera always sees the horizon, so a bigger arena alone does not hide the opposite wall. The haze starts at 250 units and closes at the full length of the arena (`ARENA.HALF_Z * 2`), and a tunnel gets the haze of its mouth, so its end stays dark.
+- The ground reaches ±500 units. A bigger arena needs a bigger ground, and a further `LEDGE_END`.
 - The relief of the rock is shallow at the ground and grows with height.
 - The rock shape comes from fixed noise, so it is the same in every game.
 - `public/world/rock.jpg` and `public/world/rock-normal.jpg` can be replaced by any tileable texture.
@@ -69,10 +71,12 @@ Giant rock walls close the desert arena, and the road leaves it through an arche
 
 Use glossary anchors to reconnect later maintenance work to the source code that implements this feature.
 
-| Location                                                       | Type     | Description                                |
-| -------------------------------------------------------------- | -------- | ------------------------------------------ |
-| `src/game/core/scenarios/definitions.ts::ARENA`                | constant | Limits the walls follow.                   |
-| `src/game/scenarios/level-1/world/rockSurface.ts::wallPoint`   | function | Point of a wall at a position and height.  |
-| `src/game/scenarios/level-1/world/rockSurface.ts::tunnelArch`  | function | Outline of the tunnel mouth.               |
-| `src/game/scenarios/level-1/world/createWalls.ts::createWalls` | function | Rock mesh: walls, tunnels and outer ledge. |
-| `src/game/scenarios/level-1/world/createRoad.ts::createRoad`   | function | Road in the arena and in the tunnels.      |
+| Location                                                        | Type     | Description                                |
+| --------------------------------------------------------------- | -------- | ------------------------------------------ |
+| `src/game/core/scenarios/definitions.ts::ARENA`                 | constant | Limits the walls follow.                   |
+| `src/game/scenarios/level-1/world/rockSurface.ts::wallPoint`    | function | Point of a wall at a position and height.  |
+| `src/game/scenarios/level-1/world/rockSurface.ts::tunnelArch`   | function | Outline of the tunnel mouth.               |
+| `src/game/scenarios/level-1/world/createWalls.ts::createWalls`  | function | Rock mesh: walls, tunnels and outer ledge. |
+| `src/game/scenarios/level-1/world/tunnelHaze.ts::withMouthHaze` | function | Haze of the tunnels.                       |
+| `src/game/rendering/createRender.ts::createRender`              | function | Distance where the haze closes.            |
+| `src/game/scenarios/level-1/world/createRoad.ts::createRoad`    | function | Road in the arena and in the tunnels.      |
