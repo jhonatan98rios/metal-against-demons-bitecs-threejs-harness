@@ -13,6 +13,7 @@ Giant rock walls close the desert arena, and the road leaves it through an arche
 - [x] Four rock walls surround the arena, just outside the limit where the player stops.
 - [x] The road enters an arched tunnel in the north and in the south wall, and the tunnel fades to black.
 - [x] No wall enters the area where the player can walk, and no rock covers the lanes of the road.
+- [x] The foot of every wall is at most 4 units past the limit where the player stops, so there is no invisible wall in front of the rock.
 - [x] The south wall never hides the player from the top-down camera.
 - [x] The walls are visible in top-down and first-person view, in portrait and landscape.
 
@@ -23,6 +24,7 @@ Giant rock walls close the desert arena, and the road leaves it through an arche
 - The walls follow `ARENA`, so a change to the arena moves them too.
 - The south wall is not drawn while the camera is outside the arena, which is where the top-down camera stands near it.
 - The haze is lighter than before (100 to 1000 units), so the walls stay dark from the center of the arena. Tunnels ignore it.
+- The relief of the rock is shallow at the ground and grows with height.
 - The rock shape comes from fixed noise, so it is the same in every game.
 - `public/world/rock.jpg` and `public/world/rock-normal.jpg` can be replaced by any tileable texture.
 

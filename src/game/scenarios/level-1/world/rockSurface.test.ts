@@ -17,6 +17,15 @@ describe('arena walls', () => {
       }
   })
 
+  it('start right where the player stops', () => {
+    for (const along of steps) {
+      expect(wallPoint('north', along, 0)[2]).toBeGreaterThan(-ARENA.HALF_Z - 4)
+      expect(wallPoint('south', along, 0)[2]).toBeLessThan(ARENA.HALF_Z + 4)
+      expect(wallPoint('west', along, 0)[0]).toBeGreaterThan(-ARENA.HALF_X - 4)
+      expect(wallPoint('east', along, 0)[0]).toBeLessThan(ARENA.HALF_X + 4)
+    }
+  })
+
   it('leave the lanes of the road free under the tunnel arch', () => {
     const overRoad = tunnelArch(28).filter(
       ({ x }) => Math.abs(x - ROAD_X) <= ROAD_WIDTH * 0.4

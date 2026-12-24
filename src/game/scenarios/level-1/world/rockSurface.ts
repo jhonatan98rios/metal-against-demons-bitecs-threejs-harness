@@ -8,7 +8,7 @@ export const ROAD_X = 30
 export const ROAD_WIDTH = 30
 
 // ponytail: room for a sprite standing on the arena limit
-const WALL_GAP = 6
+const WALL_GAP = 2
 export const WALL_BOTTOM = -3
 const WALL_HEIGHT = 95
 /** How far the wall leans back per unit of height. */
@@ -62,13 +62,25 @@ export function carving(side: Side, along: number, y: number): number {
 }
 
 const CARVE_DEPTH = 24
+const FOOT_CARVE_DEPTH = 1
+/** Height where the rock reaches its full relief. */
+const FULL_CARVE_Y = 45
+
+// ponytail: the player stops on a straight line, so the foot of the wall stays
+// almost straight too. Deep carving there reads as an invisible wall
+const carveDepth = (y: number): number =>
+  lerp(
+    FOOT_CARVE_DEPTH,
+    CARVE_DEPTH,
+    smooth(Math.min(1, Math.max(0, y / FULL_CARVE_Y)))
+  )
 
 /** Point of a wall at a position along it and a height. */
 export function wallPoint(side: Side, along: number, y: number): Point {
   // ponytail: always outwards, so the rock never enters the arena
   const depth =
     Math.max(0, y - WALL_BOTTOM) * WALL_LEAN +
-    carving(side, along, y) * CARVE_DEPTH
+    carving(side, along, y) * carveDepth(y)
   switch (side) {
     case 'north':
       return [along, y, -WALL_Z - depth]
