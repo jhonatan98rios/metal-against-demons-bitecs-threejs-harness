@@ -2,8 +2,10 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 
+import { createStoreEntrance } from './createStoreEntrance'
 import { createStoreFire } from './createStoreFire'
 import { frameStore } from './storeCamera'
+import { trackVisitor, type Aim } from './storeMotion'
 
 const STORE_MODEL = '/store/store.glb'
 
@@ -12,6 +14,10 @@ const SLOT = { width: 1.12, above: 0.84, below: 0.24, front: 0.35 }
 /** The light is already in the textures, so 30 frames per second is plenty. */
 const FRAME_MS = 1000 / 31
 const MAX_PIXEL_RATIO = 2
+/** Time the camera takes to look up from the floor to the shelf. */
+const ENTRANCE_MS = 2600
+/** A slow frame does not eat a piece of the entrance. */
+const LONGEST_STEP_MS = 100
 
 export interface StoreScene {
   /** Lifts one item from the shelf, or none. */
@@ -23,7 +29,10 @@ interface StoreSceneOptions {
   canvas: HTMLCanvasElement
   /** Element placed over each item, by item id. */
   slots: ReadonlyMap<string, HTMLElement>
+  /** The model is there and the camera starts to look up. */
   onReady: () => void
+  /** The camera reached the shelf and the slots are in place. */
+  onArrive: () => void
   onError: () => void
 }
 
@@ -100,21 +109,6 @@ function disposeAll(root: THREE.Object3D) {
   })
 }
 
-/** Where the mouse is, from -1 to 1. Touch does not move the camera. */
-function trackMouse() {
-  const mouse = { x: 0, y: 0 }
-  const move = (event: PointerEvent) => {
-    if (event.pointerType !== 'mouse') return
-    mouse.x = (event.clientX / window.innerWidth) * 2 - 1
-    mouse.y = (event.clientY / window.innerHeight) * 2 - 1
-  }
-  window.addEventListener('pointermove', move)
-  return {
-    mouse,
-    destroy: () => window.removeEventListener('pointermove', move)
-  }
-}
-
 function fitCanvas(renderer: THREE.WebGLRenderer) {
   const { clientWidth: width, clientHeight: height } = renderer.domElement
   const size = renderer.getSize(new THREE.Vector2())
@@ -136,48 +130,60 @@ function createDraw(
   const camera = new THREE.PerspectiveCamera()
   const items = findItems(model, slots.keys())
   const fire = createStoreFire(model)
-  scene.add(model, fire.object)
+  renderer.localClippingEnabled = true
+  scene.add(model, createStoreEntrance(model), fire.object)
   const placeSlots = createSlotPlacer(items, slots, camera)
-  const view = { sway: 0, tilt: 0 }
+  const view = { sway: 0, tilt: 0, entered: 0 }
 
-  return (time: number, mouse: { x: number; y: number }, active: string) => {
+  return (time: number, aim: Aim, entered: number, active: string) => {
     const screen = fitCanvas(renderer)
-    view.sway += (mouse.x - view.sway) * 0.08
-    view.tilt += (mouse.y - view.tilt) * 0.08
+    view.sway += (aim.x - view.sway) * 0.08
+    view.tilt += (aim.y - view.tilt) * 0.08
+    view.entered = entered
     frameStore(camera, screen, view)
-    placeSlots(screen.width, screen.height)
+    // Before that the items are out of the screen, some behind the camera.
+    if (entered === 1) placeSlots(screen.width, screen.height)
     animateItems(items, active, time)
     fire.update(time)
     renderer.render(scene, camera)
   }
 }
 
+const loadModel = () =>
+  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(STORE_MODEL)
+
 /**
  * Draws the store behind the page. Throws when the browser has no WebGL; a
  * model that fails to load calls `onError`.
  */
 export function createStoreScene(options: StoreSceneOptions): StoreScene {
-  const { canvas, slots, onReady, onError } = options
+  const { canvas, slots, onReady, onArrive, onError } = options
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
   const scene = new THREE.Scene()
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const { mouse, destroy: stopMouse } = trackMouse()
+  const visitor = still ? null : trackVisitor()
   const abort = new AbortController()
-  const state = { active: '', last: 0 }
+  const state = { active: '', last: 0, entered: still ? 1 : 0, arrived: false }
 
   const start = (model: THREE.Object3D) => {
     const draw = createDraw(renderer, scene, model, slots)
     renderer.setAnimationLoop((now: number) => {
-      if (now - state.last < FRAME_MS) return
+      const step = now - state.last
+      if (step < FRAME_MS) return
       state.last = now
-      draw(still ? 0 : now / 1000, still ? { x: 0, y: 0 } : mouse, state.active)
+      const aim = visitor?.aim ?? { x: 0, y: 0 }
+      draw(still ? 0 : now / 1000, aim, state.entered, state.active)
+      if (state.entered === 1 && !state.arrived) {
+        state.arrived = true
+        onArrive()
+      }
+      const progress = Math.min(step, LONGEST_STEP_MS) / ENTRANCE_MS
+      state.entered = Math.min(state.entered + progress, 1)
     })
     onReady()
   }
 
-  new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(STORE_MODEL)
+  loadModel()
     .then(({ scene: model }) => {
       if (abort.signal.aborted) disposeAll(model)
       else start(model)
@@ -192,7 +198,7 @@ export function createStoreScene(options: StoreSceneOptions): StoreScene {
     },
     destroy() {
       abort.abort()
-      stopMouse()
+      visitor?.destroy()
       renderer.setAnimationLoop(null)
       disposeAll(scene)
       renderer.dispose()

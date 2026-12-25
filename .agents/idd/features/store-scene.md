@@ -16,7 +16,9 @@ Show the store as a 3D music shop in hell, with the 12 items for sale standing o
 - [x] **AC4**: The whole shelf fits the screen on phones (both orientations), tablets and desktop.
 - [x] **AC5**: The room, the items and their textures come in one file smaller than 1 MB, and Three.js loads after the page shows.
 - [x] **AC6**: Without WebGL, or if the model fails to load, the same buttons show as a plain grid and the store still sells.
-- [x] **AC7**: With "reduce motion" on, the camera, fire and embers stay still.
+- [x] **AC7**: With "reduce motion" on, the camera, fire and embers stay still, and there is no entrance.
+- [x] **AC8**: The camera moves a little with the mouse, or with the lean of the phone, and every item stays on the screen.
+- [x] **AC9**: On entering, the camera looks at the floor and turns 90 degrees up to the shelf, slow at both ends. The item buttons show when it arrives.
 
 ## Details
 
@@ -26,6 +28,9 @@ Show the store as a 3D music shop in hell, with the 12 items for sale standing o
 - The light is baked in the textures. A moved object needs a new build, or its shadow stays behind.
 - `ITEM_IDS` in `store.py` must follow the ids and the order of `STORE_ITEMS`.
 - Only faces that the camera can see are exported. A new camera position needs a new list of `eyes` in `store.py`.
+- The entrance turns the camera without moving it, so no hidden face shows up. The floor under the camera is a runtime copy of the floor of the model.
+- iPhones only share their lean after a tap and the consent of the visitor. The store asks once per visit, on the first tap. Without consent the camera stays centred.
+- The lean needs HTTPS.
 - Copy in Portuguese only.
 
 ### Out of Scope
@@ -78,13 +83,15 @@ store.glb: room, shelf, item_<id>, flame_* and glow_* (empties; the scale is the
 
 ## Glossary
 
-| Location                                                   | Type      | Description                                        |
-| ---------------------------------------------------------- | --------- | -------------------------------------------------- |
-| `app/store/page.tsx::StorePage`                            | component | Page: coins, purchase and modal.                   |
-| `app/store/StoreShelf.tsx::StoreShelf`                     | component | Canvas, item buttons and the fallback grid.        |
-| `src/game/rendering/createStoreScene.ts::createStoreScene` | function  | Loads and draws the model, and places the buttons. |
-| `src/game/rendering/createStoreFire.ts::createStoreFire`   | function  | Flames, halos and embers.                          |
-| `src/game/rendering/storeCamera.ts::frameStore`            | function  | Keeps the shelf on the screen at any size.         |
-| `tools/blender/store.py::main`                             | function  | Models, lights, bakes and exports the store.       |
-| `tools/blender/store_kit.py::bake`                         | function  | Turns the Cycles light into one texture.           |
-| `public/store/store.glb`                                   | file      | The built model.                                   |
+| Location                                                         | Type      | Description                                        |
+| ---------------------------------------------------------------- | --------- | -------------------------------------------------- |
+| `app/store/page.tsx::StorePage`                                  | component | Page: coins, purchase and modal.                   |
+| `app/store/StoreShelf.tsx::StoreShelf`                           | component | Canvas, item buttons and the fallback grid.        |
+| `src/game/rendering/createStoreScene.ts::createStoreScene`       | function  | Loads and draws the model, and places the buttons. |
+| `src/game/rendering/createStoreFire.ts::createStoreFire`         | function  | Flames, halos and embers.                          |
+| `src/game/rendering/storeCamera.ts::frameStore`                  | function  | Keeps the shelf on the screen at any size.         |
+| `src/game/rendering/storeMotion.ts::trackVisitor`                | function  | Follows the mouse and the lean of the phone.       |
+| `src/game/rendering/createStoreEntrance.ts::createStoreEntrance` | function  | Floor under the camera, seen on entering.          |
+| `tools/blender/store.py::main`                                   | function  | Models, lights, bakes and exports the store.       |
+| `tools/blender/store_kit.py::bake`                               | function  | Turns the Cycles light into one texture.           |
+| `public/store/store.glb`                                         | file      | The built model.                                   |

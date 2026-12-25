@@ -9,7 +9,8 @@ import {
 } from '@/src/game/core/store/upgrades'
 import type { StoreScene } from '@/src/game/rendering/createStoreScene'
 
-type Status = 'loading' | 'ready' | 'failed'
+/** `entering` is the camera on its way from the floor to the shelf. */
+type Status = 'loading' | 'entering' | 'open' | 'failed'
 
 /** Three.js only downloads here, after the page is already on the screen. */
 function useStoreScene(
@@ -30,7 +31,8 @@ function useStoreScene(
         scene.current = createStoreScene({
           canvas: canvas.current,
           slots: slots.current,
-          onReady: () => setStatus('ready'),
+          onReady: () => setStatus('entering'),
+          onArrive: () => setStatus('open'),
           onError: fail
         })
       })
@@ -117,7 +119,7 @@ function Backdrop({
       <canvas
         ref={canvas}
         aria-hidden
-        className={`absolute inset-0 h-full w-full transition-opacity duration-700 ${status === 'ready' ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 h-full w-full transition-opacity duration-700 ${status === 'entering' || status === 'open' ? 'opacity-100' : 'opacity-0'}`}
       />
       {status === 'loading' && (
         <p className="absolute inset-0 flex animate-pulse items-center justify-center font-serif text-lg text-amber-200">
@@ -158,7 +160,7 @@ export function StoreShelf({
         className={
           flat
             ? 'absolute inset-x-0 top-20 bottom-4 mx-auto grid max-w-md grid-cols-3 gap-2 px-4'
-            : `absolute inset-0 overflow-hidden ${status === 'ready' ? '' : 'invisible'}`
+            : `absolute inset-0 overflow-hidden transition-opacity duration-300 ${status === 'open' ? '' : 'invisible opacity-0'}`
         }
       >
         {STORE_ITEMS.map((item) => (

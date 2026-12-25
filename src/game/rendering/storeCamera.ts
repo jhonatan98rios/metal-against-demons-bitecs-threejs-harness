@@ -1,4 +1,4 @@
-import type { PerspectiveCamera } from 'three'
+import { MathUtils, type PerspectiveCamera } from 'three'
 
 const FIELD_OF_VIEW = 35
 const HALF_VIEW = Math.tan((FIELD_OF_VIEW * Math.PI) / 360)
@@ -25,11 +25,25 @@ export function storeView({ width, height }: Screen) {
   }
 }
 
-/** `sway` and `tilt` go from -1 to 1 and move the camera a little. */
+/** How far the camera goes with the mouse or the phone. */
+const REACH = { side: 1, height: 0.4 }
+
+interface View {
+  /** From -1 to 1: moves the camera to the sides. */
+  sway: number
+  /** From -1 to 1: moves the camera down. */
+  tilt: number
+  /** From 0, looking at the floor, to 1, looking at the shelf. */
+  entered: number
+}
+
+/** Slow at both ends. */
+const ease = (t: number) => MathUtils.smootherstep(t, 0, 1)
+
 export function frameStore(
   camera: PerspectiveCamera,
   screen: Screen,
-  { sway, tilt }: { sway: number; tilt: number }
+  { sway, tilt, entered }: View
 ) {
   if (screen.width === 0 || screen.height === 0) return
   const view = storeView(screen)
@@ -38,11 +52,12 @@ export function frameStore(
   camera.near = 1
   camera.far = 60
   camera.position.set(
-    sway * 0.55,
-    view.height + 0.15 - tilt * 0.2,
+    sway * REACH.side,
+    view.height + 0.15 - tilt * REACH.height,
     view.distance
   )
   camera.lookAt(0, view.height, 0)
+  camera.rotateX((ease(entered) - 1) * (Math.PI / 2))
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
 }
