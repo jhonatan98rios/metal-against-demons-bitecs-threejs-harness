@@ -31,6 +31,28 @@ describe('frameStore', () => {
         }
     }
   })
+})
+
+describe('camera motion', () => {
+  it.each(SCREENS)('moves the shelf and the wall on a $name', (screen) => {
+    const place = (point: Vector3, sway: number, tilt: number) => {
+      const camera = new PerspectiveCamera()
+      frameStore(camera, screen, { sway, tilt, entered: 1 })
+      const { x, y } = point.clone().project(camera)
+      return { x: (x * screen.width) / 2, y: (y * screen.height) / 2 }
+    }
+    const shelf = new Vector3(0, 2.5, 0)
+    const wall = new Vector3(0, 2.5, -4)
+    const moved = (point: Vector3) => ({
+      x: place(point, 1, 0).x - place(point, -1, 0).x,
+      y: place(point, 0, -1).y - place(point, 0, 1).y
+    })
+    // In pixels, and both to the same side.
+    expect(moved(shelf).x).toBeGreaterThan(20)
+    expect(moved(shelf).y).toBeGreaterThan(10)
+    expect(moved(wall).x).toBeGreaterThan(moved(shelf).x)
+    expect(moved(wall).y).toBeGreaterThan(moved(shelf).y)
+  })
 
   it('looks at the floor first and turns 90 degrees up to the shelf', () => {
     const pitch = [0, 0.25, 0.5, 0.75, 1].map((entered) => {

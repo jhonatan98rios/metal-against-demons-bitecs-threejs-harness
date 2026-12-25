@@ -17,7 +17,7 @@ Show the store as a 3D music shop in hell, with the 12 items for sale standing o
 - [x] **AC5**: The room, the items and their textures come in one file smaller than 1 MB, and Three.js loads after the page shows.
 - [x] **AC6**: Without WebGL, or if the model fails to load, the same buttons show as a plain grid and the store still sells.
 - [x] **AC7**: With "reduce motion" on, the camera, fire and embers stay still, and there is no entrance.
-- [x] **AC8**: The camera moves a little with the mouse, or with the lean of the phone, and every item stays on the screen.
+- [x] **AC8**: The camera moves a little with the mouse, or with the lean of the phone, the shelf and the room move together, and every item stays on the screen.
 - [x] **AC9**: On entering, the camera looks at the floor and turns 90 degrees up to the shelf, slow at both ends. The item buttons show when it arrives.
 
 ## Details
