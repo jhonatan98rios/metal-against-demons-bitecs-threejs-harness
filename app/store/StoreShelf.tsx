@@ -60,8 +60,8 @@ function ItemLabel({ item, level }: { item: StoreItem; level: number }) {
       >
         {maxed ? 'MAX' : `${level}/${MAX_ITEM_LEVEL}`}
       </span>
-      <span className="absolute inset-x-0 bottom-0 flex h-[22%] items-center justify-center px-[3%] [@media(max-height:499px)]:hidden">
-        <span className="line-clamp-2 text-center font-serif text-[clamp(9px,min(1.5dvh,2.7vw),16px)] leading-[1.1] text-balance text-amber-100 [text-shadow:0_1px_2px_#000]">
+      <span className="absolute inset-x-0 bottom-0 flex h-[22%] items-center justify-center [@media(max-height:499px)]:hidden">
+        <span className="line-clamp-2 text-center font-serif text-[clamp(9px,min(1.25dvh,2.25vw),14px)] leading-[1.1] text-balance text-amber-100 [text-shadow:0_1px_2px_#000]">
           {item.name}
         </span>
       </span>

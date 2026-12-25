@@ -8,6 +8,8 @@ const SHELF_AND_SIGN = { width: 4.05, bottom: -0.1, top: 7.35 }
 /** A phone lying down is too low for the sign, and the items matter more. */
 const SHELF_ONLY = { width: 4.05, bottom: -0.15, top: 5.3 }
 const LOW_SCREEN = 500
+/** Steps back from the closest view, to show the store around the shelf. */
+const STEP_BACK = 1.2
 
 interface Screen {
   width: number
@@ -20,7 +22,7 @@ export function storeView({ width, height }: Screen) {
   const aspect = width / height
   const tall = Math.max(area.top - area.bottom, area.width / aspect)
   return {
-    distance: tall / 2 / HALF_VIEW,
+    distance: (tall / 2 / HALF_VIEW) * STEP_BACK,
     height: (area.top + area.bottom) / 2
   }
 }

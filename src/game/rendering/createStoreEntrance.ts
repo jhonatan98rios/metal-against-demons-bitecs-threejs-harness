@@ -29,16 +29,19 @@ function cutFloor({ geometry, matrixWorld }: THREE.Mesh) {
 
 /**
  * Floor under the camera, seen when the visitor walks in. It repeats the floor
- * of the model, so there is nothing else to download: first mirrored, then
- * straight, which makes the edges match. The renderer needs local clipping.
+ * of the model, so there is nothing else to download: mirrored, straight
+ * and mirrored again, which makes the edges match. The renderer needs local clipping.
  */
 export function createStoreEntrance(model: THREE.Object3D) {
   const entrance = new THREE.Group()
   const seam = FLOOR_END * 2 - RUG_EDGE
   const near = new THREE.Plane(new THREE.Vector3(0, 0, -1), seam)
+  const far = near.clone().negate()
   const pieces = [
     { side: -1, z: FLOOR_END * 2, clip: near },
-    { side: 1, z: seam - RUG_EDGE, clip: near.clone().negate() }
+    { side: 1, z: seam - RUG_EDGE, clip: far },
+    // Only the narrowest phones stand this far.
+    { side: -1, z: seam - RUG_EDGE + FLOOR_END * 2, clip: far }
   ]
   model.updateMatrixWorld(true)
 
