@@ -13,7 +13,7 @@ import {
 const COLUMN_WIDTH = 5
 const WALL_ROWS = 22
 /** World units covered by one repeat of the rock texture. */
-const TEXTURE_SIZE = 55
+export const TEXTURE_SIZE = 55
 /** Height of the rock ledge behind the south wall, above the sand. */
 const LEDGE_Y = 2.5
 const LEDGE_END = 520
@@ -71,37 +71,53 @@ function createRockBuilder() {
 
 export type RockBuilder = ReturnType<typeof createRockBuilder>
 
-export const range = (from: number, to: number): Column[] => {
-  const count = Math.ceil((to - from) / COLUMN_WIDTH)
+export const range = (
+  from: number,
+  to: number,
+  width = COLUMN_WIDTH
+): Column[] => {
+  const count = Math.ceil((to - from) / width)
   return Array.from({ length: count + 1 }, (_, i) => ({
     along: from + ((to - from) * i) / count,
     bottom: WALL_BOTTOM
   }))
 }
 
+/** Surface of a wall at a position along it and a height. */
+export type WallSurface = (side: Side, along: number, y: number) => Vertex
+
 // ponytail: carved rock gets less light, which reads as depth without shadows
-export const rockVertex = (side: Side, along: number, y: number): Vertex => ({
+export const rockVertex: WallSurface = (side, along, y) => ({
   point: wallPoint(side, along, y),
   uv: [along, y],
   light: 1.15 - carving(side, along, y) * 0.85
 })
 
-export function addWall(rock: RockBuilder, side: Side, columns: Column[]) {
+export function addWall(
+  rock: RockBuilder,
+  side: Side,
+  columns: Column[],
+  surface = rockVertex
+) {
   const rows = Array.from({ length: WALL_ROWS + 1 }, (_, row) =>
     columns.map(({ along, bottom }) => {
       const height = wallTop(side, along) - WALL_BOTTOM
       // ponytail: every column shares the same row heights and the opening only
       // cuts them. Skewed rows made slivers that faced the camera
       const y = WALL_BOTTOM + (height * row) / WALL_ROWS
-      return rockVertex(side, along, Math.max(bottom, y))
+      return surface(side, along, Math.max(bottom, y))
     })
   )
   rock.addGrid(rows, side === 'south' || side === 'west')
 }
 
 /** Dark rock behind the south wall, seen from the top-down camera. */
-export function addLedge(rock: RockBuilder, columns: Column[]) {
-  const edge = columns.map(({ along }) => rockVertex('south', along, LEDGE_Y))
+export function addLedge(
+  rock: RockBuilder,
+  columns: Column[],
+  surface = rockVertex
+) {
+  const edge = columns.map(({ along }) => surface('south', along, LEDGE_Y))
   const back = edge.map(
     ({ point: [x, y] }): Vertex => ({
       point: [x, y, LEDGE_END],
@@ -120,7 +136,10 @@ export function addLedge(rock: RockBuilder, columns: Column[]) {
   )
 }
 
-export function createRockMaterial(texture = '/world/rock.jpg') {
+export function createRockMaterial(
+  texture = '/world/rock.jpg',
+  normals = '/world/rock-normal.jpg'
+) {
   const load = (path: string) => {
     const texture = new THREE.TextureLoader().load(path)
     texture.wrapS = THREE.RepeatWrapping
@@ -132,7 +151,7 @@ export function createRockMaterial(texture = '/world/rock.jpg') {
   map.colorSpace = THREE.SRGBColorSpace
   return new THREE.MeshLambertMaterial({
     map,
-    normalMap: load('/world/rock-normal.jpg'),
+    normalMap: load(normals),
     normalScale: new THREE.Vector2(1.5, 1.5),
     vertexColors: true
   })

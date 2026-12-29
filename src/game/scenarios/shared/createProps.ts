@@ -35,29 +35,29 @@ function createGroup(
 }
 
 /** Lighter version of the material that comes in the file. */
-function createMaterial(source: THREE.MeshStandardMaterial) {
+function createMaterial(source: THREE.MeshStandardMaterial, fades: boolean) {
   const { map, normalMap, emissive, emissiveMap, emissiveIntensity, side } =
     source
-  return fadeInFrontOfPlayer(
-    new THREE.MeshLambertMaterial({
-      map,
-      normalMap,
-      emissive,
-      emissiveMap,
-      emissiveIntensity,
-      side
-    })
-  )
+  const material = new THREE.MeshLambertMaterial({
+    map,
+    normalMap,
+    emissive,
+    emissiveMap,
+    emissiveIntensity,
+    side
+  })
+  return fades ? fadeInFrontOfPlayer(material) : material
 }
 
 /**
  * Copies of one model. They show up when the file arrives, and then `onReady`
- * is called.
+ * is called. Models too low to hide the player do not need `fades`.
  */
 export function createProps(
   path: string,
   places: Placement[],
-  onReady: () => void
+  onReady: () => void,
+  fades = true
 ): THREE.Group {
   const props = new THREE.Group()
   props.name = path
@@ -66,7 +66,7 @@ export function createProps(
       THREE.BufferGeometry,
       THREE.MeshStandardMaterial
     >
-    const material = createMaterial(model.material)
+    const material = createMaterial(model.material, fades)
     for (const group of groupByPlace(places))
       props.add(createGroup(group, model.geometry, material))
     onReady()

@@ -1,3 +1,4 @@
+import type { Obstacle } from '../../core/scenarios/atmosphere'
 import { ARENA } from '../../core/scenarios/definitions'
 import { hash } from './rockSurface'
 
@@ -32,4 +33,37 @@ export function scatter(cell: number): Placement[] {
   return Array.from({ length: columns * rows }, (_, i) =>
     placeAt(cell, i % columns, Math.floor(i / columns))
   ).filter(({ x, z }) => Math.hypot(x - START.x, z - START.z) > START_CLEARING)
+}
+
+/** Small copies around the center of a cluster: how far, and how big. */
+const CLUSTER = [
+  [0, 0, 1],
+  [6, 3, 0.8],
+  [-5, 4, 0.7]
+]
+
+/** Three small copies in the place of a big one. */
+export const cluster = (
+  { x, z, rotation }: Placement,
+  size: number
+): Placement[] =>
+  CLUSTER.map(([dx, dz, part], i) => ({
+    x: x + dx,
+    z: z + dz,
+    scale: size * part,
+    rotation: rotation + i * 2
+  }))
+
+/** Moves circles of a model to where a copy of it stands. */
+export function feetOf(
+  { x, z, scale, rotation }: Placement,
+  feet: Obstacle[]
+): Obstacle[] {
+  const cos = Math.cos(rotation) * scale
+  const sin = Math.sin(rotation) * scale
+  return feet.map((foot) => ({
+    x: x + foot.x * cos + foot.z * sin,
+    z: z - foot.x * sin + foot.z * cos,
+    radius: foot.radius * scale
+  }))
 }

@@ -67,7 +67,7 @@ const ALL_PHASES: PhaseDef[] = [
     enemyCount: 5000,
     maxActive: 5000,
     spawnInterval: 0.12,
-    scenario: SCENARIOS.LEVEL1,
+    scenario: SCENARIOS.LEVEL4,
     disabled: true
   }
 ]

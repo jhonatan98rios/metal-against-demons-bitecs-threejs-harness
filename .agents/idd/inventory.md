@@ -15,24 +15,24 @@ QA tooling. No backend, API routes or database.
 
 ## Modules
 
-| Name        | Path                                 | Role          | Notes                                                               |
-| ----------- | ------------------------------------ | ------------- | ------------------------------------------------------------------- |
-| Bootstrap   | `src/game/core/bootstrap/`           | ECS setup     | Creates the world, player, camera and state entities.               |
-| Enemies     | `src/game/core/enemies/`             | ECS domain    | Apparition, crawler and boss, pool, spawner, boids, damage, death.  |
-| Orbs        | `src/game/core/orbs/`                | ECS domain    | XP orb pool, magnet and collection.                                 |
-| Projectiles | `src/game/core/projectiles/`         | ECS domain    | Pool, spawn, collision and despawn shared by the skills.            |
-| Skills      | `src/game/core/skills/`              | ECS domain    | Registry, manager and the three skill definitions.                  |
-| Player      | `src/game/core/player/`              | ECS domain    | Entity, level up, death and saved meta progression.                 |
-| Phases      | `src/game/core/phases/`, `progress/` | Game data     | Phase list and unlock progress.                                     |
-| Store       | `src/game/core/store/`               | Game data     | Item catalog, prices and saved levels.                              |
-| Shared      | `src/game/core/shared/`              | ECS shared    | Common components, shared-memory allocation and damage helper.      |
-| Gameplay    | `src/game/gameplay/`                 | Input         | Keyboard, joystick, camera look and character controller.           |
-| Rendering   | `src/game/rendering/`                | Three.js      | Renderer, instanced enemies and orbs, sprites, popups and vignette. |
-| Scenarios   | `src/game/scenarios/`                | Three.js      | Desert (map 1), Limbo (map 2), Lust (map 3) and shared rock walls.  |
-| Systems     | `src/game/systems/`                  | Cross-domain  | Game state, camera, victory and worker pool.                        |
-| UI          | `src/game/ui/`                       | DOM           | HUD, level-up modal, camera button and first-person hands.          |
-| Audio       | `src/game/audio/`                    | Web Audio     | Synthesized effects, music file, mixer and volume settings.         |
-| Run control | `src/game/runLifecycle.ts`           | Orchestration | Restart, starting skills and end-of-run rewards.                    |
+| Name        | Path                                 | Role          | Notes                                                                           |
+| ----------- | ------------------------------------ | ------------- | ------------------------------------------------------------------------------- |
+| Bootstrap   | `src/game/core/bootstrap/`           | ECS setup     | Creates the world, player, camera and state entities.                           |
+| Enemies     | `src/game/core/enemies/`             | ECS domain    | Apparition, crawler and boss, pool, spawner, boids, damage, death.              |
+| Orbs        | `src/game/core/orbs/`                | ECS domain    | XP orb pool, magnet and collection.                                             |
+| Projectiles | `src/game/core/projectiles/`         | ECS domain    | Pool, spawn, collision and despawn shared by the skills.                        |
+| Skills      | `src/game/core/skills/`              | ECS domain    | Registry, manager and the three skill definitions.                              |
+| Player      | `src/game/core/player/`              | ECS domain    | Entity, level up, death and saved meta progression.                             |
+| Phases      | `src/game/core/phases/`, `progress/` | Game data     | Phase list and unlock progress.                                                 |
+| Store       | `src/game/core/store/`               | Game data     | Item catalog, prices and saved levels.                                          |
+| Shared      | `src/game/core/shared/`              | ECS shared    | Common components, shared-memory allocation and damage helper.                  |
+| Gameplay    | `src/game/gameplay/`                 | Input         | Keyboard, joystick, camera look and character controller.                       |
+| Rendering   | `src/game/rendering/`                | Three.js      | Renderer, instanced enemies and orbs, sprites, popups and vignette.             |
+| Scenarios   | `src/game/scenarios/`                | Three.js      | Desert (map 1), Limbo (map 2), Lust (map 3), Gluttony (map 4) and shared parts. |
+| Systems     | `src/game/systems/`                  | Cross-domain  | Game state, camera, victory and worker pool.                                    |
+| UI          | `src/game/ui/`                       | DOM           | HUD, level-up modal, camera button and first-person hands.                      |
+| Audio       | `src/game/audio/`                    | Web Audio     | Synthesized effects, music file, mixer and volume settings.                     |
+| Run control | `src/game/runLifecycle.ts`           | Orchestration | Restart, starting skills and end-of-run rewards.                                |
 
 ## Entrypoints
 

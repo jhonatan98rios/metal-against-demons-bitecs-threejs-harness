@@ -70,7 +70,7 @@ Use glossary anchors to reconnect later maintenance work to the source code that
 | ------------------------------------------------------------------- | -------- | ---------------------------------- |
 | `src/game/scenarios/createScenario.ts::createScenario`              | function | Builds the scenario of a phase.    |
 | `src/game/scenarios/level-3/atmosphere.ts::LUST_ATMOSPHERE`         | constant | Look of the map.                   |
-| `src/game/scenarios/level-3/world/createMist.ts::createMist`        | function | Gas close to the ground.           |
+| `src/game/scenarios/shared/createMist.ts::createMist`               | function | Gas close to the ground.           |
 | `src/game/scenarios/level-3/world/gardenLayout.ts::layGarden`       | function | Where the plants stand.            |
 | `src/game/scenarios/level-3/world/gardenLayout.ts::gardenObstacles` | function | What blocks the player.            |
 | `src/game/scenarios/shared/createProps.ts::createProps`             | function | Loads and draws copies of a model. |

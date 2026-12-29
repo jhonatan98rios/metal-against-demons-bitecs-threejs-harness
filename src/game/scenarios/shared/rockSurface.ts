@@ -25,7 +25,7 @@ const smooth = (t: number) => t * t * (3 - 2 * t)
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
 /** Smooth noise from 0 to 1. */
-function valueNoise(x: number, y: number): number {
+export function valueNoise(x: number, y: number): number {
   const ix = Math.floor(x)
   const iy = Math.floor(y)
   const tx = smooth(x - ix)
@@ -67,12 +67,17 @@ const carveDepth = (y: number): number =>
     smooth(Math.min(1, Math.max(0, y / FULL_CARVE_Y)))
   )
 
-/** Point of a wall at a position along it and a height. */
-export function wallPoint(side: Side, along: number, y: number): Point {
-  // ponytail: always outwards, so the rock never enters the arena
-  const depth =
-    Math.max(0, y - WALL_BOTTOM) * WALL_LEAN +
-    carving(side, along, y) * carveDepth(y)
+/**
+ * Point of a wall at a position along it and a height. `relief` is how far it is
+ * behind the plain leaning wall, and never negative: nothing enters the arena.
+ */
+export function pointBehind(
+  side: Side,
+  along: number,
+  y: number,
+  relief: number
+): Point {
+  const depth = Math.max(0, y - WALL_BOTTOM) * WALL_LEAN + relief
   switch (side) {
     case 'north':
       return [along, y, -WALL_Z - depth]
@@ -84,6 +89,10 @@ export function wallPoint(side: Side, along: number, y: number): Point {
       return [WALL_X + depth, y, along]
   }
 }
+
+/** Point of the rock at a position along a wall and a height. */
+export const wallPoint = (side: Side, along: number, y: number): Point =>
+  pointBehind(side, along, y, carving(side, along, y) * carveDepth(y))
 
 export const wallTop = (side: Side, along: number): number =>
   WALL_HEIGHT +

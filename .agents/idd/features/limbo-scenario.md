@@ -31,7 +31,6 @@ Map 2 of the game, used by the second phase: a dark limbo of gray rock, giant de
 
 - Enemies that walk around the trees.
 - New enemies for this map.
-- A map for phase 4, which still uses the desert.
 
 ---
 
