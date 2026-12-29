@@ -30,7 +30,7 @@ Map 2 of the game, used by the second phase: a dark limbo of gray rock, giant de
 ### Out of Scope
 
 - Enemies that walk around the trees.
-- New enemies for this map.
+- New enemies for this map (see `horde-roster.md`).
 
 ---
 

@@ -24,8 +24,8 @@ saved in `localStorage`.
 
 ## Capabilities
 
-- Three phases, unlocked in order (all open while `UNLOCK_ALL` is true), that differ in spawn
-  pace, active enemy limit and goal. Each one is an endless
+- Three phases, unlocked in order (all open while `UNLOCK_ALL` is true), that differ in enemy
+  types, spawn pace, active enemy limit and goal. Each one is an endless
   horde won by killing its boss. A fourth phase exists but is disabled.
 - Run loop: enemies chase the player, skills attack automatically, kills drop XP
   orbs, and each level offers a skill choice.

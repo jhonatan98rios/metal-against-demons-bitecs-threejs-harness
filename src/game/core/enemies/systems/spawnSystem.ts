@@ -14,8 +14,9 @@ import { Position } from '../../shared/components/Position'
 import { Boss } from '../components/Boss'
 import { Enemy } from '../components/Enemy'
 import { ENDLESS, Spawner } from '../components/Spawner'
-import type { BossDef } from '../definitions/types'
-import { setupApparition, setupBoss, setupCrawler } from '../entity'
+import { APPARITION } from '../definitions/apparition'
+import type { BossDef, EnemyDef } from '../definitions/types'
+import { setupBoss, setupEnemy } from '../entity'
 
 interface EnemyPoolHandle {
   acquire: () => number
@@ -32,7 +33,7 @@ interface SpawnPoolConfig {
   total?: number
   /** Waits while this many common enemies are alive */
   maxActive?: number
-  /** Sets up the acquired entity. Defaults to a common enemy. */
+  /** Sets up the acquired entity. Defaults to an apparition. */
   place?: PlaceEnemy
 }
 
@@ -57,12 +58,16 @@ const pickSpawnPoint = (playerEid: number) => {
   return { x: x > 0 ? x - ARENA.HALF_X : x + ARENA.HALF_X, z }
 }
 
-// ponytail: 50/50 type split
-const placeEnemy: PlaceEnemy = (eid, playerEid) => {
-  const { x, z } = pickSpawnPoint(playerEid)
-  const setup = Math.random() > 0.5 ? setupApparition : setupCrawler
-  setup(eid, x, z, Math.random() > 0.5)
-}
+// ponytail: every type of the phase has the same chance
+const placeHorde =
+  (enemies: readonly EnemyDef[]): PlaceEnemy =>
+  (eid, playerEid) => {
+    const { x, z } = pickSpawnPoint(playerEid)
+    const def = enemies[Math.floor(Math.random() * enemies.length)]
+    setupEnemy(eid, def, x, z, Math.random() > 0.5)
+  }
+
+const placeApparition = placeHorde([APPARITION])
 
 // ponytail: past the wall → same step the other way. The arena is much wider
 // than the step, so the mirrored point is always inside
@@ -115,7 +120,7 @@ const updateSpawners = (
       // ponytail: pool exhausted — backpressure, retry next frame
       if (acquired === -1) break
 
-      const place = config.place ?? placeEnemy
+      const place = config.place ?? placeApparition
       place(acquired, world.playerEid)
       Spawner.spawned[eid] += 1
       Spawner.accumulator[eid] -= interval
@@ -166,9 +171,15 @@ export function createEnemySpawnSystem(
 export function createPhaseSpawnSystem(
   world: SpawnWorld,
   pool: EnemyPoolHandle,
-  { boss, enemyCount, maxActive, spawnInterval }: PhaseDef
+  { boss, enemies, enemyCount, maxActive, spawnInterval }: PhaseDef
 ) {
-  const horde = { pool, interval: spawnInterval, total: enemyCount, maxActive }
+  const horde = {
+    pool,
+    interval: spawnInterval,
+    total: enemyCount,
+    maxActive,
+    place: placeHorde(enemies)
+  }
   if (!boss) return createEnemySpawnSystem(world, [horde])
   // ponytail: the boss is a spawner that fires once, `spawnAtS` into the run
   const place = placeBoss(world, boss.def)

@@ -1,7 +1,12 @@
+import { APPARITION } from '../enemies/definitions/apparition'
 import { BOSS_1 } from '../enemies/definitions/boss1'
 import { BOSS_2 } from '../enemies/definitions/boss2'
 import { BOSS_3 } from '../enemies/definitions/boss3'
-import type { BossDef } from '../enemies/definitions/types'
+import { CRAWLER } from '../enemies/definitions/crawler'
+import { DRAGON } from '../enemies/definitions/dragon'
+import { SCORPION } from '../enemies/definitions/scorpion'
+import { SPIDER } from '../enemies/definitions/spider'
+import type { BossDef, EnemyDef } from '../enemies/definitions/types'
 import { SCENARIOS } from '../scenarios/definitions'
 
 interface BossEvent {
@@ -23,6 +28,8 @@ export type PhaseDef = PhaseGoal & {
   id: string
   name: string
   description: string
+  /** Enemy types of the horde. Each one has the same chance to spawn. */
+  enemies: readonly EnemyDef[]
   /** Most common enemies alive at the same time. The boss is not counted. */
   maxActive: number
   /** Seconds between enemy spawns */
@@ -38,6 +45,7 @@ const ALL_PHASES: PhaseDef[] = [
     name: 'First Contact',
     description: 'Endless horde — survive until the demon comes, then kill it',
     boss: { def: BOSS_1, spawnAtS: 60 },
+    enemies: [APPARITION, CRAWLER],
     maxActive: 200,
     spawnInterval: 0.6,
     scenario: SCENARIOS.LEVEL1
@@ -47,6 +55,7 @@ const ALL_PHASES: PhaseDef[] = [
     name: 'Rising Tide',
     description: 'The beast is already here — grow strong enough to kill it',
     boss: { def: BOSS_2, spawnAtS: 0 },
+    enemies: [APPARITION, CRAWLER, SCORPION],
     maxActive: 200,
     spawnInterval: 0.5,
     scenario: SCENARIOS.LEVEL2
@@ -56,6 +65,7 @@ const ALL_PHASES: PhaseDef[] = [
     name: 'Full Assault',
     description: 'A thicker horde, and wings above it — kill the gargoyle',
     boss: { def: BOSS_3, spawnAtS: 90 },
+    enemies: [APPARITION, CRAWLER, SCORPION, SPIDER],
     maxActive: 300,
     spawnInterval: 0.3,
     scenario: SCENARIOS.LEVEL3
@@ -65,6 +75,7 @@ const ALL_PHASES: PhaseDef[] = [
     name: 'The Swarm',
     description: '5000 enemies — the true horde arrives',
     enemyCount: 5000,
+    enemies: [APPARITION, CRAWLER, SCORPION, SPIDER, DRAGON],
     maxActive: 5000,
     spawnInterval: 0.12,
     scenario: SCENARIOS.LEVEL4,

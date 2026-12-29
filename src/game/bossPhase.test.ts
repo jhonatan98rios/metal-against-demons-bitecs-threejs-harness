@@ -22,6 +22,7 @@ import { Health } from './core/shared/components/Health'
 import { Inactive } from './core/shared/components/Inactive'
 import { Position } from './core/shared/components/Position'
 import { Velocity } from './core/shared/components/Velocity'
+import { Sprite } from './core/shared/components/Sprite'
 import { createVictorySystem } from './systems/victorySystem'
 
 const MAX_ACTIVE = 5
@@ -235,5 +236,34 @@ describe('playable phases', () => {
 
   it.each(PHASES)('$id: feet of the boss level with the player', ({ boss }) => {
     expect(boss?.def.Y_OFFSET).toBeCloseTo((boss?.def.HEIGHT ?? 0) / 2 - 4)
+  })
+})
+
+const TEXTURES = {
+  'phase-1': ['apparition', 'crawler'],
+  'phase-2': ['apparition', 'crawler', 'scorpion'],
+  'phase-3': ['apparition', 'crawler', 'scorpion', 'spider']
+}
+
+describe('horde of each phase', () => {
+  it.each(Object.entries(TEXTURES))('%s spawns %j', (id, names) => {
+    const phase = getPhase(id)!
+    const world = setupWorld()
+    const pool = createEnemyPool(world, phase.maxActive + 1)
+    const spawn = createPhaseSpawnSystem(world, pool, phase)
+    Array.from({ length: phase.maxActive }, () =>
+      spawn.update(phase.spawnInterval)
+    )
+
+    const horde = query(world, [Enemy, Not(Boss), Not(Inactive)])
+    const seen = new Set([...horde].map((eid) => Sprite.texture[eid]))
+    expect([...seen].sort()).toEqual(names.map((n) => `/enemies/${n}.png`))
+  })
+
+  it('keeps every boss slower than the fastest enemy of its horde', () => {
+    PHASES.forEach(({ boss, enemies }) => {
+      const fastest = Math.max(...enemies.map((def) => def.SPEED))
+      expect(boss!.def.SPEED).toBeLessThan(fastest)
+    })
   })
 })

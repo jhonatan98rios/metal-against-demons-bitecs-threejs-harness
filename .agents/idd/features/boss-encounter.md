@@ -20,7 +20,7 @@ Each phase can declare a boss event: which boss appears and after how many secon
 - [x] **AC8**: The boss walks straight to the player, is not pushed by the horde, and stops when it touches the player.
 - [x] **AC9**: The health bar of the boss is wider than a common one and sits above its head.
 - [x] **AC10**: Restart removes the boss and starts its timer again.
-- [x] **AC11**: The boss of phase 1 alone pays for 3 store upgrades, the price of a clear before this feature. Every other kill still pays about 1 coin.
+- [x] **AC11**: The boss of phase 1 alone pays for 3 store upgrades, the price of a clear before this feature. Every other kill pays 1 to 2 coins.
 - [x] **AC12**: XP is never lost when more enemies die than there are orbs in the pool.
 - [x] **AC13**: Only the boss of the current phase is loaded.
 
@@ -32,7 +32,7 @@ Each phase can declare a boss event: which boss appears and after how many secon
 - Phase 4 is disabled and has no boss yet. It keeps `enemyCount`, because an endless horde without a boss could never be won. Every phase is meant to get a boss.
 - The frame of a boss ends at its feet, and `Y_OFFSET` is `HEIGHT / 2 - 4`. The shadow and the health bar depend on it.
 - Each boss has more health and damage than the boss of the phase before.
-- Keep bosses slower than the crawler. A faster one is always the nearest target, takes every shot, and the player stops leveling up.
+- Keep bosses slower than the fastest enemy of their horde. A faster one is always the nearest target, takes every shot, and the player stops leveling up.
 - `spawnAtS` counts playing time: pause and level-up choices do not advance it.
 - The boss event is a `Spawner` entity with a total of 1, so restart and pacing work like the horde.
 - A new boss needs a definition file and the `boss` field of its phase.
@@ -40,7 +40,7 @@ Each phase can declare a boss event: which boss appears and after how many secon
 ### Out of Scope
 
 - Special attacks, phases of the fight, music or an announcement for the boss.
-- The boss of phase 4, and the dragon, scorpion and spider sprites.
+- The boss of phase 4.
 
 ---
 

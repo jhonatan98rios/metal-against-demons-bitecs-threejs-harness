@@ -27,7 +27,7 @@ Map 3 of the game, used by the third phase: the map of lust, a garden of giant p
 ### Out of Scope
 
 - Damage from the roses or the gas.
-- New enemies for this map.
+- New enemies for this map (see `horde-roster.md`).
 - The moon, the ruins and the floating rocks of the concept.
 
 ---

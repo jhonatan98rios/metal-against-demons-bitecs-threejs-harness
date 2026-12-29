@@ -18,7 +18,7 @@ QA tooling. No backend, API routes or database.
 | Name        | Path                                 | Role          | Notes                                                                           |
 | ----------- | ------------------------------------ | ------------- | ------------------------------------------------------------------------------- |
 | Bootstrap   | `src/game/core/bootstrap/`           | ECS setup     | Creates the world, player, camera and state entities.                           |
-| Enemies     | `src/game/core/enemies/`             | ECS domain    | Apparition, crawler and boss, pool, spawner, boids, damage, death.              |
+| Enemies     | `src/game/core/enemies/`             | ECS domain    | Five common types and the bosses, pool, spawner, boids, damage, death.          |
 | Orbs        | `src/game/core/orbs/`                | ECS domain    | XP orb pool, magnet and collection.                                             |
 | Projectiles | `src/game/core/projectiles/`         | ECS domain    | Pool, spawn, collision and despawn shared by the skills.                        |
 | Skills      | `src/game/core/skills/`              | ECS domain    | Registry, manager and the three skill definitions.                              |

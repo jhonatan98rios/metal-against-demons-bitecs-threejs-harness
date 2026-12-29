@@ -41,7 +41,7 @@ const setupStats = (eid: number, def: EnemyDef) => {
   Enemy.xpValue[eid] = def.XP_VALUE
   Enemy.damage[eid] = def.DAMAGE
   Enemy.leftRow[eid] = def.LEFT_ROW
-  Enemy.extraRadius[eid] = 0
+  Enemy.extraRadius[eid] = def.EXTRA_RADIUS ?? 0
   Health.current[eid] = def.HEALTH
   Health.max[eid] = def.MAX_HEALTH
 }
@@ -83,8 +83,9 @@ const setupBoids = (eid: number, def: EnemyDef) => {
   Boids.pursuitWeight[eid] = BOIDS_DEFAULTS.PURSUIT_WEIGHT
 }
 
-// ponytail: writes every field, so a pooled entity keeps nothing of its last use
-const setupEnemy = (
+/** Turns a pooled entity into an enemy of any type. */
+// ponytail: writes every field, so it keeps nothing of its last use
+export const setupEnemy = (
   eid: number,
   def: EnemyDef,
   x: number,
@@ -151,7 +152,6 @@ export function setupBoss(
   setupEnemy(eid, def, x, z, true)
   addComponent(world, eid, Boss)
   Boss.isBoss[eid] = 1
-  Enemy.extraRadius[eid] = def.EXTRA_RADIUS
   // ponytail: ignores the horde and always walks at full speed
   Boids.separationWeight[eid] = 0
   Boids.alignmentWeight[eid] = 0

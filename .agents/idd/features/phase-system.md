@@ -10,7 +10,7 @@ Replace the fixed-100-enemy spawn with a data-driven phase definition system. Ea
 
 ## Acceptance Criteria
 
-- [x] **AC1**: `src/game/core/phases/definitions.ts` defines three playable phases and a disabled fourth, with `id`, `name`, `description`, `maxActive`, `spawnInterval`, `scenario` and either `boss` (phases 1 to 3) or `enemyCount` (phase 4). `PHASES` leaves out the ones marked `disabled`.
+- [x] **AC1**: `src/game/core/phases/definitions.ts` defines three playable phases and a disabled fourth, with `id`, `name`, `description`, `enemies`, `maxActive`, `spawnInterval`, `scenario` and either `boss` (phases 1 to 3) or `enemyCount` (phase 4). `PHASES` leaves out the ones marked `disabled`.
 - [x] **AC2**: `createEnemyPool` has `maxActive` slots plus one for the boss, and `createPhaseSpawnSystem` builds the spawners of the phase.
 - [x] **AC3**: `GameState` extended with `VICTORY = 4`. `createGameStateSystem` gains a `setVictory()` method. The HUD knows about the VICTORY state for overlay rendering.
 - [x] **AC4**: `createVictorySystem` triggers victory when no target is alive and none is still to come. The target is the boss in a boss phase, and every enemy in the others. Runs after `deathSystem` in the loop.
@@ -34,7 +34,7 @@ Replace the fixed-100-enemy spawn with a data-driven phase definition system. Ea
 
 ### Out of Scope
 
-- No difficulty curve beyond spawn pace and count. Common enemy stats, spawn patterns, and AI are identical across phases.
+- No difficulty curve beyond spawn pace, count and the enemy types of the horde (see `horde-roster.md`). The stats of each type, spawn patterns, and AI are identical across phases.
 - No between-phase transition screen during gameplay (endless runner with end-of-phase victory, not sequential waves).
 - No saved run state. Only the highest completed phase is saved, to unlock the next one.
 - No phase deletion callback (phases are static definitions, not runtime entities to be deleted).
@@ -84,6 +84,7 @@ interface PhaseDef {
   id: string          // e.g. "phase-1"
   name: string        // e.g. "First Contact"
   description: string
+  enemies: readonly EnemyDef[] // types of the horde
   maxActive: number     // common enemies alive at the same time
   spawnInterval: number // seconds between spawns
   scenario: SCENARIOS

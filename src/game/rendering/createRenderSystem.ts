@@ -39,9 +39,7 @@ import {
   setHealthColor
 } from './createEnemyHealthBars'
 import { faceCamera, uploadInstances, writeBillboard } from './instancing'
-import { APPARITION } from '../core/enemies/definitions/apparition'
-import { CRAWLER } from '../core/enemies/definitions/crawler'
-import type { BossDef } from '../core/enemies/definitions/types'
+import type { EnemyDef } from '../core/enemies/definitions/types'
 
 const renderObjects = new Map<
   number,
@@ -357,7 +355,7 @@ function handleInactive(eid: number) {
 function createEnemyIMSlots(
   scene: THREE.Scene,
   tint: number,
-  boss?: BossDef
+  enemies: readonly EnemyDef[]
 ): Map<string, EnemyIMSlot> {
   const map = new Map<string, EnemyIMSlot>()
 
@@ -385,9 +383,7 @@ function createEnemyIMSlots(
     })
   }
 
-  makeSlot(APPARITION, { tint })
-  makeSlot(CRAWLER, { tint })
-  if (boss) makeSlot(boss, { tint })
+  enemies.forEach((def) => makeSlot(def, { tint }))
   makeSlot(ORB, {
     // ponytail: additive glow — a magic XP sphere, not a flat sprite
     blending: THREE.AdditiveBlending,
@@ -402,13 +398,13 @@ export const createRenderSystem = (
   scene: THREE.Scene,
   camera: THREE.PerspectiveCamera,
   spriteTint: number,
-  boss?: BossDef
+  enemies: readonly EnemyDef[]
 ) => {
   // ponytail: these caches hold objects of the previous scene after a remount
   renderObjects.clear()
   enemyPopups.clear()
   clearPopupTextures()
-  const enemyIMByTexture = createEnemyIMSlots(scene, spriteTint, boss)
+  const enemyIMByTexture = createEnemyIMSlots(scene, spriteTint, enemies)
   const healthBars = createEnemyHealthBars(scene)
 
   return (delta: number) => {

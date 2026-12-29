@@ -21,6 +21,8 @@ export interface EnemyDef {
   XP_VALUE: number
   /** Contact damage dealt to the player per hit */
   DAMAGE: number
+  /** How much wider than a crawler it is, for shots and contact. Default: 0 */
+  EXTRA_RADIUS?: number
 }
 
 /**
@@ -28,6 +30,5 @@ export interface EnemyDef {
  * the feet at the height of the feet of the player.
  */
 export interface BossDef extends EnemyDef {
-  /** How much wider than a common enemy it is, for shots and contact */
   EXTRA_RADIUS: number
 }

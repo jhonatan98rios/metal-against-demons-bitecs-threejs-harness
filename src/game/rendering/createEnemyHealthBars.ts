@@ -14,9 +14,9 @@ import {
 export const BAR_W = 2
 export const BAR_H = 0.2
 export const BAR_Y = 3.5
-// ponytail: the feet of a boss are 4 below its position, so this is just above
-// the top of its frame
-const BOSS_BAR_GAP = -3.5
+// ponytail: the feet of a tall enemy are 4 below its position, so this is just
+// above the top of its frame
+const TALL_BAR_GAP = -3.5
 const BOSS_BAR_SCALE = 5
 
 /** Green, yellow or red, by how much health is left. */
@@ -62,11 +62,10 @@ export function createEnemyHealthBars(scene: THREE.Scene) {
 
       const index = counter.value++
       const ratio = Math.max(0, current / max)
-      const isBoss = Boss.isBoss[eid] === 1
-      const scale = isBoss ? BOSS_BAR_SCALE : 1
+      const scale = Boss.isBoss[eid] === 1 ? BOSS_BAR_SCALE : 1
       position.x = Position.x[eid]
       position.y =
-        Position.y[eid] + (isBoss ? Sprite.height[eid] + BOSS_BAR_GAP : BAR_Y)
+        Position.y[eid] + Math.max(BAR_Y, Sprite.height[eid] + TALL_BAR_GAP)
       position.z = Position.z[eid]
       writeBillboard(back, index, position, facing, scale)
 

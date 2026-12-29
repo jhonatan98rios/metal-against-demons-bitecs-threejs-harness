@@ -445,6 +445,7 @@ function createGameSystems(
   }
 ) {
   const { gameState, skillManager, phaseIndex, enemySpawn } = ctx
+  const phase = PHASES[phaseIndex]
   const { cameraSystem, controller, pointerLock, destroyables } = ctx.controls
 
   wirePointerLock(gameState, cameraSystem, pointerLock, destroyables)
@@ -462,8 +463,8 @@ function createGameSystems(
       world,
       scene,
       camera,
-      getAtmosphere(PHASES[phaseIndex].scenario).spriteTint,
-      PHASES[phaseIndex].boss?.def
+      getAtmosphere(phase.scenario).spriteTint,
+      phase.boss ? [...phase.enemies, phase.boss.def] : phase.enemies
     ),
     animation: createWorkerPool(world),
     levelUp: createLevelUpSystem(world, () => gameState.setLevelUp()),

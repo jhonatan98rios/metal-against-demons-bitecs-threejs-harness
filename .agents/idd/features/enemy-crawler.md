@@ -23,7 +23,7 @@ Create the Crawler enemy type — a ground-level melee enemy with a 4-frame walk
 - [x] **AC8**: Speed multiplier: 0.55.
 - [x] **AC9**: XP value: 7 (less than Apparition's 10).
 - [x] **AC10**: Rendering: crawler geometry added to the InstancedMesh system via a separate mesh or shared texture atlas approach.
-- [x] **AC11**: The spawn system spawns a 50/50 mix of Apparitions and Crawlers.
+- [x] **AC11**: Phase 1 spawns a 50/50 mix of Apparitions and Crawlers. Later phases add more types (see `horde-roster.md`).
 
 ## Details
 
