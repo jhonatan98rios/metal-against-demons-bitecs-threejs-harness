@@ -79,7 +79,7 @@ Small copies of the skull, at about 0.25 of the size and in groups of three, fil
 ### Out of Scope
 
 - Damage or slowness from the acid.
-- The boss of the phase, planned as a three-headed worm, after the "great worm" that Dante calls Cerberus.
+- The boss of the phase, still to be decided.
 - New enemies for this map.
 - Polyps, tendons, falling drops and moving bubbles.
 - The song. The reference is only visual, and the recording needs a license.
