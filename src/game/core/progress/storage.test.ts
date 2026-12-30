@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { completePhase, getHighestCompletedIndex, isUnlocked } from './storage'
+import {
+  completePhase,
+  getHighestCompletedIndex,
+  isIntroSeen,
+  isUnlocked,
+  markIntroSeen
+} from './storage'
 
 function makeStorage() {
   const store = new Map<string, string>()
@@ -44,6 +50,12 @@ describe('phase progress storage', () => {
     completePhase(2)
     expect(getHighestCompletedIndex()).toBe(2)
     expect(isUnlocked(3, false)).toBe(true)
+  })
+
+  it('remembers that the intro was seen', () => {
+    expect(isIntroSeen()).toBe(false)
+    markIntroSeen()
+    expect(isIntroSeen()).toBe(true)
   })
 
   it('opens every phase when all of them are unlocked', () => {

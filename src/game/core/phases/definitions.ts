@@ -35,6 +35,8 @@ export type PhaseDef = PhaseGoal & {
   /** Seconds between enemy spawns */
   spawnInterval: number
   scenario: SCENARIOS
+  /** Video shown each time the phase is opened, before the game. Skippable. */
+  cutscene?: string
   /** Out of the menu and not playable, until its map and boss are done */
   disabled?: boolean
 }
@@ -48,7 +50,8 @@ const ALL_PHASES: PhaseDef[] = [
     enemies: [APPARITION, CRAWLER],
     maxActive: 200,
     spawnInterval: 0.6,
-    scenario: SCENARIOS.LEVEL1
+    scenario: SCENARIOS.LEVEL1,
+    cutscene: '/videos/phase-1.mp4'
   },
   {
     id: 'phase-2',

@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { PHASES, type PhaseDef } from '@/src/game/core/phases/definitions'
 import {
   getHighestCompletedIndex,
+  isIntroSeen,
+  markIntroSeen,
   UNLOCK_ALL
 } from '@/src/game/core/progress/storage'
 import { SCENARIO_DEFS } from '@/src/game/core/scenarios/definitions'
@@ -15,6 +17,8 @@ import {
   type PlayerState
 } from '@/src/game/core/player/meta'
 import { enterFullscreen } from '@/src/game/ui/fullscreen'
+
+import { Cutscene } from './Cutscene'
 
 function LevelCardContent({
   phase,
@@ -208,6 +212,28 @@ function FixedNav() {
 }
 
 export default function Home() {
+  // ponytail: undefined until localStorage is read — a black page, so the menu
+  // never flashes before the intro
+  const [introSeen, setIntroSeen] = useState<boolean>()
+
+  useEffect(() => {
+    setIntroSeen(isIntroSeen())
+  }, [])
+
+  // ponytail: saved only at the end, so a reload or a failed download does not
+  // count as watched
+  const finishIntro = (watched: boolean) => {
+    if (watched) markIntroSeen()
+    setIntroSeen(true)
+  }
+
+  if (introSeen === undefined) return <div className="min-h-screen bg-black" />
+  if (!introSeen)
+    return <Cutscene src="/videos/intro.mp4" onDone={finishIntro} />
+  return <Menu />
+}
+
+function Menu() {
   // ponytail: progress read on mount — returning to menu is a full page nav
   const [highestCompleted, setHighestCompleted] = useState(-1)
 

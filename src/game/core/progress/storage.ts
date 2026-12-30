@@ -1,4 +1,5 @@
 const STORAGE_KEY = 'mad-progress'
+const INTRO_KEY = 'mad-intro-seen'
 
 // ponytail: every phase is open while the maps are being tested. Set it to false
 // to unlock them in order again
@@ -22,4 +23,15 @@ export function completePhase(index: number): void {
 
 export function isUnlocked(index: number, unlockAll = UNLOCK_ALL): boolean {
   return unlockAll || index <= getHighestCompletedIndex() + 1
+}
+
+/** Whether the opening video was already watched to the end. */
+export function isIntroSeen(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.localStorage.getItem(INTRO_KEY) === 'true'
+}
+
+export function markIntroSeen(): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(INTRO_KEY, 'true')
 }

@@ -253,7 +253,10 @@ function setupHud(
 }
 
 // ponytail: locked phases (direct URL) fall back to phase 1
-function resolvePhase(phaseId?: string): { phase: PhaseDef; index: number } {
+export function resolvePhase(phaseId?: string): {
+  phase: PhaseDef
+  index: number
+} {
   const requested = phaseId ? getPhase(phaseId) : undefined
   const phase =
     requested !== undefined && isUnlocked(PHASES.indexOf(requested))

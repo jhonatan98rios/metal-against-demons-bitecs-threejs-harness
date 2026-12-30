@@ -1,17 +1,16 @@
 'use client'
 
-import { useEffect, Suspense } from 'react'
+import { useEffect, useState, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 
-import { start } from '@/src/game/main'
+import { Cutscene } from '@/app/Cutscene'
+import { resolvePhase, start } from '@/src/game/main'
 
-function GameCanvas() {
-  const searchParams = useSearchParams()
-
+function GameCanvas({ phaseId }: { phaseId?: string }) {
   useEffect(() => {
     // ponytail: start() returns its own teardown, so leaving the page by any
     // route stops the game
-    return start(searchParams.get('phase') ?? undefined)
+    return start(phaseId)
   }, [])
 
   return (
@@ -25,10 +24,23 @@ function GameCanvas() {
   )
 }
 
+/** The cutscene of the phase, if it has one, and then the game. */
+function GameScene() {
+  const phaseId = useSearchParams().get('phase') ?? undefined
+  const { cutscene } = resolvePhase(phaseId).phase
+  const [watching, setWatching] = useState(cutscene !== undefined)
+
+  if (cutscene && watching)
+    return (
+      <Cutscene src={cutscene} skippable onDone={() => setWatching(false)} />
+    )
+  return <GameCanvas phaseId={phaseId} />
+}
+
 export default function Phase1() {
   return (
     <Suspense fallback={<div />}>
-      <GameCanvas />
+      <GameScene />
     </Suspense>
   )
 }
