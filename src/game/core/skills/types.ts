@@ -55,6 +55,4 @@ export type SkillUpgradeOption = LevelUpOption & {
   skillEid: number
   /** Which skill type this option refers to. */
   skillId: number
-  /** What level the skill would be after this choice. */
-  nextLevel: number
 }

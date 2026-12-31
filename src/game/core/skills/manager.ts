@@ -22,18 +22,13 @@ function buildUpgradeOptions(
     const currentLevel = Skill.level[entry.eid]
     if (currentLevel >= def.maxLevel) continue
     const nextLevel = currentLevel + 1
-    const upg = def.upgrades.find((u) => u.level === nextLevel)
-
     options.push({
       icon: def.icon,
       iconColumns: def.iconColumns,
-      label: `${def.name} Lv.${nextLevel}`,
-      description: upg
-        ? Object.entries(upg.patch)
-            .map(([k, v]) => `${k} +${v}`)
-            .join(', ')
-        : 'Upgrade',
+      name: def.name,
+      description: def.description,
       detail: def.getDetail(nextLevel),
+      currentDetail: def.getDetail(currentLevel),
       skillEid: entry.eid,
       skillId: entry.skillId,
       nextLevel
@@ -48,7 +43,7 @@ function buildUpgradeOptions(
     options.push({
       icon: def.icon,
       iconColumns: def.iconColumns,
-      label: `${def.name} Lv.1`,
+      name: def.name,
       description: def.description,
       detail: def.getDetail(1),
       skillEid: 0,

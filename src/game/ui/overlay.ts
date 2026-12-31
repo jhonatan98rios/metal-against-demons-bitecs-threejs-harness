@@ -10,10 +10,10 @@ interface OverlayOptions {
   /** Color of the sun behind the title */
   tone: 'sun' | 'blood' | 'gold'
   /** The first one stands out */
-  buttons: OverlayButton[]
+  buttons?: OverlayButton[]
   /** Keyboard tip. Hidden on touch screens. */
   hint?: string
-  /** Goes under the buttons */
+  /** Goes last, under the title and the buttons */
   footer?: HTMLElement
 }
 
@@ -29,7 +29,7 @@ function createButton({ label, onClick }: OverlayButton): HTMLButtonElement {
   return el
 }
 
-/** The screen over the game when it is paused, lost or won. */
+/** The screen over the game when it is paused, lost or won, or on level-up. */
 export function createOverlay(options: OverlayOptions): HTMLDivElement {
   const el = document.createElement('div')
   el.className = `${styles.overlay} ${styles[options.tone]}`
@@ -38,11 +38,14 @@ export function createOverlay(options: OverlayOptions): HTMLDivElement {
   title.className = styles.title
   title.textContent = options.title
 
-  const buttons = document.createElement('div')
-  buttons.className = styles.buttons
-  buttons.append(...options.buttons.map(createButton))
-  el.append(title, buttons)
+  el.append(title)
 
+  if (options.buttons) {
+    const buttons = document.createElement('div')
+    buttons.className = styles.buttons
+    buttons.append(...options.buttons.map(createButton))
+    el.append(buttons)
+  }
   if (options.hint) {
     const hint = document.createElement('p')
     hint.className = styles.hint
