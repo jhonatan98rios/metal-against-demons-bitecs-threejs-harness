@@ -37,6 +37,54 @@ function VolumeSlider({
   )
 }
 
+function MuteToggle({
+  muted,
+  onChange
+}: {
+  muted: boolean
+  onChange: (muted: boolean) => void
+}) {
+  return (
+    <label className="flex items-center gap-2 font-mono text-sm text-zinc-100">
+      <input
+        type="checkbox"
+        checked={muted}
+        onChange={(e) => onChange(e.target.checked)}
+        className="accent-red-500"
+      />
+      Mute everything
+    </label>
+  )
+}
+
+/** The license of the songs requires this credit. */
+function MusicCredits() {
+  return (
+    <p className="max-w-xs text-center font-mono text-xs text-zinc-400">
+      Music by{' '}
+      <a
+        href="https://soundcloud.com/anttu-janhunen"
+        target="_blank"
+        rel="noreferrer"
+        className="underline"
+      >
+        Anders (Anttu Janhunen)
+      </a>
+      : Prepare To Fight, Death Is The Enemy, Sixth Mass Extinction and Dark
+      Dust Dispatcher. Licensed under{' '}
+      <a
+        href="https://creativecommons.org/licenses/by-nc-sa/3.0/"
+        target="_blank"
+        rel="noreferrer"
+        className="underline"
+      >
+        CC BY-NC-SA 3.0
+      </a>
+      .
+    </p>
+  )
+}
+
 export default function ConfigPage() {
   const [settings, setSettings] = useState<AudioSettings | null>(null)
 
@@ -67,17 +115,13 @@ export default function ConfigPage() {
             value={settings.effects}
             onChange={(effects) => change({ effects })}
           />
-          <label className="flex items-center gap-2 font-mono text-sm text-zinc-100">
-            <input
-              type="checkbox"
-              checked={settings.muted}
-              onChange={(e) => change({ muted: e.target.checked })}
-              className="accent-red-500"
-            />
-            Mute everything
-          </label>
+          <MuteToggle
+            muted={settings.muted}
+            onChange={(muted) => change({ muted })}
+          />
         </div>
       )}
+      <MusicCredits />
       <Link
         href="/"
         className="rounded bg-zinc-600 px-4 py-2 font-mono text-sm text-zinc-100 transition-colors hover:bg-zinc-500"

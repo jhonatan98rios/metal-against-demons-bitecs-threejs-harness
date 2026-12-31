@@ -458,7 +458,7 @@ function createGameSystems(
     gameState,
     skillManager,
     destroyables,
-    audio: createAudio(),
+    audio: createAudio(phase.music),
     pointerLock,
     collision: getCollisionSystem(world),
     boids: createBoidsSystem(world),

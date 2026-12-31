@@ -35,6 +35,8 @@ export type PhaseDef = PhaseGoal & {
   /** Seconds between enemy spawns */
   spawnInterval: number
   scenario: SCENARIOS
+  /** Song that loops during the phase */
+  music: string
   /** Video shown each time the phase is opened, before the game. Skippable. */
   cutscene?: string
   /** Out of the menu and not playable, until its map and boss are done */
@@ -51,6 +53,7 @@ const ALL_PHASES: PhaseDef[] = [
     maxActive: 200,
     spawnInterval: 0.6,
     scenario: SCENARIOS.LEVEL1,
+    music: '/themes/prepare-to-fight.mp3',
     cutscene: '/videos/phase-1.mp4'
   },
   {
@@ -61,7 +64,8 @@ const ALL_PHASES: PhaseDef[] = [
     enemies: [APPARITION, CRAWLER, SCORPION],
     maxActive: 200,
     spawnInterval: 0.5,
-    scenario: SCENARIOS.LEVEL2
+    scenario: SCENARIOS.LEVEL2,
+    music: '/themes/death-is-the-enemy.mp3'
   },
   {
     id: 'phase-3',
@@ -71,7 +75,8 @@ const ALL_PHASES: PhaseDef[] = [
     enemies: [APPARITION, CRAWLER, SCORPION, SPIDER],
     maxActive: 300,
     spawnInterval: 0.3,
-    scenario: SCENARIOS.LEVEL3
+    scenario: SCENARIOS.LEVEL3,
+    music: '/themes/sixth-mass-extinction.mp3'
   },
   {
     id: 'phase-4',
@@ -82,6 +87,7 @@ const ALL_PHASES: PhaseDef[] = [
     maxActive: 5000,
     spawnInterval: 0.12,
     scenario: SCENARIOS.LEVEL4,
+    music: '/themes/dark-dust-dispatcher.mp3',
     disabled: true
   }
 ]

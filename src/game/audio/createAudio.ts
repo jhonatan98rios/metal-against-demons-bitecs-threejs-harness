@@ -4,9 +4,6 @@ import { EFFECT_IDS, type EffectId, renderEffect } from './effects'
 import { loadAudioSettings, saveAudioSettings } from './settings'
 import { SAMPLE_RATE } from './synth'
 
-/** Drop a file here to give the game music. Without it, only effects play. */
-const MUSIC_URL = '/audio/music.mp3'
-
 /** Loudness of each effect, and the shortest gap between two of them. */
 const EFFECT_MIX: Record<EffectId, { gain: number; gapS: number }> = {
   shoot: { gain: 0.25, gapS: 0.08 },
@@ -102,8 +99,8 @@ function prepareEffects(ctx: AudioContext) {
 
 // ponytail: an audio element streams the song; decoding a whole one into
 // memory takes tens of megabytes on a phone
-function createMusic(ctx: AudioContext, bus: GainNode) {
-  const song = new Audio(MUSIC_URL)
+function createMusic(ctx: AudioContext, bus: GainNode, url: string) {
+  const song = new Audio(url)
   song.loop = true
   ctx.createMediaElementSource(song).connect(bus)
   return {
@@ -154,12 +151,12 @@ export interface GameAudio {
   destroy(): void
 }
 
-export function createAudio(): GameAudio {
+export function createAudio(musicUrl: string): GameAudio {
   const ctx = new AudioContext()
   const settings = loadAudioSettings()
   const mixer = createMixer(ctx)
   const play = createEffectPlayer(ctx, mixer.effects)
-  const music = createMusic(ctx, mixer.music)
+  const music = createMusic(ctx, mixer.music, musicUrl)
   const current: { state: number } = { state: -1 }
   const unlock = createUnlock(
     ctx,
