@@ -1,6 +1,13 @@
 @import 'tailwindcss';
 
 :root {
+  /* Colors of the game, taken from its videos: purple night, orange outline */
+  --night: #12061c;
+  --plum: #2a0d33;
+  --sun: #ff7a2a;
+  --flame: #ffb35c;
+  --bone: #f6e3cf;
+
   --background: #ffffff;
   --foreground: #171717;
 }

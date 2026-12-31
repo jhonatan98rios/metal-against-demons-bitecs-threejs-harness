@@ -25,11 +25,11 @@ The first page of the game: its title over the art of the videos, the levels, th
 
 - The art is a frame of `public/videos/phase-1.mp4`, saved as `public/menu/road.jpg`. It is enlarged a little so that the guitarist stays behind the cards.
 - The boss comes from the boss definition of the phase, so a new boss shows up by itself.
-- Colors come from the videos: purple night and orange outline.
+- Colors come from the videos: purple night and orange outline. They are in `app/globals.css`, and the fonts in `app/layout.tsx`, because the pause menu uses them too.
 
 ### Out of Scope
 
-- A song in the menu: the volume is heard once a level starts.
+- A song in the menu: the user wants it silent. The volume is heard once a level starts.
 - The look of the store, player and config pages.
 
 ---
@@ -69,10 +69,11 @@ The first page of the game: its title over the art of the videos, the levels, th
 
 Use glossary anchors to reconnect later maintenance work to the source code that implements this feature.
 
-| Location                                    | Type      | Description                                 |
-| ------------------------------------------- | --------- | ------------------------------------------- |
-| `app/menu/Menu.tsx::Menu`                   | component | The page: plates, title, levels and volume. |
-| `app/menu/LevelCard.tsx::LevelCard`         | component | One level, with its map and boss.           |
-| `app/menu/MusicVolume.tsx::MusicVolume`     | component | Volume slider and mute button.              |
-| `app/menu/menu.module.css`                  | file      | Colors, layout and animations.              |
-| `app/useAudioSettings.ts::useAudioSettings` | function  | Audio settings, for the menu and `/config`. |
+| Location                                    | Type      | Description                                     |
+| ------------------------------------------- | --------- | ----------------------------------------------- |
+| `app/menu/Menu.tsx::Menu`                   | component | The page: plates, title, levels and volume.     |
+| `app/menu/LevelCard.tsx::LevelCard`         | component | One level, with its map and boss.               |
+| `app/menu/MusicVolume.tsx::MusicVolume`     | component | Volume slider and mute button.                  |
+| `app/menu/menu.module.css`                  | file      | Colors, layout and animations.                  |
+| `src/game/ui/volume.module.css`             | file      | Look of the volume, shared with the pause menu. |
+| `app/useAudioSettings.ts::useAudioSettings` | function  | Audio settings, for the menu and `/config`.     |

@@ -1,0 +1,141 @@
+/* Same look as the main menu: purple night, and a sun behind the title */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  overflow: hidden;
+  background: radial-gradient(rgb(18 6 28 / 62%), rgb(18 6 28 / 94%) 75%);
+  color: var(--bone);
+  font-family: var(--font-text), sans-serif;
+  font-weight: 700;
+  animation: appear 0.15s ease-out;
+}
+
+/* The page under it takes no clicks, so the overlay turns them on for itself */
+.overlay button,
+.overlay input {
+  pointer-events: auto;
+}
+
+.overlay :is(button, input):focus-visible {
+  outline: 3px solid var(--bone);
+  outline-offset: 3px;
+}
+
+.sun {
+  --disc: var(--sun);
+}
+
+.blood {
+  --disc: #b3122a;
+}
+
+.gold {
+  --disc: #f0a500;
+}
+
+.title {
+  position: relative;
+  margin-bottom: 0.2em;
+  font-family: var(--font-display), serif;
+  font-size: clamp(3rem, min(19vw, 20dvh), 8.5rem);
+  font-weight: 400;
+  line-height: 0.9;
+  text-align: center;
+  text-shadow:
+    0 0.035em 0 var(--night),
+    0 0 0.2em rgb(18 6 28 / 75%);
+}
+
+.title::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 2.3em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--disc);
+  box-shadow: 0 0 0.6em var(--disc);
+  opacity: 0.85;
+  transform: translate(-50%, -50%);
+}
+
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(18rem, 100%);
+}
+
+.button {
+  min-height: 3.25rem;
+  padding: 0 1.25rem;
+  border: 2px solid var(--sun);
+  background: rgb(18 6 28 / 88%);
+  font-size: 1.375rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.button:first-child,
+.button:hover {
+  background: var(--sun);
+  color: var(--night);
+}
+
+.button:first-child:hover {
+  border-color: var(--flame);
+  background: var(--flame);
+}
+
+.hint {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+@media (hover: none) {
+  .hint {
+    display: none;
+  }
+}
+
+/* A phone on its side: little height, so the buttons go side by side */
+@media (max-height: 480px) {
+  .overlay {
+    gap: 0.5rem;
+  }
+
+  .buttons {
+    flex-direction: row;
+    width: min(26rem, 100%);
+  }
+
+  .button {
+    flex: 1;
+    min-height: 2.75rem;
+    font-size: 1.125rem;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay {
+    animation: none;
+  }
+}

@@ -11,10 +11,11 @@ One song per map, and volume settings. The game has no sound effects.
 ## Acceptance Criteria
 
 - [x] Each map loops its own song, set by the `music` field of its phase. If the file fails to load, the game runs in silence.
-- [x] Music plays while the game is played, is quieter during a level-up, and is silent on pause, game over and victory.
+- [x] The song plays only while the game is played. Pause, level-up, game over and victory pause it, and it goes on from the same point.
 - [x] Nothing but the music makes a sound: no effect for shots, hits, deaths, orbs, level-up, game over or victory.
 - [x] The music starts with the first click, tap or key press, and stops while the tab is hidden.
-- [x] Music volume and mute are set in the main menu and on `/config`, and kept between visits; the HUD has a mute button.
+- [x] Music volume and mute are set in the pause menu, in the main menu and on `/config`, and kept between visits; the HUD has a mute button.
+- [x] The pause menu and the HUD button always show the same setting. Moving the slider takes the mute off.
 - [x] Leaving the game closes the audio context.
 - [x] `/config` credits the artist and links to the license of the songs.
 
@@ -31,7 +32,7 @@ One song per map, and volume settings. The game has no sound effects.
 
 ### Out of Scope
 
-- Music in the menus, the store and the videos.
+- Music in the main menu, the store and the videos. The user wants the main menu silent.
 - Sound effects of any kind.
 
 ---
@@ -70,10 +71,11 @@ One song per map, and volume settings. The game has no sound effects.
 
 Use glossary anchors to reconnect later maintenance work to the source code that implements this feature.
 
-| Location                                        | Type      | Description                               |
-| ----------------------------------------------- | --------- | ----------------------------------------- |
-| `src/game/audio/createAudio.ts::createAudio`    | function  | Music, volume, unlock and teardown.       |
-| `src/game/audio/settings.ts::loadAudioSettings` | function  | Saved volume and mute.                    |
-| `src/game/core/phases/definitions.ts::PhaseDef` | type      | `music` field, the song of each map.      |
-| `app/config/page.tsx::ConfigPage`               | component | Volume settings page and music credits.   |
-| `app/useAudioSettings.ts::useAudioSettings`     | function  | Reads and changes the settings on a page. |
+| Location                                            | Type      | Description                               |
+| --------------------------------------------------- | --------- | ----------------------------------------- |
+| `src/game/audio/createAudio.ts::createAudio`        | function  | Music, volume, unlock and teardown.       |
+| `src/game/audio/settings.ts::loadAudioSettings`     | function  | Saved volume and mute.                    |
+| `src/game/core/phases/definitions.ts::PhaseDef`     | type      | `music` field, the song of each map.      |
+| `app/config/page.tsx::ConfigPage`                   | component | Volume settings page and music credits.   |
+| `app/useAudioSettings.ts::useAudioSettings`         | function  | Reads and changes the settings on a page. |
+| `src/game/ui/volumeControl.ts::createVolumeControl` | function  | Volume and mute in the pause menu.        |

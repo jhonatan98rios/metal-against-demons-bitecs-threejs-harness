@@ -1,10 +1,6 @@
 import { useAudioSettings } from '@/app/useAudioSettings'
-
-import styles from './menu.module.css'
-
-const SPEAKER = 'M4 9v6h4l5 4V5L8 9H4Z'
-const WAVES = 'M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'
-const CROSS = 'm17 10 4 4m0-4-4 4'
+import { SPEAKER_PATH, speakerWavesPath } from '@/src/game/ui/speakerIcon'
+import styles from '@/src/game/ui/volume.module.css'
 
 /** Volume of the songs, with a mute button. `/config` changes the same settings. */
 export function MusicVolume() {
@@ -23,8 +19,8 @@ export function MusicVolume() {
         className={styles.mute}
       >
         <svg viewBox="0 0 24 24" aria-hidden className={styles.icon}>
-          <path d={SPEAKER} fill="currentColor" />
-          <path d={percent === 0 ? CROSS : WAVES} />
+          <path d={SPEAKER_PATH} fill="currentColor" />
+          <path d={speakerWavesPath(percent)} />
         </svg>
       </button>
       <span aria-hidden>Music</span>

@@ -17,6 +17,8 @@ Rules for how a run moves between playing, level-up, game over, restart and vict
 - [x] **AC5**: Resizing the window updates the camera, renderer and composer, so the image is not stretched.
 - [x] **AC6**: Gaining several levels at once opens one level-up choice per level.
 - [x] **AC7**: On victory, orbs still on the ground are granted before the run rewards are calculated.
+- [x] **AC8**: The pause menu has Resume, Return to Menu and the volume of the music.
+- [x] **AC9**: Pause, game over and victory share the look of the main menu, each with its own color of sun behind the title, and fit a phone upright or on its side.
 
 ## Details
 
@@ -38,7 +40,7 @@ Rules for how a run moves between playing, level-up, game over, restart and vict
 
 ### Feature Dependencies
 
-- `phase-system.md`, `xp-orbs.md`, `enemy-pooling.md`, `game-bootstrap.md`.
+- `audio.md`, `main-menu.md`, `phase-system.md`, `xp-orbs.md`, `enemy-pooling.md`, `game-bootstrap.md`.
 
 ### External Dependencies
 
@@ -73,3 +75,4 @@ Rules for how a run moves between playing, level-up, game over, restart and vict
 | `src/game/rendering/createRender.ts::createResizer`                   | function | Keeps camera, renderer and composer in sync with the window. |
 | `src/game/core/player/levelUpSystem.ts::createLevelUpSystem`          | function | Turns XP into one level per update.                          |
 | `src/game/core/orbs/systems/collectSystem.ts::createOrbCollectSystem` | function | Orb pick-up, plus `collectAll()` for victory.                |
+| `src/game/ui/overlay.ts::createOverlay`                               | function | Screen of pause, game over and victory.                      |

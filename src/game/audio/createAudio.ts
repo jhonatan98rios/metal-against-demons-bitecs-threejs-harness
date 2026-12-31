@@ -1,11 +1,9 @@
 import { STATES } from '../core/shared/components/GameState'
-import { loadAudioSettings, saveAudioSettings } from './settings'
-
-/** Music level per game state. States left out are silent. */
-const MUSIC_LEVEL: Partial<Record<number, number>> = {
-  [STATES.PLAYING]: 1,
-  [STATES.LEVEL_UP]: 0.35
-}
+import {
+  type AudioSettings,
+  loadAudioSettings,
+  saveAudioSettings
+} from './settings'
 
 function createMusicBus(ctx: AudioContext) {
   // ponytail: limiter — the songs are loud enough to clip at full volume
@@ -65,44 +63,51 @@ function createUnlock(
 
 export interface GameAudio {
   update(state: number): void
-  /** Returns whether the game is muted now. */
-  toggleMute(): boolean
+  toggleMute(): void
   isMuted(): boolean
+  /** 0 to 1 */
+  getVolume(): number
+  /** 0 to 1. Also takes the mute off. */
+  setVolume(volume: number): void
   destroy(): void
 }
 
 export function createAudio(musicUrl: string): GameAudio {
   const ctx = new AudioContext()
-  const settings = loadAudioSettings()
+  const settings = { ...loadAudioSettings() }
   const bus = createMusicBus(ctx)
   const music = createMusic(ctx, bus, musicUrl)
   const current: { state: number } = { state: -1 }
+  // ponytail: pause, level-up, game over and victory all stop the song
   const unlock = createUnlock(
     ctx,
     music,
-    () => !document.hidden && current.state !== STATES.PAUSED
+    () => !document.hidden && current.state === STATES.PLAYING
   )
 
   const applyVolume = () => {
-    const on = settings.muted ? 0 : 1
-    const level = settings.music * (MUSIC_LEVEL[current.state] ?? 0) * on
+    const level = settings.muted ? 0 : settings.music
     bus.gain.setTargetAtTime(level, ctx.currentTime, 0.12)
   }
+  const change = (patch: Partial<AudioSettings>) => {
+    Object.assign(settings, patch)
+    saveAudioSettings(settings)
+    applyVolume()
+  }
+  applyVolume()
 
   return {
     update(state) {
       if (state === current.state) return
       current.state = state
-      applyVolume()
       unlock.sync()
     },
     toggleMute() {
-      settings.muted = !settings.muted
-      saveAudioSettings(settings)
-      applyVolume()
-      return settings.muted
+      change({ muted: !settings.muted })
     },
     isMuted: () => settings.muted,
+    getVolume: () => settings.music,
+    setVolume: (music) => change({ music, muted: false }),
     destroy() {
       unlock.destroy()
       music.destroy()

@@ -109,7 +109,7 @@ These are not suggestions. Any implementation of this feature MUST comply:
 | -------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `app/scenes/phase-1/page.tsx:18-22`    | `#hud-container` is `absolute inset-0 z-10` → creates a stacking context.                           |
 | `src/game/ui/FirstPersonOverlay.ts:12` | Hands `img` is appended to `document.body` with `position: fixed; z-index: 100`.                    |
-| `src/game/ui/PlayerHUD.ts:101`         | Pause / game-over / victory overlays use `zIndex: '100'` **inside** the `#hud-container` context.   |
+| `src/game/ui/overlay.module.css`       | Pause / game-over / victory overlays use `z-index: 100` **inside** the `#hud-container` context.    |
 | `src/game/ui/LevelUpModal.ts:63`       | Level-up modal uses `zIndex: '1001'` **inside** the same context.                                   |
 | `src/game/main.ts:142`                 | `fpOverlay.update(systems.camera.isFirstPerson())` — visibility tracks camera mode only, not state. |
 
@@ -476,7 +476,7 @@ Lock rule
 | `src/game/main.ts::setupCameraAndInput`         | function | Wires `consumeLook` and ECS yaw into controller.                    |
 | `src/game/main.ts::createGameSystems`           | function | Adds the canvas `click` gesture lock + cleanup.                     |
 | `app/scenes/phase-1/page.tsx`                   | file     | `#hud-container` stacking context (`z-10`) causing the overlay bug. |
-| `src/game/ui/PlayerHUD.ts` / `LevelUpModal.ts`  | files    | Menu overlays (`z 100` / `1001`) that must stay above the hands.    |
+| `src/game/ui/overlay.ts` / `LevelUpModal.ts`    | files    | Menu overlays (`z 100` / `1001`) that must stay above the hands.    |
 
 ---
 

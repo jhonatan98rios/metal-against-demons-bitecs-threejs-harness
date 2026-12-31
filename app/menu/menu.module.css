@@ -1,11 +1,4 @@
-/* Colors taken from the videos of the game: purple night, orange outline. */
 .menu {
-  --night: #12061c;
-  --plum: #2a0d33;
-  --sun: #ff7a2a;
-  --flame: #ffb35c;
-  --bone: #f6e3cf;
-
   position: relative;
   isolation: isolate;
   display: flex;
@@ -292,71 +285,6 @@ a.card:focus-visible .boss {
 
 .locked .boss {
   filter: brightness(0);
-}
-
-.volume {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  min-height: 2.75rem;
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
-.mute {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  cursor: pointer;
-}
-
-.mute:hover {
-  color: var(--sun);
-}
-
-.icon {
-  width: 1.75rem;
-  height: 1.75rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-width: 2;
-}
-
-.slider {
-  width: min(14rem, 40vw);
-  height: 2.75rem;
-  appearance: none;
-  background: linear-gradient(
-      90deg,
-      var(--sun) var(--fill),
-      rgb(246 227 207 / 30%) var(--fill)
-    )
-    center / 100% 6px no-repeat;
-  cursor: pointer;
-}
-
-.slider::-webkit-slider-thumb {
-  width: 14px;
-  height: 26px;
-  appearance: none;
-  border: 2px solid var(--night);
-  background: var(--bone);
-}
-
-.slider::-moz-range-thumb {
-  width: 10px;
-  height: 22px;
-  border: 2px solid var(--night);
-  border-radius: 0;
-  background: var(--bone);
-}
-
-.percent {
-  width: 2.75rem;
-  font-variant-numeric: tabular-nums;
 }
 
 /* A phone on its side: little height, so the description gives way */

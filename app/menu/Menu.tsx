@@ -1,4 +1,3 @@
-import { Barlow_Condensed, New_Rocker } from 'next/font/google'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
@@ -16,17 +15,6 @@ import {
 import { LevelCard } from './LevelCard'
 import styles from './menu.module.css'
 import { MusicVolume } from './MusicVolume'
-
-const display = New_Rocker({
-  weight: '400',
-  subsets: ['latin'],
-  variable: '--font-display'
-})
-const text = Barlow_Condensed({
-  weight: ['500', '700'],
-  subsets: ['latin'],
-  variable: '--font-text'
-})
 
 const EMBERS = 16
 
@@ -87,7 +75,7 @@ export function Menu() {
   }, [])
 
   return (
-    <div className={`${styles.menu} ${display.variable} ${text.variable}`}>
+    <div className={styles.menu}>
       <Embers />
       <header className={styles.top}>
         <PlayerPlate />

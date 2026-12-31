@@ -28,7 +28,7 @@ Replace the fixed-100-enemy spawn with a data-driven phase definition system. Ea
 - Phase data is a static array — no JSON loading, no runtime mutation. Defined in `src/game/core/phases/definitions.ts`.
 - Victory check uses `query` + `Active.isActive` filter — a single loop over pooled enemies. Not a counter accumulator (avoid drift bugs).
 - `VICTORY` state is treated identically to `GAME_OVER` in the game loop guard: only `render`, `camera`, `billboard` update. No input processing beyond the victory button.
-- HUD overlay for VICTORY follows the same pattern as PAUSED/GAME_OVER — `createOverlay(text, subtext)`.
+- HUD overlay for VICTORY follows the same pattern as PAUSED/GAME_OVER — `createOverlay(options)`.
 - Phase data is plain TS objects, so pages and the game share it.
 - Route: `/` → home with phase list. `/scenes/phase-1?phase=<id>` → game scene. No new routes needed.
 

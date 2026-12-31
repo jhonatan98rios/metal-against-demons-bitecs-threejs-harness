@@ -1,5 +1,7 @@
 import { STATES, type GameStatus } from '../core/shared/components/GameState'
 import { LevelUpModal, type LevelUpOption } from './LevelUpModal'
+import { createOverlay } from './overlay'
+import { createVolumeControl, type VolumeActions } from './volumeControl'
 
 interface BarElements {
   wrapper: HTMLDivElement
@@ -111,91 +113,6 @@ function buildHUDContainer(
   return container
 }
 
-const OVERLAY_STYLE: Partial<CSSStyleDeclaration> = {
-  position: 'absolute',
-  inset: '0',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  background: 'rgba(0,0,0,0.7)',
-  color: '#fff',
-  fontFamily: 'monospace',
-  fontSize: '48px',
-  textShadow: '2px 2px 4px #000',
-  pointerEvents: 'none',
-  zIndex: '100'
-}
-
-function btnStyle(bg: string, border: string): Partial<CSSStyleDeclaration> {
-  return {
-    padding: '12px 32px',
-    fontSize: '18px',
-    fontFamily: 'monospace',
-    background: bg,
-    color: '#fff',
-    border: `2px solid ${border}`,
-    borderRadius: '4px',
-    cursor: 'pointer',
-    pointerEvents: 'auto'
-  }
-}
-
-interface OverlayButton {
-  label: string
-  colors: [background: string, border: string]
-  onClick: () => void
-}
-
-const GREEN: OverlayButton['colors'] = ['#4c4', '#6c6']
-const RED: OverlayButton['colors'] = ['#c44', '#c66']
-
-function createOverlayButton(button: OverlayButton): HTMLButtonElement {
-  const el = document.createElement('button')
-  el.textContent = button.label
-  Object.assign(el.style, btnStyle(...button.colors))
-  el.addEventListener('click', (e) => {
-    e.stopPropagation()
-    button.onClick()
-  })
-  return el
-}
-
-function createOverlay(
-  text: string,
-  buttons: OverlayButton[],
-  subtext?: string
-): HTMLDivElement {
-  const el = document.createElement('div')
-  Object.assign(el.style, OVERLAY_STYLE)
-  const h1 = document.createElement('div')
-  h1.textContent = text
-  el.appendChild(h1)
-
-  if (subtext) {
-    const h2 = document.createElement('div')
-    Object.assign(h2.style, {
-      fontSize: '20px',
-      marginTop: '16px',
-      opacity: '0.8'
-    })
-    h2.textContent = subtext
-    el.appendChild(h2)
-  }
-
-  const row = document.createElement('div')
-  Object.assign(row.style, {
-    display: 'flex',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: '16px',
-    marginTop: '24px'
-  })
-  for (const button of buttons) row.appendChild(createOverlayButton(button))
-  el.appendChild(row)
-  return el
-}
-
 export interface HUDData {
   hp: number
   hpMax: number
@@ -205,13 +122,10 @@ export interface HUDData {
   state: GameStatus
 }
 
-export interface HUDActions {
+export interface HUDActions extends VolumeActions {
   onTogglePause: () => void
   onRestart: () => void
   onReturnToMenu: () => void
-  /** Returns whether the game is muted now. */
-  onToggleMute: () => boolean
-  isMuted: () => boolean
   getUpgradeOptions: () => LevelUpOption[]
   onUpgradeSelect: (index: number) => void
 }
@@ -221,6 +135,8 @@ export class PlayerHUD {
   private xpBar: BarElements
   private levelLabel: HTMLSpanElement
   private pauseBtn: HTMLButtonElement
+  private muteBtn: HTMLButtonElement
+  private syncVolume: (() => void) | null = null
   private overlay: HTMLDivElement | null = null
   private levelUpModal: LevelUpModal | null = null
   private parent: HTMLElement
@@ -232,14 +148,10 @@ export class PlayerHUD {
     this.parent = parent
     this.actions = actions
     this.pauseBtn = createIconButton('⏸', 'Pause', actions.onTogglePause)
-    const muteIcon = (muted: boolean) => (muted ? '🔇' : '🔊')
-    const muteBtn = createIconButton(
-      muteIcon(actions.isMuted()),
-      'Sound on or off',
-      () => {
-        muteBtn.textContent = muteIcon(actions.onToggleMute())
-      }
+    this.muteBtn = createIconButton('', 'Music on or off', () =>
+      this.changeSound(actions.onToggleMute)
     )
+    this.showMuteIcon()
     this.hpBar = createBar('#4c4')
     this.xpBar = createBar('#48c')
     this.levelLabel = document.createElement('span')
@@ -249,7 +161,7 @@ export class PlayerHUD {
     })
 
     this.container = buildHUDContainer(
-      [this.pauseBtn, muteBtn, this.levelLabel],
+      [this.pauseBtn, this.muteBtn, this.levelLabel],
       this.hpBar,
       this.xpBar
     )
@@ -278,6 +190,29 @@ export class PlayerHUD {
     }
   }
 
+  private showMuteIcon() {
+    this.muteBtn.textContent = this.actions.isMuted() ? '🔇' : '🔊'
+  }
+
+  /** The HUD button and the pause menu show the same setting. */
+  private changeSound(change: () => void) {
+    change()
+    this.showMuteIcon()
+    this.syncVolume?.()
+  }
+
+  private createVolume(): HTMLElement {
+    const { actions } = this
+    const { element, sync } = createVolumeControl({
+      ...actions,
+      onToggleMute: () => this.changeSound(actions.onToggleMute),
+      onVolumeChange: (volume) =>
+        this.changeSound(() => actions.onVolumeChange(volume))
+    })
+    this.syncVolume = sync
+    return element
+  }
+
   private showLevelUpModal(): void {
     const options = this.actions.getUpgradeOptions()
     this.levelUpModal = new LevelUpModal(this.parent, options, (index) => {
@@ -294,6 +229,7 @@ export class PlayerHUD {
     if (this.overlay) {
       this.overlay.remove()
       this.overlay = null
+      this.syncVolume = null
     }
     this.levelUpModal?.hide()
     this.levelUpModal = null
@@ -301,21 +237,25 @@ export class PlayerHUD {
     const { onTogglePause, onRestart, onReturnToMenu } = this.actions
     const menu = { label: 'Return to Menu', onClick: onReturnToMenu }
     if (state === STATES.PAUSED) {
-      this.overlay = createOverlay('PAUSED', [
-        { label: 'Resume', colors: GREEN, onClick: onTogglePause },
-        { ...menu, colors: RED }
-      ])
+      this.overlay = createOverlay({
+        title: 'Paused',
+        tone: 'sun',
+        buttons: [{ label: 'Resume', onClick: onTogglePause }, menu],
+        footer: this.createVolume()
+      })
     } else if (state === STATES.GAME_OVER) {
-      this.overlay = createOverlay(
-        'GAME OVER',
-        [
-          { label: 'Restart', colors: GREEN, onClick: onRestart },
-          { ...menu, colors: RED }
-        ],
-        'Press Enter to restart'
-      )
+      this.overlay = createOverlay({
+        title: 'Game Over',
+        tone: 'blood',
+        buttons: [{ label: 'Restart', onClick: onRestart }, menu],
+        hint: 'Press Enter to restart'
+      })
     } else if (state === STATES.VICTORY) {
-      this.overlay = createOverlay('VICTORY', [{ ...menu, colors: GREEN }])
+      this.overlay = createOverlay({
+        title: 'Victory',
+        tone: 'gold',
+        buttons: [menu]
+      })
     } else if (state === STATES.LEVEL_UP) {
       this.showLevelUpModal()
     }

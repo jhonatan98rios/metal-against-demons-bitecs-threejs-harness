@@ -218,6 +218,8 @@ function createHUD(
     onReturnToMenu,
     onToggleMute: () => audio.toggleMute(),
     isMuted: () => audio.isMuted(),
+    getVolume: () => audio.getVolume(),
+    onVolumeChange: (volume) => audio.setVolume(volume),
     getUpgradeOptions: () => {
       currentOptions = skillManager.getUpgradeOptions()
       return currentOptions
