@@ -52,7 +52,7 @@ function MuteToggle({
         onChange={(e) => onChange(e.target.checked)}
         className="accent-red-500"
       />
-      Mute everything
+      Mute
     </label>
   )
 }
@@ -109,11 +109,6 @@ export default function ConfigPage() {
             label="Music"
             value={settings.music}
             onChange={(music) => change({ music })}
-          />
-          <VolumeSlider
-            label="Effects"
-            value={settings.effects}
-            onChange={(effects) => change({ effects })}
           />
           <MuteToggle
             muted={settings.muted}

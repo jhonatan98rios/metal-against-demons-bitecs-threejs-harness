@@ -10,7 +10,6 @@ import { Health } from '../../shared/components/Health'
 import { HitEffect } from '../../shared/components/HitEffect'
 import { Inactive } from '../../shared/components/Inactive'
 import { Position } from '../../shared/components/Position'
-import { requestSound } from '../../shared/soundEvents'
 
 const DAMAGE_RADIUS = 1.5
 const COOLDOWN_S = 0.5
@@ -61,7 +60,6 @@ export function createPlayerDamageSystem(world: World) {
         DamagePopup.timer[playerEid] = DAMAGE_POPUP_DURATION_S
         DamagePopup.damage[playerEid] = Enemy.damage[eid]
         cooldowns.set(eid, COOLDOWN_S)
-        requestSound('hurt')
       }
     }
   }

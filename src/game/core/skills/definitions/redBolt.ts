@@ -27,7 +27,6 @@ import {
   releasePoolProjectiles
 } from '../../projectiles/systems/despawnSystem'
 import type { ProjectileSpriteConfig } from '../../projectiles/pool/projectilePool'
-import { requestSound } from '../../shared/soundEvents'
 import { loadPlayerState } from '../../player/meta'
 
 // bat_attack_1.png: 96×48, 2 frames in a single row (48×48 each)
@@ -273,7 +272,6 @@ function createRedBoltSkill(world: World, _playerEid: number, level: number) {
       Projectile.damage[eid] = currentStats.damage
       Spiral.angularSpeed[eid] = currentStats.angularSpeed
       Spiral.radialSpeed[eid] = currentStats.radialSpeed
-      requestSound('bat')
     }
     return eid
   }

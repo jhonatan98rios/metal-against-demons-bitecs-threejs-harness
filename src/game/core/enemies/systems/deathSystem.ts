@@ -4,7 +4,6 @@ import { Enemy } from '../components/Enemy'
 import { Health } from '../../shared/components/Health'
 import { Inactive } from '../../shared/components/Inactive'
 import { Position } from '../../shared/components/Position'
-import { requestSound } from '../../shared/soundEvents'
 
 /** Spawns an XP orb where the enemy died; the orb carries the enemy's XP. */
 export function createEnemyDeathSystem(
@@ -22,7 +21,6 @@ export function createEnemyDeathSystem(
         if (Health.current[eid] <= 0) {
           spawnOrb(Position.x[eid], Position.z[eid], Enemy.xpValue[eid])
           release(eid)
-          requestSound('kill')
         }
       }
     }

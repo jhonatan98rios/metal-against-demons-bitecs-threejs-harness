@@ -3,7 +3,6 @@ import { Not, query, World } from 'bitecs'
 import { Inactive } from '../../shared/components/Inactive'
 import { Position } from '../../shared/components/Position'
 import { XP } from '../../shared/components/XP'
-import { requestSound } from '../../shared/soundEvents'
 import { Orb } from '../components/Orb'
 import { ORB } from '../definitions/orb'
 
@@ -42,7 +41,6 @@ export function createOrbCollectSystem(
 
         XP.current[playerEid] += Orb.xpValue[eid]
         release(eid)
-        requestSound('orb')
       }
     },
 
