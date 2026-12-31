@@ -1,13 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
 
-import {
-  type AudioSettings,
-  loadAudioSettings,
-  saveAudioSettings
-} from '@/src/game/audio/settings'
+import { useAudioSettings } from '@/app/useAudioSettings'
 
 function VolumeSlider({
   label,
@@ -86,19 +81,7 @@ function MusicCredits() {
 }
 
 export default function ConfigPage() {
-  const [settings, setSettings] = useState<AudioSettings | null>(null)
-
-  useEffect(() => {
-    // ponytail: localStorage only exists in the browser
-    setSettings(loadAudioSettings())
-  }, [])
-
-  const change = (patch: Partial<AudioSettings>) => {
-    if (!settings) return
-    const next = { ...settings, ...patch }
-    saveAudioSettings(next)
-    setSettings(next)
-  }
+  const { settings, change } = useAudioSettings()
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-zinc-900">

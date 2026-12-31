@@ -70,5 +70,5 @@ Use glossary anchors to reconnect later maintenance work to the source code that
 | --------------------------------------------- | --------- | ------------------------------------------- |
 | `src/game/ui/fullscreen.ts::enterFullscreen`  | function  | Asks for fullscreen inside a gesture.       |
 | `src/game/ui/fullscreen.ts::onFullscreenExit` | function  | Reports when fullscreen ends.               |
-| `app/page.tsx::LevelCard`                     | component | Requests fullscreen when a phase is chosen. |
+| `app/menu/LevelCard.tsx::LevelCard`           | component | Requests fullscreen when a phase is chosen. |
 | `src/game/main.ts::setupHud`                  | function  | Requests fullscreen again on resume.        |

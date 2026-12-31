@@ -79,7 +79,7 @@ death → level up → victory. Rendering and the HUD run in every state.
 
 - There is no CI workflow: only local Husky hooks check a push to `main`.
 - `bun.lock` is kept next to `pnpm-lock.yaml`. Is it still needed?
-- `README.md` and the page metadata are still the create-next-app defaults.
+- `README.md` is still the create-next-app default.
 - `src/game/core/plugins/` is a plugin registry that nothing uses yet.
 - The `@ecs/*` alias points to `src/game/ecs`, which does not exist.
 

@@ -16,10 +16,10 @@ Replace the fixed-100-enemy spawn with a data-driven phase definition system. Ea
 - [x] **AC4**: `createVictorySystem` triggers victory when no target is alive and none is still to come. The target is the boss in a boss phase, and every enemy in the others. Runs after `deathSystem` in the loop.
 - [x] **AC5**: The victory screen shows "VICTORY" and a Return to Menu button, which stops the game and loads `/`.
 - [x] **AC6**: During VICTORY state, game systems (controller, boids, damage, death, etc.) are NOT updated — only render and HUD. Same pattern as GAME_OVER already follows.
-- [x] **AC7**: The home page shows the phases in a carousel with name and description. Locked phases cannot be opened. While `UNLOCK_ALL` is true, for testing, no phase is locked.
+- [x] **AC7**: The home page shows the phases as cards with name and description (see `main-menu.md`). Locked phases cannot be opened. While `UNLOCK_ALL` is true, for testing, no phase is locked.
 - [x] **AC8**: Selecting a phase navigates to `/scenes/phase-1?phase=<id>`. The phase-1 page reads `searchParams.phase` and passes it to `start(phaseId)`.
 - [x] **AC9**: `start()` accepts an optional `phaseId`. A missing, unknown or locked phase falls back to the first one.
-- [x] **AC10**: Phase definitions are imported by `app/page.tsx` to render the selection list — shared data, no duplication.
+- [x] **AC10**: Phase definitions are imported by `app/menu/Menu.tsx` to render the selection list — shared data, no duplication.
 
 ## Details
 
@@ -50,7 +50,7 @@ Replace the fixed-100-enemy spawn with a data-driven phase definition system. Ea
 - `PlayerHUD` — needs VICTORY overlay rendering and redirect button.
 - `enemyPool` and `enemyDeathSystem` — already track Active state, used by victory check.
 - `main.ts` / `start()` — needs phase parameter passthrough.
-- App router — `app/page.tsx` (home), `app/scenes/phase-1/page.tsx` (game scene, gains `searchParams`).
+- App router — `app/page.tsx` (home, with `app/menu/`), `app/scenes/phase-1/page.tsx` (game scene, gains `searchParams`).
 
 ### External Dependencies
 
@@ -122,5 +122,5 @@ Use glossary anchors to reconnect later maintenance work to the source code that
 | `src/game/systems/victorySystem.ts`            | file (new)    | `createVictorySystem`: calls `onVictory` when the boss, or every enemy, is dead.                    |
 | `src/game/main.ts`                             | file (modify) | Accept `phaseId`, use phase data for pool/spawn, wire `createVictorySystem`, guard loop on VICTORY. |
 | `src/game/ui/PlayerHUD.ts`                     | file (modify) | Add VICTORY overlay with a "Return to Menu" button.                                                 |
-| `app/page.tsx`                                 | file (modify) | Phase selection list: name, description, select button → navigates with `phase` query param.        |
+| `app/menu/Menu.tsx`                            | file          | Phase selection list: name, description, select button → navigates with `phase` query param.        |
 | `app/scenes/phase-1/page.tsx`                  | file (modify) | Read `searchParams.phase`, pass to `start(phaseId)`.                                                |
