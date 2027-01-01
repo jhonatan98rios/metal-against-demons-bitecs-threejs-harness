@@ -14,7 +14,8 @@ Show the frame times on the screen, to find stutters on a phone without a debugg
 - [x] **AC2**: It shows FPS and the average time per frame of logic and of draw.
 - [x] **AC3**: It shows the GPU time of a recent frame, or `n/a` where the browser hides it.
 - [x] **AC4**: It shows the longest gap between frames, and how many gaps passed 25 ms, in the last second.
-- [x] **AC5**: It writes to the page once a second and is removed when the game stops.
+- [x] **AC5**: It shows the pixel ratio in use.
+- [x] **AC6**: It writes to the page once a second and is removed when the game stops.
 
 ## Details
 

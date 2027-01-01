@@ -195,6 +195,11 @@ export const createRender = (
     playerFill,
     playerFillForward: atmosphere.playerFill.forward,
     damageVignette,
+    getPixelRatio: () => renderer.getPixelRatio(),
+    setPixelRatio: (ratio: number) => {
+      renderer.setPixelRatio(ratio)
+      composer.setPixelRatio(ratio)
+    },
     resize: createResizer(renderer, camera, composer),
     refreshShadows: () => {
       renderer.shadowMap.needsUpdate = true

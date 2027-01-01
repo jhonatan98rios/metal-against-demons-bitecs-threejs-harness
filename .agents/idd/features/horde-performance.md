@@ -18,6 +18,8 @@ Lower the cost of a frame with thousands of enemies, mainly for phones, without 
 - [x] **AC6**: Code that runs per enemy, per shot or per obstacle creates no objects or lists, and does not use `Math.hypot`, which allocates.
 - [x] **AC7**: The HUD writes to the page only when a value it shows changes. The bars move with a transform.
 - [x] **AC8**: With fewer than 2000 moving entities, the main thread moves them and no message goes to the workers.
+- [x] **AC9**: When the game stays below 50 FPS for 2 seconds, it draws fewer pixels, down to a pixel ratio of 1. It does not go back up in the same game.
+- [x] **AC10**: The damage vignette is drawn only while it shows damage.
 
 ## Details
 
@@ -29,7 +31,7 @@ Lower the cost of a frame with thousands of enemies, mainly for phones, without 
 ### Out of Scope
 
 - Moving the boids to the workers.
-- Lower resolution or fewer effects on weak devices.
+- Fewer effects on weak devices. Lower resolution left this list with AC9.
 
 ---
 
@@ -68,6 +70,8 @@ Lower the cost of a frame with thousands of enemies, mainly for phones, without 
 
 - Sampled allocation fell from 82 to 42 KB per frame, but the time in garbage collection did not fall in these runs.
 - Not measured: a real phone, and the GPU. The test PC only had software rendering.
+- On a Galaxy A50, phase 1 took 6 ms of CPU per frame (`logic` 0.8 + `draw` 5.3) but ran at 15 FPS, so the GPU is the limit there. It began at 30 FPS and fell after minutes, also after a restart.
+- No leak that explains it was found in two accelerated tests of about five minutes, with 6 and 2 restarts: draw calls and triangles per frame return to the start after each restart, and memory stays flat. Textures and buffers grow with the most projectiles ever in flight (one texture each, 44 to 64 in the test), limited by the pools and not drawn while hidden. Heat is the likely cause of the fall, not confirmed.
 
 ### Security
 
@@ -81,16 +85,18 @@ Lower the cost of a frame with thousands of enemies, mainly for phones, without 
 
 ## Glossary
 
-| Location                                                             | Type     | Description                                    |
-| -------------------------------------------------------------------- | -------- | ---------------------------------------------- |
-| `src/game/core/enemies/systems/spatialGrid.ts::buildSpatialGrid`     | function | Sorts enemies by cell and sums each cell.      |
-| `src/game/core/enemies/systems/boidsSystem.ts::accumulateSeparation` | function | Exact pair loop for separation.                |
-| `src/game/core/enemies/systems/boidsSystem.ts::accumulateTotals`     | function | Alignment and cohesion from cell totals.       |
-| `src/game/rendering/createEnemyHealthBars.ts::createEnemyHealthBars` | function | Instanced health bars of the horde.            |
-| `src/game/rendering/createDamagePopup.ts::getDamageTexture`          | function | Shared texture per value and color.            |
-| `src/game/rendering/instancing.ts::writeBillboard`                   | function | Writes one instance matrix facing the camera.  |
-| `src/game/rendering/instancing.ts::uploadInstances`                  | function | Limits the GPU upload to the instances in use. |
-| `src/game/core/enemies/systems/boidsSystem.ts::applyForces`          | function | New velocity of one enemy, without objects.    |
-| `src/game/core/enemyProjectiles/systems/shootSystem.ts::pickShooter` | function | Picks a shooter without a list.                |
-| `src/game/systems/createWorkerPool.ts::MIN_ENTITIES_FOR_WORKERS`     | constant | Below it, the main thread moves the entities.  |
-| `src/game/ui/PlayerHUD.ts::setText`                                  | function | Writes a text only when it changed.            |
+| Location                                                             | Type      | Description                                    |
+| -------------------------------------------------------------------- | --------- | ---------------------------------------------- |
+| `src/game/core/enemies/systems/spatialGrid.ts::buildSpatialGrid`     | function  | Sorts enemies by cell and sums each cell.      |
+| `src/game/core/enemies/systems/boidsSystem.ts::accumulateSeparation` | function  | Exact pair loop for separation.                |
+| `src/game/core/enemies/systems/boidsSystem.ts::accumulateTotals`     | function  | Alignment and cohesion from cell totals.       |
+| `src/game/rendering/createEnemyHealthBars.ts::createEnemyHealthBars` | function  | Instanced health bars of the horde.            |
+| `src/game/rendering/createDamagePopup.ts::getDamageTexture`          | function  | Shared texture per value and color.            |
+| `src/game/rendering/instancing.ts::writeBillboard`                   | function  | Writes one instance matrix facing the camera.  |
+| `src/game/rendering/instancing.ts::uploadInstances`                  | function  | Limits the GPU upload to the instances in use. |
+| `src/game/core/enemies/systems/boidsSystem.ts::applyForces`          | function  | New velocity of one enemy, without objects.    |
+| `src/game/core/enemyProjectiles/systems/shootSystem.ts::pickShooter` | function  | Picks a shooter without a list.                |
+| `src/game/systems/createWorkerPool.ts::MIN_ENTITIES_FOR_WORKERS`     | constant  | Below it, the main thread moves the entities.  |
+| `src/game/ui/PlayerHUD.ts::setText`                                  | function  | Writes a text only when it changed.            |
+| `src/game/systems/resolutionSystem.ts::createResolutionSystem`       | function  | Lowers the pixel ratio while the game is slow. |
+| `src/game/core/shared/components/FrameRate.ts::FrameRate`            | component | Frames counted in the current window.          |

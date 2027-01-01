@@ -5,6 +5,11 @@ const REPORT_MS = 1000
 /** A frame this late missed at least one refresh of a 60 Hz screen. */
 const SLOW_FRAME_MS = 25
 
+interface Screen {
+  getContext: () => WebGLRenderingContext | WebGL2RenderingContext
+  getPixelRatio: () => number
+}
+
 interface Profiler {
   frameStart(): void
   logicDone(): void
@@ -34,7 +39,8 @@ const emptyTotals = (since: number): Totals => ({
 export function formatReport(
   totals: Totals,
   now: number,
-  gpu: number | null
+  gpu: number | null,
+  pixelRatio: number
 ): string {
   const { since, frames, logic, draw, worst, slow } = totals
   const count = Math.max(1, frames)
@@ -44,7 +50,8 @@ export function formatReport(
     `draw  ${(draw / count).toFixed(1)} ms`,
     `gpu   ${gpu === null ? 'n/a' : `${gpu.toFixed(1)} ms`}`,
     `worst ${worst.toFixed(0)} ms`,
-    `slow  ${slow}`
+    `slow  ${slow}`,
+    `res   ${pixelRatio.toFixed(2)}x`
   ].join('\n')
 }
 
@@ -87,7 +94,7 @@ function createPanel(): HTMLPreElement {
     top: '80px',
     left: '16px',
     width: '120px',
-    height: '100px',
+    height: '115px',
     margin: '0',
     padding: '4px 6px',
     boxSizing: 'border-box',
@@ -104,7 +111,8 @@ function createPanel(): HTMLPreElement {
 }
 
 /** Frame times on the screen, for phones without a debugger. */
-function createProfiler(gl: WebGL2RenderingContext): Profiler {
+function createProfiler(screen: Screen): Profiler {
+  const gl = screen.getContext() as WebGL2RenderingContext
   const panel = createPanel()
   const gpu = createGpuTimer(gl)
   const mark = { start: performance.now(), logic: 0 }
@@ -120,7 +128,12 @@ function createProfiler(gl: WebGL2RenderingContext): Profiler {
       mark.start = now
       gpu.poll()
       if (now - totals.since < REPORT_MS) return
-      panel.textContent = formatReport(totals, now, gpu.last())
+      panel.textContent = formatReport(
+        totals,
+        now,
+        gpu.last(),
+        screen.getPixelRatio()
+      )
       current.totals = emptyTotals(now)
     },
     logicDone() {
@@ -141,9 +154,7 @@ function createProfiler(gl: WebGL2RenderingContext): Profiler {
 }
 
 /** The profiler, when the address has `perf` in it. */
-export const setupProfiler = (
-  gl: WebGLRenderingContext | WebGL2RenderingContext
-) =>
+export const setupProfiler = (screen: Screen) =>
   new URLSearchParams(window.location.search).has('perf')
-    ? createProfiler(gl as WebGL2RenderingContext)
+    ? createProfiler(screen)
     : null

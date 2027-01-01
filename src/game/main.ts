@@ -28,11 +28,13 @@ import { isSlowed } from './core/player/slow'
 import { createLevelUpSystem } from './core/player/levelUpSystem'
 import { enterFullscreen, onFullscreenExit } from './ui/fullscreen'
 import { PlayerHUD } from './ui/PlayerHUD'
+import { setupBackButton } from './ui/backButton'
 import { setupProfiler } from './ui/createProfiler'
 import { Health } from './core/shared/components/Health'
 import { Position } from './core/shared/components/Position'
 import { GameState, STATES } from './core/shared/components/GameState'
 import { XP } from './core/shared/components/XP'
+import { createResolutionSystem } from './systems/resolutionSystem'
 import { createGameStateSystem } from './systems/gameStateSystem'
 import { giveStartingSkills, restartRun, wireRunEndings } from './runLifecycle'
 import {
@@ -56,23 +58,6 @@ import './core/skills/definitions/spinningVinyls'
 
 type GameSystems = ReturnType<typeof createGameSystems>
 type RenderCtx = ReturnType<typeof createRender>
-
-// ponytail: intercept back button → pause/resume instead of navigating away
-function setupBackButton(gameState: ReturnType<typeof createGameStateSystem>) {
-  // ponytail: a remount or reload already has the entry — a second one would
-  // need an extra back press to leave
-  if (!(history.state as { game?: boolean } | null)?.game)
-    history.pushState({ game: true }, '', location.href)
-  const onPop = () => {
-    const s = gameState.getState()
-    if (s === STATES.PLAYING || s === STATES.PAUSED) {
-      history.pushState({ game: true }, '', location.href)
-      gameState.togglePause()
-    }
-  }
-  window.addEventListener('popstate', onPop)
-  return () => window.removeEventListener('popstate', onPop)
-}
 
 // ponytail: in fullscreen, Esc and the Android back gesture only leave
 // fullscreen, so leaving it is the pause
@@ -161,6 +146,8 @@ function tickVisuals(
   damageVignette.uniforms.uDamage.value = damage
 
   composer.render()
+  // ponytail: no damage → skip the pass. After the draw, so its shader is ready
+  damageVignette.enabled = damage > 0
 }
 
 /** Starts the loop and returns the function that stops it. */
@@ -173,7 +160,8 @@ function startGameLoop(
 ) {
   const delta = { last: performance.now(), current: 0 }
   const frame = { id: 0 }
-  const profiler = setupProfiler(renderCtx.renderer.getContext())
+  const profiler = setupProfiler(renderCtx.renderer)
+  const resolution = createResolutionSystem(world, renderCtx)
 
   window.addEventListener('resize', renderCtx.resize)
 
@@ -182,6 +170,7 @@ function startGameLoop(
     delta.current = Math.min(0.1, (now - delta.last) / 1000)
     delta.last = now
     profiler?.frameStart()
+    resolution.update(delta.current)
 
     systems.gameState.update()
     if (GameState.status[world.stateEid] === STATES.PLAYING)
