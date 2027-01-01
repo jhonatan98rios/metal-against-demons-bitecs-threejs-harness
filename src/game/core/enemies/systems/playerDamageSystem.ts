@@ -29,7 +29,6 @@ function hurtPlayer(playerEid: number, damage: number) {
 export function createPlayerDamageSystem(world: World) {
   const w = world as PlayerDamageWorld
   const run = getRunStats(world)
-  const cooldowns = new Map<number, number>()
 
   return {
     update(dt: number) {
@@ -54,17 +53,14 @@ export function createPlayerDamageSystem(world: World) {
         const dz = pz - Position.z[eid]
         const reach = DAMAGE_RADIUS + Enemy.extraRadius[eid]
         if (dx * dx + dz * dz > reach * reach) {
-          cooldowns.delete(eid)
+          Enemy.contactWait[eid] = 0
           continue
         }
 
-        const cd = (cooldowns.get(eid) ?? 0) - dt
-        if (cd > 0) {
-          cooldowns.set(eid, cd)
-          continue
-        }
+        Enemy.contactWait[eid] -= dt
+        if (Enemy.contactWait[eid] > 0) continue
 
-        cooldowns.set(eid, COOLDOWN_S)
+        Enemy.contactWait[eid] = COOLDOWN_S
         // ponytail: a dodged hit still puts the enemy on cooldown
         if (Math.random() >= run.dodge) hurtPlayer(playerEid, Enemy.damage[eid])
       }

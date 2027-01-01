@@ -11,9 +11,10 @@ import {
   createDespawnSystem,
   releasePoolProjectiles
 } from '../../projectiles/systems/despawnSystem'
-import { Projectile } from '../../projectiles/components/Projectile'
+import { Caster } from '../../projectiles/components/Caster'
+import { writeStats } from '../../shared/componentFields'
 import { boostSkill, getRunStats, loadRunStats } from '../../player/runStats'
-import type { World } from 'bitecs'
+import { addComponent, addEntity, type World } from 'bitecs'
 
 // sound_attack_1.png: 104×26, 4 frames in a single row (26×26 each)
 const SOUND_SPRITE: ProjectileSpriteConfig = {
@@ -65,75 +66,42 @@ function accumulateUpgrades(level: number): ProjectileStats {
   return { damage, speed, interval }
 }
 
-function setupProjectileSystems(
-  world: World,
-  state: ProjectileStats,
-  initialSpeed: number,
-  getTtl: () => number
-) {
-  const pool = createProjectilePool(world, 200, SOUND_SPRITE)
-  const poolAcquire = pool.acquire.bind(pool)
-
-  const acquire = (x: number, z: number, vx: number, vz: number): number => {
-    const eid = poolAcquire(x, z, vx, vz, getTtl())
-    if (eid >= 0) {
-      Projectile.damage[eid] = state.damage
-    }
-    return eid
-  }
-
-  const spawn = createProjectileSpawnSystem(world, acquire, initialSpeed)
-  spawn.setInterval(state.interval)
-
-  getCollisionSystem(world).registerPool(1, (eid) => pool.release(eid))
-  const despawn = createDespawnSystem(world, 1, (eid) => pool.release(eid))
-
-  const clear = () =>
-    releasePoolProjectiles(world, 1, (eid) => pool.release(eid))
-
-  return { spawn, despawn, clear }
-}
-
 function createProjectileSkill(
   world: World,
   _playerEid: number,
   level: number
 ) {
-  const state: ProjectileStats = {
-    damage: BASE_DAMAGE,
-    speed: BASE_SPEED,
-    interval: BASE_INTERVAL
-  }
-
+  const pool = createProjectilePool(world, 200, SOUND_SPRITE)
+  const release = (eid: number) => pool.release(eid)
   const run = getRunStats(world)
-  const getTtl = () => BASE_TTL * run.attackRange * SOUND_TTL_MULT
-  const { spawn, despawn, clear } = setupProjectileSystems(
+  const caster = addEntity(world)
+  addComponent(world, caster, Caster)
+
+  const spawn = createProjectileSpawnSystem(
     world,
-    state,
-    BASE_SPEED,
-    getTtl
+    (x, z, vx, vz) =>
+      pool.acquire(x, z, vx, vz, BASE_TTL * run.attackRange * SOUND_TTL_MULT),
+    caster
   )
+  const despawn = createDespawnSystem(world, 1, release)
+  getCollisionSystem(world).registerPool(1, release)
 
-  function applyLevel(lvl: number): void {
-    const stats = boostSkill(accumulateUpgrades(lvl), run, 'holyBoltDamage')
-    state.damage = stats.damage
-    state.speed = stats.speed
-    state.interval = stats.interval
-    spawn.setInterval(state.interval)
-    spawn.setSpeed(state.speed)
-  }
+  const setLevel = (lvl: number) =>
+    writeStats(
+      Caster,
+      caster,
+      boostSkill(accumulateUpgrades(lvl), run, 'holyBoltDamage')
+    )
 
-  applyLevel(level)
+  setLevel(level)
 
   return {
     update(dt: number) {
       spawn.update(dt)
       despawn.update(dt)
     },
-    destroy: clear,
-    setLevel(lvl: number) {
-      applyLevel(lvl)
-    }
+    destroy: () => releasePoolProjectiles(world, 1, release),
+    setLevel
   }
 }
 

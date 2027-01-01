@@ -5,7 +5,8 @@ export const SKILL_ID = {
   RED_BOLT: 2,
   LIGHTNING: 3,
   HELLFIRE_TRAIL: 4,
-  FORCE_FIELD: 5
+  FORCE_FIELD: 5,
+  SPINNING_VINYLS: 6
 } as const
 
 export type SkillId = (typeof SKILL_ID)[keyof typeof SKILL_ID]

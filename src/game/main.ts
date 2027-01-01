@@ -48,6 +48,7 @@ import './core/skills/definitions/redBolt'
 import './core/skills/definitions/lightning'
 import './core/skills/definitions/hellfireTrail'
 import './core/skills/definitions/forceField'
+import './core/skills/definitions/spinningVinyls'
 
 type GameSystems = ReturnType<typeof createGameSystems>
 type RenderCtx = ReturnType<typeof createRender>

@@ -25,6 +25,8 @@ import {
   createDespawnSystem,
   releasePoolProjectiles
 } from '../../projectiles/systems/despawnSystem'
+import { tickTimer, writeStats } from '../../shared/componentFields'
+import { Caster } from '../../projectiles/components/Caster'
 import { Projectile } from '../../projectiles/components/Projectile'
 import type { ProjectileSpriteConfig } from '../../projectiles/pool/projectilePool'
 import { boostSkill, getRunStats, loadRunStats } from '../../player/runStats'
@@ -214,33 +216,30 @@ function damageStrikeArea(
   }
 }
 
+/** Strikes near the player, with the stats and timer of the caster. */
 function createStrikeSpawnSystem(
   world: World,
   pool: ReturnType<typeof createStrikePool>,
-  stats: LightningStats
+  casterEid: number
 ) {
-  // eslint-disable-next-line functional/no-let
-  let accumS = 0
-
   return {
     update(dt: number) {
-      accumS = Math.min(accumS + dt, stats.interval)
-      if (accumS < stats.interval) return
-      accumS -= stats.interval
+      const interval = Caster.interval[casterEid]
+      if (!tickTimer(Caster.sinceCast, casterEid, dt, interval)) return
 
       const playerEid = (world as { playerEid?: number }).playerEid
       if (playerEid === undefined) return
 
       const px = Position.x[playerEid]
       const pz = Position.z[playerEid]
-      const target = findStrikeTarget(world, px, pz, stats.range)
+      const target = findStrikeTarget(world, px, pz, Caster.range[casterEid])
       if (target < 0) return
 
       const tx = Position.x[target]
       const tz = Position.z[target]
       const eid = pool.acquire(tx, tz, STRIKE_TTL)
       if (eid < 0) return
-      damageStrikeArea(world, tx, tz, stats.damage)
+      damageStrikeArea(world, tx, tz, Caster.damage[casterEid])
     }
   }
 }
@@ -279,34 +278,29 @@ function accumulateUpgrades(level: number): LightningStats {
 
 function createLightningSkill(world: World, _playerEid: number, level: number) {
   const pool = createStrikePool(world, POOL_SIZE, LIGHTNING_SPRITE)
+  const release = (eid: number) => pool.release(eid)
   const run = getRunStats(world)
-  const stats = accumulateUpgrades(level)
+  const caster = addEntity(world)
+  addComponent(world, caster, Caster)
 
-  const spawn = createStrikeSpawnSystem(world, pool, stats)
-  const despawn = createDespawnSystem(world, POOL_ID, (eid) =>
-    pool.release(eid)
-  )
+  const spawn = createStrikeSpawnSystem(world, pool, caster)
+  const despawn = createDespawnSystem(world, POOL_ID, release)
 
-  function applyLevel(lvl: number): void {
-    const next = boostSkill(accumulateUpgrades(lvl), run, 'skyfallDamage')
-    stats.damage = next.damage
-    stats.interval = next.interval
-    stats.range = next.range * run.attackRange
+  const setLevel = (lvl: number) => {
+    const stats = boostSkill(accumulateUpgrades(lvl), run, 'skyfallDamage')
+    const range = stats.range * run.attackRange
+    writeStats(Caster, caster, { ...stats, range })
   }
 
-  applyLevel(level)
+  setLevel(level)
 
   return {
     update(dt: number) {
       spawn.update(dt)
       despawn.update(dt)
     },
-    destroy() {
-      releasePoolProjectiles(world, POOL_ID, (eid) => pool.release(eid))
-    },
-    setLevel(lvl: number) {
-      applyLevel(lvl)
-    }
+    destroy: () => releasePoolProjectiles(world, POOL_ID, release),
+    setLevel
   }
 }
 

@@ -147,11 +147,15 @@ describe('run stats in fights and rewards', () => {
     Enemy.damage[enemy] = 5
     vi.spyOn(Math, 'random').mockReturnValue(0.1)
 
+    const contact = createPlayerDamageSystem(world)
     getRunStats(world).dodge = 0.2
-    createPlayerDamageSystem(world).update(0.1)
+    contact.update(0.1)
     expect(Health.current[world.playerEid]).toBe(100)
     getRunStats(world).dodge = 0.05
-    createPlayerDamageSystem(world).update(0.1)
+    // a dodged hit also makes the enemy wait
+    contact.update(0.4)
+    expect(Health.current[world.playerEid]).toBe(100)
+    contact.update(0.2)
     expect(Health.current[world.playerEid]).toBe(95)
   })
 

@@ -10,7 +10,7 @@ import type { LevelUpgrade } from './types'
 
 export type AreaStats = {
   damage: number
-  /** Seconds between two flames, or between two hits of the field. */
+  /** Seconds between two flames or two hits of the field, or of one orbit. */
   interval: number
   radius: number
 }
@@ -41,32 +41,20 @@ function touches(eid: number, { x, z, radius }: Area): boolean {
   return dx * dx + dz * dz <= reach * reach
 }
 
-/** Hits every enemy in any of the areas. Areas that overlap hit it once. */
+/**
+ * Hits every enemy in any of the areas. Areas that overlap hit it once.
+ * `claim` is asked only about enemies in reach, and can refuse the hit.
+ */
 export function damageAreas(
   world: World,
   areas: readonly Area[],
-  damage: number
+  damage: number,
+  claim: (eid: number) => boolean = () => true
 ): void {
   if (areas.length === 0) return
   for (const eid of query(world, [Enemy, Position, Not(Inactive)])) {
-    if (areas.some((area) => touches(eid, area))) applyDamage(eid, damage)
-  }
-}
-
-/** Says when `interval` seconds have passed, at most once per call. */
-export function createTimer() {
-  const state = { elapsed: 0 }
-  return {
-    tick(dt: number, interval: number): boolean {
-      state.elapsed = Math.min(state.elapsed + dt, interval)
-      // ponytail: tolerance, or ten steps of 0.1 would fall short of 1
-      if (state.elapsed < interval - 1e-6) return false
-      state.elapsed = 0
-      return true
-    },
-    reset() {
-      state.elapsed = 0
-    }
+    if (areas.some((area) => touches(eid, area)) && claim(eid))
+      applyDamage(eid, damage)
   }
 }
 

@@ -54,6 +54,7 @@ Bring back two area skills of the old game: flames the player leaves on the grou
 - Damage, flame radius and field interval are first proposals for the balance of this game. They need a playtest.
 - The old game hit only the first enemy found in each area. Here every enemy in the area is hit.
 - No lasting burn: the damage exists only during contact.
+- State lives only in components (user rule). The systems keep entity ids and the pools of free entities, nothing else.
 
 ### Discovery Notes
 
@@ -124,8 +125,11 @@ damageAreas(world, areas, damage): void
 | `src/game/core/skills/definitions/forceField.ts::createForceField`       | function  | The field that follows the player.             |
 | `src/game/core/skills/area.ts::areaStatsAt`                              | function  | Stats of a level with the run bonuses.         |
 | `src/game/core/skills/area.ts::damageAreas`                              | function  | Hits each enemy once, whatever the overlap.    |
-| `src/game/core/skills/area.ts::createTimer`                              | function  | Interval timer of both skills.                 |
-| `src/game/core/skills/components/Aura.ts::Aura`                          | component | Radius, level and time since the last hit.     |
+| `src/game/core/shared/componentFields.ts::tickTimer`                     | function  | Interval timer kept in a component field.      |
+| `src/game/core/shared/componentFields.ts::writeStats`                    | function  | Writes the stats of a level into a component.  |
+| `src/game/core/skills/components/FlameTrail.ts::FlameTrail`              | component | Stats, timers and level of Hellfire Trail.     |
+| `src/game/core/skills/components/Flame.ts::Flame`                        | component | Radius and level of a flame on the ground.     |
+| `src/game/core/skills/components/Aura.ts::Aura`                          | component | Stats, level and time since the last hit.      |
 | `src/game/rendering/createAuraRender.ts::createAuraRender`               | function  | Draws the field as a sphere, with its shader.  |
 | `src/game/core/skills/skillIds.ts::SKILL_ID`                             | constant  | Ids of the skills.                             |
 | `src/game/core/skills/area.test.ts`                                      | file      | Tests of both skills.                          |

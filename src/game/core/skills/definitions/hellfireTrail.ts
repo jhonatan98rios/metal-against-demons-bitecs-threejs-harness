@@ -1,18 +1,21 @@
-import type { World } from 'bitecs'
+import { addComponent, addEntity, Not, query, type World } from 'bitecs'
 
 import { registerSkill } from '../registry'
 import { SKILL_ID } from '../skillIds'
 import type { SkillDefinition } from '../types'
-import {
-  areaStatsAt,
-  createTimer,
-  damageAreas,
-  formatStat,
-  type AreaStats
-} from '../area'
+import { areaStatsAt, damageAreas, formatStat, type AreaStats } from '../area'
+import { Flame } from '../components/Flame'
+import { FlameTrail } from '../components/FlameTrail'
 import { createProjectilePool } from '../../projectiles/pool/projectilePool'
 import { Projectile } from '../../projectiles/components/Projectile'
+import {
+  createDespawnSystem,
+  releasePoolProjectiles
+} from '../../projectiles/systems/despawnSystem'
+import { Inactive } from '../../shared/components/Inactive'
+import { tickTimer, writeStats } from '../../shared/componentFields'
 import { Position } from '../../shared/components/Position'
+import { TTL } from '../../shared/components/TTL'
 
 // pool 1 = holy bolt, 2 = vampire horde, 3 = lightning strike. The collision
 // system does not know this one: it would remove a flame on its first hit
@@ -39,15 +42,6 @@ const UPGRADES: SkillDefinition['upgrades'] = [
 
 type FlamePool = ReturnType<typeof createProjectilePool>
 
-type Flame = {
-  eid: number
-  x: number
-  z: number
-  radius: number
-  timeLeft: number
-  pool: FlamePool
-}
-
 function createFlamePool(world: World, level: number, radius: number) {
   const columns = SHEET_COLUMNS[level - 1]
   return createProjectilePool(world, POOL_SIZE, {
@@ -63,77 +57,101 @@ function createFlamePool(world: World, level: number, radius: number) {
   })
 }
 
-/** The flames on the ground, oldest first. */
-function createFlames(world: World) {
+/**
+ * Free entities for each look of a flame. Everything about a flame in use is in
+ * its components.
+ */
+function createFlamePools(world: World) {
   // ponytail: a pool per level, made when the level is reached. A sprite keeps
   // the size and sheet it was made with, so old flames keep their look
   const pools = new Map<string, FlamePool>()
-  const flames: Flame[] = []
 
-  const remove = (index: number) => {
-    const [flame] = flames.splice(index, 1)
-    flame.pool.release(flame.eid)
-  }
-
-  const getPool = (level: number, radius: number) => {
+  return (level: number, radius: number): FlamePool => {
     // the radius also changes between runs, with the attributes
     const key = `${level}:${radius}`
     const pool = pools.get(key) ?? createFlamePool(world, level, radius)
     pools.set(key, pool)
     return pool
   }
+}
+
+const activeFlames = (world: World) => [...query(world, [Flame, Not(Inactive)])]
+
+/** The flame with this look that is closest to going out. */
+function oldestFlame(world: World, level: number, radius: number): number {
+  return activeFlames(world)
+    .filter((eid) => Flame.level[eid] === level && Flame.radius[eid] === radius)
+    .reduce((a, b) => (TTL.remaining[b] < TTL.remaining[a] ? b : a))
+}
+
+function createFlames(world: World) {
+  const poolOf = createFlamePools(world)
+  const release = (eid: number) =>
+    poolOf(Flame.level[eid], Flame.radius[eid]).release(eid)
 
   return {
-    all: flames as readonly Flame[],
-    drop(x: number, z: number, level: number, stats: FlameStats) {
-      const { radius, duration } = stats
-      const pool = getPool(level, radius)
-      if (flames.filter((flame) => flame.pool === pool).length >= POOL_SIZE)
-        remove(flames.findIndex((flame) => flame.pool === pool))
-      const eid = pool.acquire(x, z, 0, 0, duration)
+    release,
+    /** Drops a flame of the trail at the feet of the player. */
+    drop(trailEid: number, playerEid: number) {
+      const level = FlameTrail.level[trailEid]
+      const radius = FlameTrail.radius[trailEid]
+      const acquire = () =>
+        poolOf(level, radius).acquire(
+          Position.x[playerEid],
+          Position.z[playerEid],
+          0,
+          0,
+          FlameTrail.duration[trailEid]
+        )
+      const free = acquire()
+      if (free === -1) release(oldestFlame(world, level, radius))
+      const eid = free === -1 ? acquire() : free
+      addComponent(world, eid, Flame)
+      Flame.level[eid] = level
+      Flame.radius[eid] = radius
       Projectile.poolId[eid] = POOL_ID
       Position.y[eid] = FEET_Y + radius
-      flames.push({ eid, x, z, radius, timeLeft: duration, pool })
-    },
-    age(dt: number) {
-      // eslint-disable-next-line functional/no-let
-      for (let i = flames.length - 1; i >= 0; i--) {
-        flames[i].timeLeft -= dt
-        if (flames[i].timeLeft <= 0) remove(i)
-      }
-    },
-    clear() {
-      while (flames.length > 0) remove(flames.length - 1)
     }
   }
 }
 
+function burn(world: World, damage: number) {
+  const areas = activeFlames(world).map((eid) => ({
+    x: Position.x[eid],
+    z: Position.z[eid],
+    radius: Flame.radius[eid]
+  }))
+  damageAreas(world, areas, damage)
+}
+
 function createHellfireTrail(world: World, playerEid: number, level: number) {
+  const trail = addEntity(world)
+  addComponent(world, trail, FlameTrail)
   const flames = createFlames(world)
-  const dropTimer = createTimer()
-  const damageTimer = createTimer()
-  const current = { level, stats: areaStatsAt(BASE, UPGRADES, level) }
+  const despawn = createDespawnSystem(world, POOL_ID, flames.release)
+
+  const setLevel = (next: number) => {
+    writeStats(FlameTrail, trail, areaStatsAt(BASE, UPGRADES, next))
+    FlameTrail.level[trail] = next
+  }
+
+  setLevel(level)
 
   return {
     update(dt: number) {
-      const { stats } = current
-      flames.age(dt)
-      if (dropTimer.tick(dt, stats.interval)) {
-        const { x, z } = Position
-        flames.drop(x[playerEid], z[playerEid], current.level, stats)
-      }
-      if (damageTimer.tick(dt, DAMAGE_TICK_S))
-        damageAreas(world, flames.all, stats.damage * DAMAGE_TICK_S)
+      const { sinceDrop, sinceBurn, interval, damage } = FlameTrail
+      despawn.update(dt)
+      if (tickTimer(sinceDrop, trail, dt, interval[trail]))
+        flames.drop(trail, playerEid)
+      if (tickTimer(sinceBurn, trail, dt, DAMAGE_TICK_S))
+        burn(world, damage[trail] * DAMAGE_TICK_S)
     },
     destroy() {
-      flames.clear()
-      dropTimer.reset()
-      damageTimer.reset()
+      releasePoolProjectiles(world, POOL_ID, flames.release)
+      FlameTrail.sinceDrop[trail] = 0
+      FlameTrail.sinceBurn[trail] = 0
     },
-    setLevel(next: number) {
-      current.level = next
-      current.stats = areaStatsAt(BASE, UPGRADES, next)
-    }
+    setLevel
   }
 }
 

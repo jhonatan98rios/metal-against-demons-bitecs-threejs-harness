@@ -3,15 +3,10 @@ import { addComponent, addEntity, removeComponent, type World } from 'bitecs'
 import { registerSkill } from '../registry'
 import { SKILL_ID } from '../skillIds'
 import type { SkillDefinition } from '../types'
-import {
-  areaStatsAt,
-  createTimer,
-  damageAreas,
-  formatStat,
-  type AreaStats
-} from '../area'
+import { areaStatsAt, damageAreas, formatStat, type AreaStats } from '../area'
 import { Aura } from '../components/Aura'
 import { Inactive } from '../../shared/components/Inactive'
+import { tickTimer, writeStats } from '../../shared/componentFields'
 import { Position } from '../../shared/components/Position'
 
 const BASE: AreaStats = { damage: 0.5, interval: 1, radius: 5 }
@@ -32,8 +27,6 @@ function createFieldEntity(world: World): number {
 
 function createForceField(world: World, playerEid: number, level: number) {
   const eid = createFieldEntity(world)
-  const timer = createTimer()
-  const current = { stats: BASE }
 
   const follow = () => {
     Position.x[eid] = Position.x[playerEid]
@@ -42,8 +35,7 @@ function createForceField(world: World, playerEid: number, level: number) {
   }
 
   const setLevel = (next: number) => {
-    current.stats = areaStatsAt(BASE, UPGRADES, next)
-    Aura.radius[eid] = current.stats.radius
+    writeStats(Aura, eid, areaStatsAt(BASE, UPGRADES, next))
     Aura.level[eid] = next
     follow()
     removeComponent(world, eid, Inactive)
@@ -53,17 +45,15 @@ function createForceField(world: World, playerEid: number, level: number) {
 
   return {
     update(dt: number) {
-      const { damage, interval, radius } = current.stats
       follow()
-      Aura.sinceHit[eid] += dt
-      if (!timer.tick(dt, interval)) return
-      Aura.sinceHit[eid] = 0
+      if (!tickTimer(Aura.sinceHit, eid, dt, Aura.interval[eid])) return
+      const radius = Aura.radius[eid]
       const area = { x: Position.x[eid], z: Position.z[eid], radius }
-      damageAreas(world, [area], damage)
+      damageAreas(world, [area], Aura.damage[eid])
     },
     destroy() {
       addComponent(world, eid, Inactive)
-      timer.reset()
+      Aura.sinceHit[eid] = 0
     },
     setLevel
   }
