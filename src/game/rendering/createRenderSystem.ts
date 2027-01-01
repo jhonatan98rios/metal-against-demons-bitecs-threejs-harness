@@ -440,6 +440,6 @@ export const createRenderSystem = (
 
     enemyIMByTexture.forEach((slot) => finalizeEnemyIM(slot))
     healthBars.flush()
-    drawAura()
+    drawAura(delta)
   }
 }

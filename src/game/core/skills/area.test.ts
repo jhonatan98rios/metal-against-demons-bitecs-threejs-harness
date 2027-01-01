@@ -124,7 +124,11 @@ describe('Force Field', () => {
     const enemy = addEnemy(9.9)
     play(0.6)
     expect(lost(enemy)).toBeCloseTo(2)
-    expect(Aura.radius[auras()[0]]).toBe(10)
+    const [aura] = auras()
+    expect([Aura.radius[aura], Aura.level[aura]]).toEqual([10, 5])
+    expect(Aura.sinceHit[aura]).toBe(0)
+    play(0.2)
+    expect(Aura.sinceHit[aura]).toBeCloseTo(0.2)
   })
 })
 
