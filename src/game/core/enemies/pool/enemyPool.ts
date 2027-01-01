@@ -20,6 +20,7 @@ import { Animation } from '../../shared/components/Animation'
 import { AnimationRow } from '../../shared/components/AnimationRow'
 import { Boids } from '../../shared/components/Boids'
 import { Billboard } from '../../shared/components/Billboard'
+import { HitCooldown } from '../../shared/components/HitCooldown'
 import { HitEffect } from '../../shared/components/HitEffect'
 
 const POOL_COMPONENTS = [
@@ -34,6 +35,7 @@ const POOL_COMPONENTS = [
   AnimationRow,
   Boids,
   Billboard,
+  HitCooldown,
   HitEffect
 ] as const
 

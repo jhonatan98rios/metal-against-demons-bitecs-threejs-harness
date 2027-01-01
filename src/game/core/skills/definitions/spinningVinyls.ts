@@ -1,16 +1,25 @@
-import { addComponent, addEntity, removeComponent, type World } from 'bitecs'
+import {
+  addComponent,
+  addEntity,
+  Not,
+  query,
+  removeComponent,
+  type World
+} from 'bitecs'
 
 import { registerSkill } from '../registry'
 import { SKILL_ID } from '../skillIds'
 import type { SkillDefinition } from '../types'
 import {
   areaStatsAt,
-  createHitCooldown,
   damageAreas,
   formatStat,
+  writeStats,
   type AreaStats
 } from '../area'
 import { Vinyl } from '../components/Vinyl'
+import { Enemy } from '../../enemies/components/Enemy'
+import { HitCooldown } from '../../shared/components/HitCooldown'
 import { Inactive } from '../../shared/components/Inactive'
 import { Position } from '../../shared/components/Position'
 
@@ -36,75 +45,88 @@ const UPGRADES: SkillDefinition['upgrades'] = [
   { level: 5, patch: { damage: 2, interval: -0.8, radius: 1.2, count: 4 } }
 ]
 
-function createVinylEntity(world: World): number {
-  const eid = addEntity(world)
-  for (const component of [Vinyl, Position, Inactive])
-    addComponent(world, eid, component)
-  return eid
+/** Every record made so far. The ones in use are not `Inactive`. */
+const allVinyls = (world: World) => [...query(world, [Vinyl])]
+const activeVinyls = (world: World) => [...query(world, [Vinyl, Not(Inactive)])]
+
+function addMissingVinyls(world: World, count: number) {
+  const missing = Math.max(0, count - allVinyls(world).length)
+  Array.from({ length: missing }, () => {
+    const eid = addEntity(world)
+    for (const component of [Vinyl, Position, Inactive])
+      addComponent(world, eid, component)
+  })
 }
 
-/** The records around the player, always evenly spaced. */
-function createVinyls(world: World, playerEid: number) {
-  const eids: number[] = []
-  const state = { count: 0, angle: 0 }
+function placeVinyl(eid: number, playerEid: number) {
+  const orbit = Vinyl.radius[eid] * ORBIT_RATIO
+  const angle = Vinyl.angle[eid]
+  Position.x[eid] = Position.x[playerEid] + Math.cos(angle) * orbit
+  Position.y[eid] = Position.y[playerEid]
+  Position.z[eid] = Position.z[playerEid] + Math.sin(angle) * orbit
+}
 
-  return {
-    setLevel(level: number, { count, radius }: VinylStats) {
-      while (eids.length < count) eids.push(createVinylEntity(world))
-      state.count = count
-      for (const eid of eids.slice(0, count)) {
-        Vinyl.radius[eid] = radius
-        Vinyl.level[eid] = level
-        removeComponent(world, eid, Inactive)
-      }
-    },
-    /** Moves the records by part of a turn and returns what they cover. */
-    turn(turns: number, radius: number) {
-      state.angle = (state.angle + turns * TURN) % TURN
-      return eids.slice(0, state.count).map((eid, index) => {
-        const angle = (state.angle + (index / state.count) * TURN) % TURN
-        const x = Position.x[playerEid] + Math.cos(angle) * radius * ORBIT_RATIO
-        const z = Position.z[playerEid] + Math.sin(angle) * radius * ORBIT_RATIO
-        Vinyl.angle[eid] = angle
-        Position.x[eid] = x
-        Position.y[eid] = Position.y[playerEid]
-        Position.z[eid] = z
-        return { x, z, radius }
-      })
-    },
-    clear() {
-      state.count = 0
-      state.angle = 0
-      for (const eid of eids) addComponent(world, eid, Inactive)
-    }
+/** Puts the records of a level around the player, evenly spaced. */
+function arrangeVinyls(world: World, playerEid: number, level: number) {
+  const { count, ...stats } = areaStatsAt(BASE, UPGRADES, level)
+  addMissingVinyls(world, count)
+  const eids = allVinyls(world).slice(0, count)
+  const start = Vinyl.angle[eids[0]]
+  for (const [index, eid] of eids.entries()) {
+    writeStats(Vinyl, eid, stats)
+    Vinyl.level[eid] = level
+    Vinyl.angle[eid] = (start + (index / count) * TURN) % TURN
+    placeVinyl(eid, playerEid)
+    removeComponent(world, eid, Inactive)
   }
+}
+
+function coolDown(world: World, dt: number) {
+  const { remaining } = HitCooldown
+  for (const eid of query(world, [Enemy, Not(Inactive)]))
+    remaining[eid] = Math.max(0, remaining[eid] - dt)
+}
+
+/** True if the enemy can be cut now, and then starts its wait. */
+function claimCut(enemyEid: number, wait: number): boolean {
+  // ponytail: tolerance, or eight steps of 0.1 could fall short of 0.8
+  if (HitCooldown.remaining[enemyEid] > 1e-4) return false
+  HitCooldown.remaining[enemyEid] = wait
+  return true
+}
+
+function cut(world: World, eid: number) {
+  const wait = Vinyl.interval[eid] * COOLDOWN_TURNS
+  const area = {
+    x: Position.x[eid],
+    z: Position.z[eid],
+    radius: Vinyl.radius[eid]
+  }
+  damageAreas(world, [area], Vinyl.damage[eid], (enemyEid) =>
+    claimCut(enemyEid, wait)
+  )
 }
 
 function createSpinningVinyls(world: World, playerEid: number, level: number) {
-  const vinyls = createVinyls(world, playerEid)
-  const cooldown = createHitCooldown()
-  const current = { stats: BASE }
-
-  const setLevel = (next: number) => {
-    current.stats = areaStatsAt(BASE, UPGRADES, next)
-    vinyls.setLevel(next, current.stats)
-    vinyls.turn(0, current.stats.radius)
-  }
+  const setLevel = (next: number) => arrangeVinyls(world, playerEid, next)
 
   setLevel(level)
 
   return {
     update(dt: number) {
-      const { damage, interval, radius } = current.stats
-      cooldown.advance(dt)
-      const areas = vinyls.turn(dt / interval, radius)
-      const claim = (eid: number) =>
-        cooldown.claim(eid, interval * COOLDOWN_TURNS)
-      damageAreas(world, areas, damage, claim)
+      coolDown(world, dt)
+      for (const eid of activeVinyls(world)) {
+        const turned = (dt / Vinyl.interval[eid]) * TURN
+        Vinyl.angle[eid] = (Vinyl.angle[eid] + turned) % TURN
+        placeVinyl(eid, playerEid)
+        cut(world, eid)
+      }
     },
     destroy() {
-      vinyls.clear()
-      cooldown.reset()
+      for (const eid of activeVinyls(world)) {
+        Vinyl.angle[eid] = 0
+        addComponent(world, eid, Inactive)
+      }
     },
     setLevel
   }

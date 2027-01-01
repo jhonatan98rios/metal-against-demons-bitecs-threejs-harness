@@ -31,6 +31,7 @@ A skill that puts saw-toothed vinyl records in orbit around the player, cutting 
 
 ### Constraints
 
+- State lives only in components (user rule): `Vinyl` holds the stats, angle and level of each record, and `HitCooldown` the wait of each enemy.
 - The user chose the skill and its mechanic. The numbers are first proposals and need a playtest.
 - The center of a record is 2 record radii away from the player. Six records fit at that distance without overlap.
 - Enemies within 1 record radius of the player are in a gap that no record covers. That is the weakness of the skill, next to Force Field. Contact damage reaches 1.5 units, so an enemy that crosses the orbit alive can hurt the player safely.
@@ -65,7 +66,7 @@ A skill that puts saw-toothed vinyl records in orbit around the player, cutting 
 
 ### Performance
 
-- One query of the enemies per frame, with at most 6 distance checks each.
+- At most 6 distance checks per enemy in each frame, one per record.
 - All records are one instanced mesh and one draw call, without textures.
 
 ### Security
@@ -89,13 +90,13 @@ damageAreas(world, areas, damage, claim?): claim(eid) can refuse a hit
 
 ## Glossary
 
-| Location                                                                   | Type      | Description                                     |
-| -------------------------------------------------------------------------- | --------- | ----------------------------------------------- |
-| `src/game/core/skills/definitions/spinningVinyls.ts::createSpinningVinyls` | function  | Turns the records and damages what they touch.  |
-| `src/game/core/skills/components/Vinyl.ts::Vinyl`                          | component | Size, angle on the orbit and level of a record. |
-| `src/game/core/skills/area.ts::createHitCooldown`                          | function  | Wait of each enemy between two hits.            |
-| `src/game/core/skills/area.ts::damageAreas`                                | function  | Hits each enemy once, if `claim` allows it.     |
-| `src/game/rendering/createVinylRender.ts::createVinylRender`               | function  | Draws the records as instanced blades.          |
-| `src/game/core/skills/skillIds.ts::SKILL_ID`                               | constant  | Ids of the skills.                              |
-| `src/game/core/skills/area.test.ts`                                        | file      | Tests of the area skills, this one included.    |
-| `public/skills/spinning_vinyl.png`                                         | file      | Icon of the level-up screen, 4 frames.          |
+| Location                                                                   | Type      | Description                                      |
+| -------------------------------------------------------------------------- | --------- | ------------------------------------------------ |
+| `src/game/core/skills/definitions/spinningVinyls.ts::createSpinningVinyls` | function  | Turns the records and damages what they touch.   |
+| `src/game/core/skills/components/Vinyl.ts::Vinyl`                          | component | Stats, angle on the orbit and level of a record. |
+| `src/game/core/shared/components/HitCooldown.ts::HitCooldown`              | component | Wait of each enemy between two cuts.             |
+| `src/game/core/skills/area.ts::damageAreas`                                | function  | Hits each enemy once, if `claim` allows it.      |
+| `src/game/rendering/createVinylRender.ts::createVinylRender`               | function  | Draws the records as instanced blades.           |
+| `src/game/core/skills/skillIds.ts::SKILL_ID`                               | constant  | Ids of the skills.                               |
+| `src/game/core/skills/area.test.ts`                                        | file      | Tests of the area skills, this one included.     |
+| `public/skills/spinning_vinyl.png`                                         | file      | Icon of the level-up screen, 4 frames.           |

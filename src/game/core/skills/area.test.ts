@@ -85,6 +85,26 @@ describe('Hellfire Trail', () => {
 })
 
 describe('Hellfire Trail, many flames', () => {
+  it('keeps the size and time of a flame dropped before a level-up', () => {
+    const { manager, play, player, flames, addEnemy } = setup(
+      SKILL_ID.HELLFIRE_TRAIL
+    )
+    const [oldEdge, newEdge] = [addEnemy(1.9), addEnemy(51.9)]
+    play(1)
+    const [option] = manager
+      .getUpgradeOptions()
+      .filter((o) => o.skillId === SKILL_ID.HELLFIRE_TRAIL)
+    manager.applyUpgradeChoice(option)
+    Position.x[player] += 50
+    play(4.5)
+    expect(lost(oldEdge)).toBe(0)
+    expect(lost(newEdge)).toBeGreaterThan(0)
+    expect(flames()).toBe(5)
+    // the first one ends after its own 5 seconds, and two more are dropped
+    play(1)
+    expect(flames()).toBe(5)
+  })
+
   it('does not add up flames in the same place', () => {
     const { play, flames, addEnemy } = setup(SKILL_ID.HELLFIRE_TRAIL)
     play(5)

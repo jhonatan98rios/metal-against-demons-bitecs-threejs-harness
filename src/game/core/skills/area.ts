@@ -58,42 +58,31 @@ export function damageAreas(
   }
 }
 
-/** Says when `interval` seconds have passed, at most once per call. */
-export function createTimer() {
-  const state = { elapsed: 0 }
-  return {
-    tick(dt: number, interval: number): boolean {
-      state.elapsed = Math.min(state.elapsed + dt, interval)
-      // ponytail: tolerance, or ten steps of 0.1 would fall short of 1
-      if (state.elapsed < interval - 1e-6) return false
-      state.elapsed = 0
-      return true
-    },
-    reset() {
-      state.elapsed = 0
-    }
-  }
+/** Writes the stats of a level into the component of the entity that uses them. */
+export function writeStats<K extends string>(
+  component: Record<NoInfer<K>, Float32Array>,
+  eid: number,
+  stats: Record<K, number>
+): void {
+  for (const stat of Object.keys(stats) as K[])
+    component[stat][eid] = stats[stat]
 }
 
-/** Keeps an area that is always on from hitting the same enemy every frame. */
-export function createHitCooldown() {
-  const readyAt = new Map<number, number>()
-  const state = { now: 0 }
-  return {
-    advance(dt: number) {
-      state.now += dt
-    },
-    /** True if the enemy can be hit now, and then starts its wait. */
-    claim(eid: number, seconds: number): boolean {
-      if (state.now < (readyAt.get(eid) ?? 0) - 1e-6) return false
-      readyAt.set(eid, state.now + seconds)
-      return true
-    },
-    reset() {
-      readyAt.clear()
-      state.now = 0
-    }
-  }
+/**
+ * Adds to a timer kept in a component field. Says when `interval` seconds have
+ * passed, at most once per call, and then starts over.
+ */
+export function tickTimer(
+  elapsed: Float32Array,
+  eid: number,
+  dt: number,
+  interval: number
+): boolean {
+  elapsed[eid] += dt
+  // ponytail: tolerance, or ten steps of 0.1 could fall short of 1
+  if (elapsed[eid] < interval - 1e-4) return false
+  elapsed[eid] = 0
+  return true
 }
 
 export const formatStat = (value: number) => String(Number(value.toFixed(2)))
