@@ -24,7 +24,7 @@ import { createCameraSystem } from './systems/cameraSystem'
 import { createCameraSwitcher } from './ui/cameraSwitcher'
 import { createFirstPersonOverlay } from './ui/FirstPersonOverlay'
 import { PLAYER_SPEED } from './core/player/runStats'
-import { isStunned } from './core/player/stun'
+import { isSlowed } from './core/player/slow'
 import { createLevelUpSystem } from './core/player/levelUpSystem'
 import { enterFullscreen, onFullscreenExit } from './ui/fullscreen'
 import { PlayerHUD } from './ui/PlayerHUD'
@@ -129,7 +129,7 @@ function tickVisuals(
   fpOverlay.update(
     systems.camera.isFirstPerson() &&
       GameState.status[stateEid] === STATES.PLAYING,
-    isStunned(playerEid)
+    isSlowed(playerEid)
   )
 
   if (hud) {

@@ -31,7 +31,7 @@ const STYLE = `
     transition: opacity 0.15s;
   }
   #${WEB_ID}.visible {
-    opacity: 0.6;
+    opacity: 0.35;
   }
 `
 

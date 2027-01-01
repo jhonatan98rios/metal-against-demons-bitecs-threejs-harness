@@ -2,7 +2,7 @@ import type { World } from 'bitecs'
 
 import { Player } from '../../player/components'
 import { getRunStats, PLAYER_SPEED } from '../../player/runStats'
-import { Stun } from '../../player/stun'
+import { Slow } from '../../player/slow'
 import { Position } from '../../shared/components/Position'
 import { TTL } from '../../shared/components/TTL'
 import { Velocity } from '../../shared/components/Velocity'
@@ -14,7 +14,7 @@ import type { EnemyProjectilePool } from '../pool/enemyProjectilePool'
 const distance = (a: number, b: number) =>
   Math.hypot(Position.x[a] - Position.x[b], Position.z[a] - Position.z[b])
 
-/** Keeps a shot on the player it holds. */
+/** Keeps a shot on the player it slows. */
 const hold = (eid: number, player: number) => {
   Position.x[eid] = Position.x[player]
   // ponytail: a bit closer to the camera, so it is drawn over the player
@@ -51,14 +51,15 @@ export function createFlightSystem(
 
   const hit = (eid: number, player: number) => {
     // ponytail: a shot that is dodged, or hits an immune player, is used up
-    if (Stun.immunity[player] > 0 || Math.random() < run.dodge) {
+    if (Slow.immunity[player] > 0 || Math.random() < run.dodge) {
       pool.release(eid)
       return
     }
-    Stun.remaining[player] = def.LOCK_S
-    Stun.immunity[player] = def.LOCK_S + def.IMMUNITY_S
+    Slow.factor[player] = def.SLOW_FACTOR
+    Slow.remaining[player] = def.SLOW_S
+    Slow.immunity[player] = def.SLOW_S + def.IMMUNITY_S
     EnemyProjectile.stuck[eid] = 1
-    TTL.remaining[eid] = def.LOCK_S
+    TTL.remaining[eid] = def.SLOW_S
     Velocity.x[eid] = 0
     Velocity.z[eid] = 0
   }

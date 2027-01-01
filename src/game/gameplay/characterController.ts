@@ -4,7 +4,7 @@ import { World } from 'bitecs'
 import type { Obstacle } from '../core/scenarios/atmosphere'
 import { Player } from '../core/player/components'
 import { getRunStats, PLAYER_SPEED } from '../core/player/runStats'
-import { isStunned, tickStun } from '../core/player/stun'
+import { slowFactor, tickSlow } from '../core/player/slow'
 import { ARENA } from '../core/scenarios/definitions'
 import { Position } from '../core/shared/components/Position'
 import { Velocity } from '../core/shared/components/Velocity'
@@ -175,18 +175,21 @@ export function createCharacterController(
         return new THREE.Vector3(0, 0, 0)
       }
 
-      const rawAxis = isStunned(playerEid)
-        ? { x: 0, z: 0 }
-        : normalizeAxis(input.getAxis())
-      tickStun(playerEid, delta)
+      const rawAxis = normalizeAxis(input.getAxis())
       const axis = rotateAxis(rawAxis, getCameraAngle())
 
       updateFacing(controllerWorld, axis)
 
       setAnimationRowFromAxis(playerEid, axis)
 
-      movePlayer(playerEid, axis, speed * run.movementSpeed, delta)
+      movePlayer(
+        playerEid,
+        axis,
+        speed * run.movementSpeed * slowFactor(playerEid),
+        delta
+      )
       leaveObstacles(playerEid, obstacles)
+      tickSlow(playerEid, delta)
 
       const velocity = new THREE.Vector3(axis.x, 0, axis.z)
 

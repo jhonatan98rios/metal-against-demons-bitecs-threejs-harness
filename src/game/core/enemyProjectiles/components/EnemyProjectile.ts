@@ -8,6 +8,6 @@ export const EnemyProjectile = {
   isEnemyProjectile: sab.u8(MAX_ENTITIES),
   /** Seconds it still waits in place before it flies: the warning */
   windup: sab.f32(MAX_ENTITIES),
-  /** 1 = it hit the player and holds them */
+  /** 1 = it hit the player and stays on them while they are slowed */
   stuck: sab.u8(MAX_ENTITIES)
 }

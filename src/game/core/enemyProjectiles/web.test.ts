@@ -9,7 +9,8 @@ import { CRAWLER } from '../enemies/definitions/crawler'
 import { SPIDER } from '../enemies/definitions/spider'
 import { setupEnemy } from '../enemies/entity'
 import { createEnemyPool } from '../enemies/pool/enemyPool'
-import { isStunned } from '../player/stun'
+import { PLAYER_SPEED } from '../player/runStats'
+import { isSlowed } from '../player/slow'
 import { Inactive } from '../shared/components/Inactive'
 import { Position } from '../shared/components/Position'
 import { EnemyProjectile } from './components/EnemyProjectile'
@@ -50,15 +51,15 @@ function setup(enemies: [typeof SPIDER | typeof CRAWLER, number, number][]) {
   return { pid, shots, play, active }
 }
 
-/** Plays and tells whether a web ever held the player. */
-function wasHeld(
+/** Plays and tells whether a web ever slowed the player. */
+function wasSlowed(
   run: ReturnType<typeof setup>,
   seconds: number,
   steer: (t: number) => Axis
 ) {
-  const held: boolean[] = []
-  run.play(seconds, steer, () => held.push(isStunned(run.pid)))
-  return held.includes(true)
+  const slowed: boolean[] = []
+  run.play(seconds, steer, () => slowed.push(isSlowed(run.pid)))
+  return slowed.includes(true)
 }
 
 // ponytail: the fallback of the worker pool moves entities in this thread
@@ -118,23 +119,23 @@ describe('web flight', () => {
     // ponytail: stands still until the shot. The timer can end one frame late,
     // so the spider is 1 unit inside the range
     const steer = (t: number) => (t < WEB.INTERVAL_S ? { x: 0, z: 0 } : axis)
-    expect(wasHeld(run, 9, steer)).toBe(true)
+    expect(wasSlowed(run, 9, steer)).toBe(true)
   })
 
   it('misses a player who changes direction after the launch', () => {
     const run = setup([[SPIDER, 30, 0]])
     const launch = WEB.INTERVAL_S + WEB.WINDUP_S
     const steer = (t: number) => ({ x: 0, z: t < launch + 0.1 ? 1 : -1 })
-    expect(wasHeld(run, launch + 2, steer)).toBe(false)
+    expect(wasSlowed(run, launch + 2, steer)).toBe(false)
   })
 })
 
-describe('web hold', () => {
-  /** Plays until the web holds the player. */
-  const hold = () => {
+describe('web slow', () => {
+  /** Plays until the web slows the player. */
+  const getHit = () => {
     const run = setup([[SPIDER, 25, 0]])
     const wait = () => {
-      if (isStunned(run.pid)) return
+      if (isSlowed(run.pid)) return
       run.play(DT)
       wait()
     }
@@ -142,27 +143,30 @@ describe('web hold', () => {
     return run
   }
 
-  it('stops the player for LOCK_S and then lets them walk', () => {
-    const run = hold()
+  it('slows the player for SLOW_S, and then gives the speed back', () => {
+    const run = getHit()
     const right = () => ({ x: 1, z: 0 })
-    const from = Position.x[run.pid]
-    run.play(WEB.LOCK_S - 0.1, right)
-    expect(Position.x[run.pid]).toBe(from)
-    run.play(0.3, right)
-    expect(Position.x[run.pid]).toBeGreaterThan(from)
+    const walk = (seconds: number) => {
+      const from = Position.x[run.pid]
+      run.play(seconds, right)
+      return Position.x[run.pid] - from
+    }
+    expect(walk(1)).toBeCloseTo(PLAYER_SPEED * WEB.SLOW_FACTOR, 1)
+    run.play(WEB.SLOW_S - 0.9)
+    expect(walk(1)).toBeCloseTo(PLAYER_SPEED, 1)
   })
 
-  it('cannot hold again during the immunity', () => {
-    const run = hold()
-    run.play(WEB.LOCK_S + 0.1)
-    expect(wasHeld(run, WEB.IMMUNITY_S - 0.2, () => ({ x: 0, z: 0 }))).toBe(
+  it('does not add up or last longer with more webs, then can slow again', () => {
+    const run = getHit()
+    run.play(WEB.SLOW_S + 0.1)
+    expect(wasSlowed(run, WEB.IMMUNITY_S - 0.2, () => ({ x: 0, z: 0 }))).toBe(
       false
     )
-    expect(wasHeld(run, 6, () => ({ x: 0, z: 0 }))).toBe(true)
+    expect(wasSlowed(run, 6, () => ({ x: 0, z: 0 }))).toBe(true)
   })
 
   it('removes the webs on reset, and the pool is full again', () => {
-    const run = hold()
+    const run = getHit()
     run.shots.reset()
     expect(run.active()).toHaveLength(0)
     run.play(WEB.INTERVAL_S + 0.1)

@@ -21,8 +21,9 @@ export interface EnemyProjectileDef {
   SPEED_RATIO: number
   FLIGHT_S: number
   HIT_RADIUS: number
-  /** The player cannot walk for this long. Skills still fire. */
-  LOCK_S: number
-  /** After a lock, the player cannot be locked again for this long */
+  /** Times the walking speed of the player after a hit: 0.3 = 70% slower */
+  SLOW_FACTOR: number
+  SLOW_S: number
+  /** After a slow ends, the player cannot be slowed again for this long */
   IMMUNITY_S: number
 }

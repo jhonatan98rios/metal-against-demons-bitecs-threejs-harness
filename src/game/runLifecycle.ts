@@ -9,7 +9,7 @@ import { createPlayerDeathSystem } from './core/player/deathSystem'
 import { runXpRequirement } from './core/player/levelUpSystem'
 import { grantRunRewards } from './core/player/meta'
 import { getRunStats, refreshRunStats } from './core/player/runStats'
-import { clearStun } from './core/player/stun'
+import { clearSlow } from './core/player/slow'
 import { completePhase } from './core/progress/storage'
 import { DamagePopup } from './core/shared/components/DamagePopup'
 import { Health } from './core/shared/components/Health'
@@ -63,7 +63,7 @@ function resetPlayer(pid: number, health: number) {
   Health.current[pid] = health
   DamagePopup.timer[pid] = 0
   HitEffect.timer[pid] = 0
-  clearStun(pid)
+  clearSlow(pid)
   Position.x[pid] = 30
   Position.y[pid] = 5
   Position.z[pid] = 0

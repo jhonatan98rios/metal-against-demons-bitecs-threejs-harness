@@ -1,7 +1,7 @@
 import type { EnemyProjectileDef } from './types'
 
 /**
- * Web of the spider: does no damage, but holds the player in place.
+ * Web of the spider: does no damage, but makes the player walk slower.
  * Spritesheet: /enemies/web.png (128×32px, 4 cols × 1 row).
  */
 export const WEB: EnemyProjectileDef = {
@@ -22,6 +22,7 @@ export const WEB: EnemyProjectileDef = {
   // straight away from it. Less than that and running straight is safe again
   FLIGHT_S: 6,
   HIT_RADIUS: 2,
-  LOCK_S: 1,
+  SLOW_FACTOR: 0.3,
+  SLOW_S: 2,
   IMMUNITY_S: 3
 }
