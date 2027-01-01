@@ -58,89 +58,34 @@ const DEBUG_BOIDS = false
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** Turns the offset to the player into a unit vector. Zero within `reach`. */
+const pursuitScale = (distToPlayer: number, reach: number) =>
+  distToPlayer <= Math.max(0.01, reach) ? 0 : 1 / distToPlayer
+
 /**
- * Unit vector toward player. Uses pre-computed distance (no sqrt).
- * Zero once the player is within `reach`.
+ * Speed of one axis before the limit: separation, alignment, cohesion, pursuit.
+ * ponytail: plain numbers in and out — an object per enemy per tick fed the
+ * garbage collector, whose pauses dropped frames on phones
  */
-function computePursuitDirection(
-  myX: number,
-  myZ: number,
-  player: { x: number; z: number },
-  distToPlayer: number,
-  reach: number
-): { x: number; z: number } {
-  if (distToPlayer <= Math.max(0.01, reach)) return { x: 0, z: 0 }
-  return {
-    x: (player.x - myX) / distToPlayer,
-    z: (player.z - myZ) / distToPlayer
-  }
-}
-
-/** Normalize alignment+cohesion by neighbor count. Skipped below threshold. */
-function normalizeFlockingForces(
+function axisForce(
   eid: number,
-  myX: number,
-  myZ: number,
-  accumulators: BoidsAccumulators
-): {
-  align: { x: number; z: number }
-  cohesion: { x: number; z: number }
-} {
-  if (accumulators.neighborCount <= MIN_NEIGHBORS) {
-    return {
-      align: { x: 0, z: 0 },
-      cohesion: { x: 0, z: 0 }
-    }
-  }
-  const invCount = 1 / accumulators.neighborCount
-  return {
-    align: {
-      x: accumulators.alignmentX * invCount * Boids.alignmentWeight[eid],
-      z: accumulators.alignmentZ * invCount * Boids.alignmentWeight[eid]
-    },
-    cohesion: {
-      x: (accumulators.cohesionX * invCount - myX) * Boids.cohesionWeight[eid],
-      z: (accumulators.cohesionZ * invCount - myZ) * Boids.cohesionWeight[eid]
-    }
-  }
+  separation: number,
+  alignment: number,
+  cohesion: number,
+  pursuit: number
+): number {
+  return (
+    separation * Boids.separationWeight[eid] +
+    alignment * Boids.alignmentWeight[eid] +
+    cohesion * Boids.cohesionWeight[eid] +
+    pursuit * Boids.pursuitWeight[eid]
+  )
 }
 
-/** Clamp velocity to maxSpeed with squared-magnitude early exit. */
-function clampVelocity(
-  totalX: number,
-  totalZ: number,
-  maxSpd: number
-): { x: number; z: number } {
-  const magSq = totalX * totalX + totalZ * totalZ
-  if (magSq > maxSpd * maxSpd) {
-    const mag = Math.sqrt(magSq)
-    return { x: (totalX / mag) * maxSpd, z: (totalZ / mag) * maxSpd }
-  }
-  return { x: totalX, z: totalZ }
-}
-
-function getVelocityForces(
-  sw: number,
-  pw: number,
-  separation: { x: number; z: number },
-  pursuit: { x: number; z: number },
-  flocking: {
-    align: { x: number; z: number }
-    cohesion: { x: number; z: number }
-  }
-): { x: number; z: number } {
-  return {
-    x:
-      separation.x * sw +
-      flocking.align.x +
-      flocking.cohesion.x +
-      pursuit.x * pw,
-    z:
-      separation.z * sw +
-      flocking.align.z +
-      flocking.cohesion.z +
-      pursuit.z * pw
-  }
+/** What scales a speed down to maxSpeed. 1 when it is already below. */
+function speedLimit(x: number, z: number, maxSpeed: number): number {
+  const magSq = x * x + z * z
+  return magSq > maxSpeed * maxSpeed ? maxSpeed / Math.sqrt(magSq) : 1
 }
 
 // ---------------------------------------------------------------------------
@@ -154,6 +99,13 @@ interface NeighborSearch {
   z: number
   separationRadSq: number
   perceptionRadSq: number
+}
+
+/** Scratch of one tick, reused for every enemy. */
+interface Tick {
+  grid: Grid
+  search: NeighborSearch
+  accumulators: BoidsAccumulators
 }
 
 /** Pushes away from every enemy of the cell inside the separation radius. */
@@ -224,26 +176,30 @@ function accumulateCell(
     accumulateTotals(grid, cell, search, accumulators)
 }
 
-/** Visits the 3x3 cells around the enemy. */
-function accumulateFlockingForces(
+/** Points the reused search at one enemy. */
+function aimSearch(
+  search: NeighborSearch,
   eid: number,
   slot: number,
-  accumulators: BoidsAccumulators,
   grid: Grid,
   attenuation: number
-): NeighborSearch {
-  const x = grid.x[slot]
-  const z = grid.z[slot]
-  const cx = cellCoord(x)
-  const cz = cellCoord(z)
-  const search: NeighborSearch = {
-    slot,
-    cell: cx * GRID_SIZE + cz,
-    x,
-    z,
-    separationRadSq: square(Boids.separationRadius[eid] * attenuation),
-    perceptionRadSq: square(Boids.perceptionRadius[eid] * attenuation)
-  }
+): void {
+  search.slot = slot
+  search.x = grid.x[slot]
+  search.z = grid.z[slot]
+  search.cell = cellCoord(search.x) * GRID_SIZE + cellCoord(search.z)
+  search.separationRadSq = square(Boids.separationRadius[eid] * attenuation)
+  search.perceptionRadSq = square(Boids.perceptionRadius[eid] * attenuation)
+}
+
+/** Visits the 3x3 cells around the enemy. */
+function accumulateFlockingForces(
+  search: NeighborSearch,
+  accumulators: BoidsAccumulators,
+  grid: Grid
+): void {
+  const cx = Math.floor(search.cell / GRID_SIZE)
+  const cz = search.cell % GRID_SIZE
   const lastX = Math.min(GRID_SIZE - 1, cx + 1)
   const lastZ = Math.min(GRID_SIZE - 1, cz + 1)
   // eslint-disable-next-line functional/no-let
@@ -252,68 +208,74 @@ function accumulateFlockingForces(
     for (let iz = Math.max(0, cz - 1); iz <= lastZ; iz++)
       accumulateCell(grid, ix, iz, search, accumulators)
   }
-  return search
 }
 
 // ponytail: enemies processed later in this tick align with the new velocity
 function writeVelocity(
   eid: number,
   { slot, cell }: NeighborSearch,
-  velocity: { x: number; z: number },
+  x: number,
+  z: number,
   grid: Grid
 ): void {
-  grid.sumVx[cell] += velocity.x - grid.vx[slot]
-  grid.sumVz[cell] += velocity.z - grid.vz[slot]
-  Velocity.x[eid] = grid.vx[slot] = velocity.x
-  Velocity.z[eid] = grid.vz[slot] = velocity.z
+  grid.sumVx[cell] += x - grid.vx[slot]
+  grid.sumVz[cell] += z - grid.vz[slot]
+  Velocity.x[eid] = grid.vx[slot] = x
+  Velocity.z[eid] = grid.vz[slot] = z
 }
 
-// ---------------------------------------------------------------------------
+/** Adds the forces up into the new velocity of the enemy. */
+function applyForces(
+  eid: number,
+  { grid, search, accumulators: acc }: Tick,
+  toPlayerX: number,
+  toPlayerZ: number
+): void {
+  const dist = Math.sqrt(toPlayerX * toPlayerX + toPlayerZ * toPlayerZ)
+  const pursuit =
+    pursuitScale(dist, Enemy.extraRadius[eid]) * (1 + Math.min(3, dist / 20))
+  // ponytail: too few neighbors → no alignment and no cohesion
+  const flocks = acc.neighborCount > MIN_NEIGHBORS
+  const share = flocks ? 1 / acc.neighborCount : 0
+  const x = axisForce(
+    eid,
+    acc.separationX,
+    acc.alignmentX * share,
+    flocks ? acc.cohesionX * share - search.x : 0,
+    toPlayerX * pursuit
+  )
+  const z = axisForce(
+    eid,
+    acc.separationZ,
+    acc.alignmentZ * share,
+    flocks ? acc.cohesionZ * share - search.z : 0,
+    toPlayerZ * pursuit
+  )
+  const limit = speedLimit(x, z, Boids.maxSpeed[eid])
+  writeVelocity(eid, search, x * limit, z * limit, grid)
+}
+
 /** Boids with LOD radii + distance-scaled pursuit. Never skips. */
 function processEntity(
   eid: number,
   playerEid: number,
   slot: number,
-  accumulators: BoidsAccumulators,
-  grid: Grid
+  tick: Tick
 ): void {
-  const mx = grid.x[slot],
-    mz = grid.z[slot],
-    distSq =
-      (mx - Position.x[playerEid]) ** 2 + (mz - Position.z[playerEid]) ** 2,
-    ms = Boids.maxSpeed[eid],
-    attenuation = distSq > LOD_MID_SQ ? 0.4 : distSq > LOD_NEAR_SQ ? 0.7 : 1.0
+  const { grid, search, accumulators } = tick
+  const toPlayerX = Position.x[playerEid] - grid.x[slot]
+  const toPlayerZ = Position.z[playerEid] - grid.z[slot]
+  const distSq = toPlayerX * toPlayerX + toPlayerZ * toPlayerZ
+  const attenuation =
+    distSq > LOD_MID_SQ ? 0.4 : distSq > LOD_NEAR_SQ ? 0.7 : 1.0
 
-  const search = accumulateFlockingForces(
-    eid,
-    slot,
-    accumulators,
-    grid,
-    attenuation
-  )
-  const dp = Math.sqrt(distSq),
-    pw = Boids.pursuitWeight[eid] * (1 + Math.min(3, dp / 20))
-  const pursuit = computePursuitDirection(
-    mx,
-    mz,
-    { x: Position.x[playerEid], z: Position.z[playerEid] },
-    dp,
-    Enemy.extraRadius[eid]
-  )
-  const flocking = normalizeFlockingForces(eid, mx, mz, accumulators)
-
-  const sw = Boids.separationWeight[eid]
-  const separation = {
-    x: accumulators.separationX,
-    z: accumulators.separationZ
-  }
-  const forces = getVelocityForces(sw, pw, separation, pursuit, flocking)
-  const velocity = clampVelocity(forces.x, forces.z, ms)
-  writeVelocity(eid, search, velocity, grid)
+  aimSearch(search, eid, slot, grid, attenuation)
+  accumulateFlockingForces(search, accumulators, grid)
+  applyForces(eid, tick, toPlayerX, toPlayerZ)
 
   // ponytail: flip sprite row based on horizontal position relative to player
   const leftRow = Enemy.leftRow[eid]
-  AnimationRow.row[eid] = mx < Position.x[playerEid] ? 1 - leftRow : leftRow
+  AnimationRow.row[eid] = toPlayerX > 0 ? 1 - leftRow : leftRow
 }
 
 // ---------------------------------------------------------------------------
@@ -391,6 +353,15 @@ function runBoidsTick(
     cohesionZ: 0,
     neighborCount: 0
   }
+  const search: NeighborSearch = {
+    slot: 0,
+    cell: 0,
+    x: 0,
+    z: 0,
+    separationRadSq: 0,
+    perceptionRadSq: 0
+  }
+  const tick: Tick = { grid, search, accumulators }
   // eslint-disable-next-line functional/no-let
   for (let i = 0; i < entities.length; i++) {
     const eid = entities[i]
@@ -401,7 +372,7 @@ function runBoidsTick(
     accumulators.cohesionX = 0
     accumulators.cohesionZ = 0
     accumulators.neighborCount = 0
-    processEntity(eid, playerEid, grid.slots[i], accumulators, grid)
+    processEntity(eid, playerEid, grid.slots[i], tick)
     if (DEBUG_BOIDS)
       updateBoidsDebugCounters(debugState, accumulators.neighborCount)
   }

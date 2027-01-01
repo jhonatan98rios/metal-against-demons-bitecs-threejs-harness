@@ -8,8 +8,10 @@ import type { Atmosphere } from '../core/scenarios/atmosphere'
 import { ARENA } from '../core/scenarios/definitions'
 import { Position } from '../core/shared/components/Position'
 
+// ponytail: the composer draws the scene into its own targets, so antialias on
+// the canvas only smooths a full-screen quad — memory and GPU time for nothing
 function createWebGLRenderer(canvas: HTMLCanvasElement) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false })
   // ponytail: false = leave the CSS size to the page. A fixed pixel size would
   // overflow when the window shrinks and inflate innerWidth on phones
   renderer.setSize(window.innerWidth, window.innerHeight, false)

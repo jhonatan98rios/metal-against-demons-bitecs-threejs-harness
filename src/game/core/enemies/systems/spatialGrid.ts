@@ -17,7 +17,9 @@ export function createGrid() {
   return {
     count: new Int32Array(GRID_CELL_COUNT),
     start: new Int32Array(GRID_CELL_COUNT),
-    usedCells: [] as number[],
+    // ponytail: a plain array emptied every tick would be allocated again
+    usedCells: new Int32Array(MAX_ENTITIES),
+    used: 0,
     /** Position in the sorted arrays of the enemy at each query index. */
     slots: new Int32Array(MAX_ENTITIES),
     x: new Float32Array(MAX_ENTITIES),
@@ -57,19 +59,22 @@ export function buildSpatialGrid(
   grid: Grid
 ): void {
   const { count, start, usedCells, slots } = grid
-  for (const cell of usedCells) count[cell] = 0
-  usedCells.length = 0
+  // eslint-disable-next-line functional/no-let
+  for (let i = 0; i < grid.used; i++) count[usedCells[i]] = 0
+  grid.used = 0
 
   // eslint-disable-next-line functional/no-let
   for (let i = 0; i < entities.length; i++) {
     const cell = cellOf(entities[i])
     slots[i] = cell
-    if (count[cell]++ === 0) usedCells.push(cell)
+    if (count[cell]++ === 0) usedCells[grid.used++] = cell
   }
 
   // eslint-disable-next-line functional/no-let
   let next = 0
-  for (const cell of usedCells) {
+  // eslint-disable-next-line functional/no-let
+  for (let i = 0; i < grid.used; i++) {
+    const cell = usedCells[i]
     start[cell] = next
     next += count[cell]
     count[cell] = 0

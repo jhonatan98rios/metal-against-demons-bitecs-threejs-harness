@@ -46,11 +46,6 @@ interface MovementInput {
   dt: number
 }
 
-interface EntityInput {
-  eid: number
-  active: ActiveData
-}
-
 interface PartitionInput {
   entities: Readonly<Uint32Array>
   dt: number
@@ -58,10 +53,6 @@ interface PartitionInput {
   animation: AnimationData | null
   position: MovementData | null
   velocity: VelocityData | null
-}
-
-function isActive(input: EntityInput): boolean {
-  return input.active.isActive[input.eid] !== 0
 }
 
 /**
@@ -97,7 +88,7 @@ export function updateAnimations(input: AnimationInput): void {
  * Integrate velocity into position for a single entity.
  */
 function updateOneMovement(input: MovementInput, eid: number): void {
-  if (!isActive({ eid, active: input.active })) return
+  if (input.active.isActive[eid] === 0) return
 
   input.position.x[eid] += input.velocity.x[eid] * input.dt
   input.position.z[eid] += input.velocity.z[eid] * input.dt

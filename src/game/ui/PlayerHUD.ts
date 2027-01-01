@@ -7,6 +7,8 @@ interface BarElements {
   wrapper: HTMLDivElement
   fill: HTMLDivElement
   label: HTMLSpanElement
+  /** What the bar shows now. */
+  ratio: number
 }
 
 function createBar(color: string): BarElements {
@@ -30,7 +32,9 @@ function createBar(color: string): BarElements {
     width: '100%',
     background: color,
     borderRadius: '2px',
-    transition: 'width 0.15s ease-out'
+    // ponytail: a transform moves on the GPU, a width lays the page out again
+    transformOrigin: 'left',
+    transition: 'transform 0.15s ease-out'
   })
 
   const label = document.createElement('span')
@@ -41,8 +45,24 @@ function createBar(color: string): BarElements {
   })
 
   wrapper.appendChild(fill)
-  return { wrapper, fill, label }
+  return { wrapper, fill, label, ratio: 1 }
 }
+
+// ponytail: update() runs on every frame, and writing even the same text makes
+// the browser lay out and paint the page again
+const setText = (element: HTMLElement, text: string) => {
+  if (element.textContent !== text) element.textContent = text
+}
+
+const setRatio = (bar: BarElements, value: number, max: number) => {
+  const ratio = Math.max(0, Math.min(1, value / max))
+  if (ratio === bar.ratio) return
+  bar.ratio = ratio
+  bar.fill.style.transform = `scaleX(${ratio})`
+}
+
+const healthColor = (ratio: number) =>
+  ratio > 0.5 ? '#4c4' : ratio > 0.25 ? '#ca0' : '#c44'
 
 function createIconButton(
   icon: string,
@@ -171,17 +191,16 @@ export class PlayerHUD {
   update(data: HUDData) {
     const { hp, hpMax, xp, xpNext, level, state } = data
 
-    const hpRatio = Math.max(0, Math.min(1, hp / hpMax))
-    this.hpBar.fill.style.width = `${hpRatio * 100}%`
-    this.hpBar.fill.style.background =
-      hpRatio > 0.5 ? '#4c4' : hpRatio > 0.25 ? '#ca0' : '#c44'
-    this.hpBar.label.textContent = `${Math.ceil(hp)}/${hpMax}`
+    const shownHp = this.hpBar.ratio
+    setRatio(this.hpBar, hp, hpMax)
+    if (this.hpBar.ratio !== shownHp)
+      this.hpBar.fill.style.background = healthColor(this.hpBar.ratio)
+    setText(this.hpBar.label, `${Math.ceil(hp)}/${hpMax}`)
 
-    const xpRatio = Math.max(0, Math.min(1, xp / xpNext))
-    this.xpBar.fill.style.width = `${xpRatio * 100}%`
-    this.xpBar.label.textContent = `${Math.floor(xp)}/${xpNext}`
+    setRatio(this.xpBar, xp, xpNext)
+    setText(this.xpBar.label, `${Math.floor(xp)}/${xpNext}`)
 
-    this.levelLabel.textContent = `Lv.${level}`
+    setText(this.levelLabel, `Lv.${level}`)
 
     if (state !== this.currentState) {
       this.currentState = state

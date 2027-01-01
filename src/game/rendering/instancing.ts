@@ -17,7 +17,8 @@ export function faceCamera(
 ): void {
   const dx = cam.x - x
   const dz = cam.z - z
-  const length = Math.hypot(dx, dz)
+  // ponytail: Math.hypot allocates, and this runs per sprite per frame
+  const length = Math.sqrt(dx * dx + dz * dz)
   out.sin = length > 0 ? dx / length : 0
   out.cos = length > 0 ? dz / length : 1
 }

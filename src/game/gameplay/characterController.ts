@@ -113,8 +113,10 @@ const leaveObstacles = (playerEid: number, obstacles: Obstacle[]) => {
   for (const { x, z, radius } of obstacles) {
     const dx = Position.x[playerEid] - x
     const dz = Position.z[playerEid] - z
-    const distance = Math.hypot(dx, dz)
-    if (distance >= radius || distance === 0) continue
+    // ponytail: runs for every obstacle on every frame, and Math.hypot allocates
+    const distSq = dx * dx + dz * dz
+    if (distSq >= radius * radius || distSq === 0) continue
+    const distance = Math.sqrt(distSq)
     Position.x[playerEid] = x + (dx / distance) * radius
     Position.z[playerEid] = z + (dz / distance) * radius
   }

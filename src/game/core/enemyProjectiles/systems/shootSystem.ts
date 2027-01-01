@@ -9,20 +9,30 @@ import type { EnemyProjectilePool } from '../pool/enemyProjectilePool'
 
 type ShootWorld = World & { playerEid: number }
 
-/** Picks one of the enemies that can shoot from where they are, or -1. */
+const canShoot = (eid: number, player: number, def: EnemyProjectileDef) => {
+  if (Enemy.shoots[eid] === 0) return false
+  const dx = Position.x[eid] - Position.x[player]
+  const dz = Position.z[eid] - Position.z[player]
+  const distSq = dx * dx + dz * dz
+  return distSq >= def.MIN_RANGE ** 2 && distSq <= def.MAX_RANGE ** 2
+}
+
+/**
+ * Picks one of the enemies that can shoot from where they are, or -1.
+ * ponytail: counts first and picks later, without a list — while nobody is in
+ * range this runs on every frame
+ */
 function pickShooter(world: ShootWorld, def: EnemyProjectileDef): number {
   const { playerEid } = world
-  const inRange = [...query(world, [Enemy, Position, Not(Inactive)])].filter(
-    (eid) => {
-      if (Enemy.shoots[eid] === 0) return false
-      const distance = Math.hypot(
-        Position.x[eid] - Position.x[playerEid],
-        Position.z[eid] - Position.z[playerEid]
-      )
-      return distance >= def.MIN_RANGE && distance <= def.MAX_RANGE
-    }
-  )
-  return inRange[Math.floor(Math.random() * inRange.length)] ?? -1
+  const enemies = query(world, [Enemy, Position, Not(Inactive)])
+  const ready = { count: 0 }
+  for (const eid of enemies) if (canShoot(eid, playerEid, def)) ready.count += 1
+  if (ready.count === 0) return -1
+
+  const pick = { left: Math.floor(Math.random() * ready.count) }
+  for (const eid of enemies)
+    if (canShoot(eid, playerEid, def) && pick.left-- === 0) return eid
+  return -1
 }
 
 /** Lets one enemy shoot when the timer is over and the pool has a free shot. */

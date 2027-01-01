@@ -35,6 +35,23 @@ const BUF: ComponentTransfer = {
   }
 }
 
+/**
+ * Below this many entities the main thread does the work itself.
+ * ponytail: one message per worker per frame costs more than the work, and on a
+ * phone it wakes every core while the frame is being drawn
+ */
+const MIN_ENTITIES_FOR_WORKERS = 2000
+
+const processInline = (entities: Readonly<Uint32Array>, dt: number) =>
+  processPartition({
+    entities,
+    dt,
+    active: Active,
+    animation: Animation,
+    position: Position,
+    velocity: Velocity
+  })
+
 export type WorkerPool = {
   update(dt: number): void
   destroy(): void
@@ -74,7 +91,10 @@ function makePoolUpdater(
       asBuffer
     ) as Readonly<Uint32Array>
 
-    if (entities.length === 0) return
+    if (entities.length < MIN_ENTITIES_FOR_WORKERS) {
+      processInline(entities, dt)
+      return
+    }
 
     // ponytail: copy entity IDs into shared buffer once per frame.
     // Workers read partitions via subarray() — zero structured-clone overhead
@@ -130,15 +150,7 @@ function createFallbackPool(world: World): WorkerPool {
   return {
     update(dt: number) {
       const entities = query(world, [Animation, Not(Inactive)])
-
-      processPartition({
-        entities: new Uint32Array(entities),
-        dt,
-        active: Active,
-        animation: Animation,
-        position: Position,
-        velocity: Velocity
-      })
+      processInline(new Uint32Array(entities), dt)
     },
 
     destroy() {
