@@ -47,3 +47,7 @@ docs/
 
 # pi-subagents runtime artifacts
 .pi-subagents/
+
+# Song of the last level: local only until its license is confirmed
+assets/music/enter-the-void.mp3
+.agents/idd/features/last-level-song.md
