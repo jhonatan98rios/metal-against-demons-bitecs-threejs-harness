@@ -18,6 +18,10 @@ The first page of the game: its title over the art of the videos, the levels, th
 - [x] **AC6**: The player level, with its XP, leads to `/player`. Store and Settings have their own buttons.
 - [x] **AC7**: The whole menu fits without vertical scroll on a desktop, on a phone and on a phone on its side. Cards that do not fit side by side scroll sideways.
 - [x] **AC8**: With reduced motion on in the system, sparks and boss stay still.
+- [x] **AC9**: On a phone held upright, the levels are a carousel with one card in the middle, and bars below show how many there are and jump to one. There is no scrollbar.
+- [x] **AC10**: The carousel opens at the next level to play. Its card has a "Play" button and its boss walks, because a phone has no hover.
+- [x] **AC11**: A tap on a card at the edge brings it to the middle; only the card in the middle starts its level.
+- [x] **AC12**: On a phone held upright, the Store button shows the coins of the player.
 
 ## Details
 
@@ -26,6 +30,8 @@ The first page of the game: its title over the art of the videos, the levels, th
 - The art is a frame of `public/videos/phase-1.mp4`, saved as `public/menu/road.jpg`. It is enlarged a little so that the guitarist stays behind the cards.
 - The boss comes from the boss definition of the phase, so a new boss shows up by itself.
 - Colors come from the videos: purple night and orange outline. They are in `app/globals.css`, and the fonts in `app/layout.tsx`, because the pause menu uses them too.
+
+- The query of the carousel (640 px wide at most, upright) is both in `Levels.tsx` and in `menu.module.css`. Keep them equal.
 
 ### Out of Scope
 
@@ -72,6 +78,7 @@ Use glossary anchors to reconnect later maintenance work to the source code that
 | Location                                    | Type      | Description                                     |
 | ------------------------------------------- | --------- | ----------------------------------------------- |
 | `app/menu/Menu.tsx::Menu`                   | component | The page: plates, title, levels and volume.     |
+| `app/menu/Levels.tsx::Levels`               | component | The levels, and the carousel of a phone.        |
 | `app/menu/LevelCard.tsx::LevelCard`         | component | One level, with its map and boss.               |
 | `app/menu/MusicVolume.tsx::MusicVolume`     | component | Volume slider and mute button.                  |
 | `app/menu/menu.module.css`                  | file      | Colors, layout and animations.                  |

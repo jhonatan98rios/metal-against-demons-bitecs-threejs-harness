@@ -287,6 +287,166 @@ a.card:focus-visible .boss {
   filter: brightness(0);
 }
 
+/* Only the carousel of a phone has these */
+.steps,
+.play,
+.coins {
+  display: none;
+}
+
+/* A phone upright: one card at a time. The same query is in `Levels.tsx`. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .menu {
+    /* Exact, so the cards take the height that is left */
+    height: 100dvh;
+    min-height: 32rem;
+    padding-inline: 1rem;
+  }
+
+  /* Level over XP, with the bar on the edge: long numbers need the width */
+  .player {
+    position: relative;
+    flex: 1;
+    grid-template-columns: auto;
+    justify-content: start;
+    row-gap: 0;
+    padding-block: 0 4px;
+    white-space: nowrap;
+  }
+
+  .player .bar {
+    position: absolute;
+    inset: auto 0 0;
+    grid-column: auto;
+    height: 4px;
+  }
+
+  .store {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .plate {
+    padding-inline: 0.75rem;
+  }
+
+  .coins {
+    display: block;
+    color: var(--flame);
+    font-size: 0.875rem;
+  }
+
+  .store:hover .coins {
+    color: inherit;
+  }
+
+  .title {
+    padding: 1rem 0 0.75rem;
+    font-size: min(19.5vw, 11.5dvh);
+  }
+
+  .levels {
+    position: relative;
+    flex: 1 1 0;
+    gap: 0.75rem;
+    min-height: 13rem;
+    max-height: 32rem;
+    margin: 0 -1rem;
+    /* Half of what a card leaves, so the first and the last reach the middle */
+    padding: 0.5rem 11vw;
+    scrollbar-width: none;
+  }
+
+  .levels::-webkit-scrollbar {
+    display: none;
+  }
+
+  .card {
+    flex: 0 0 78vw;
+    height: auto;
+    opacity: 0.55;
+    scroll-snap-stop: always;
+    transform: scale(0.94);
+  }
+
+  /* No lift on a touch: there is no hover to leave */
+  .card.active,
+  a.card.active:hover,
+  a.card.active:focus-visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  .boss {
+    top: 2%;
+    height: 66%;
+  }
+
+  .active:not(.locked) .boss {
+    animation: walk 1s steps(6, jump-none) infinite;
+  }
+
+  .description {
+    min-height: 0;
+  }
+
+  .play {
+    display: block;
+    margin-top: 0.625rem;
+    padding: 0.5rem;
+    background: var(--sun);
+    color: var(--night);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  a.card:active .play {
+    background: var(--flame);
+  }
+
+  .caption {
+    width: 100%;
+  }
+
+  .steps {
+    display: flex;
+    justify-content: center;
+  }
+
+  .steps button {
+    width: 3rem;
+    padding: 1rem 0.25rem;
+  }
+
+  .steps button::before {
+    content: '';
+    display: block;
+    height: 4px;
+    background: rgb(246 227 207 / 30%);
+    transition: background-color 0.2s;
+  }
+
+  .steps button[aria-current='true']::before {
+    background: var(--sun);
+  }
+}
+
+/* A short phone: the boss needs the room more than the description */
+@media (max-width: 640px) and (max-height: 620px) and (orientation: portrait) {
+  .description {
+    display: none;
+  }
+
+  .caption {
+    padding-top: 0;
+  }
+}
+
 /* A phone on its side: little height, so the description gives way */
 @media (max-height: 480px) {
   /* Between the plates, not under them */
@@ -315,6 +475,7 @@ a.card:focus-visible .boss {
   }
 
   .card,
+  .active:not(.locked) .boss,
   a.card:hover .boss,
   a.card:focus-visible .boss {
     animation: none;
