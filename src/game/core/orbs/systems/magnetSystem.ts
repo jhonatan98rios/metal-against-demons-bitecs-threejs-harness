@@ -1,11 +1,10 @@
 import { Not, query, World } from 'bitecs'
 
+import { getRunStats } from '../../player/runStats'
 import { Inactive } from '../../shared/components/Inactive'
 import { Position } from '../../shared/components/Position'
 import { Orb } from '../components/Orb'
 import { ORB } from '../definitions/orb'
-
-const MAGNET_RADIUS_SQ = ORB.MAGNET_RADIUS * ORB.MAGNET_RADIUS
 
 interface OrbWorld extends World {
   playerEid?: number
@@ -14,12 +13,14 @@ interface OrbWorld extends World {
 /** Pulls active orbs toward the player once inside the magnet radius. */
 export function createOrbMagnetSystem(world: World) {
   const w = world as OrbWorld
+  const run = getRunStats(world)
 
   return {
     update(dt: number) {
       const playerEid = w.playerEid
       if (typeof playerEid !== 'number') return
 
+      const radiusSq = (ORB.MAGNET_RADIUS * run.pickupRadius) ** 2
       const px = Position.x[playerEid]
       const pz = Position.z[playerEid]
       const orbs = query(world, [
@@ -35,7 +36,7 @@ export function createOrbMagnetSystem(world: World) {
         const dz = pz - Position.z[eid]
         const distSq = dx * dx + dz * dz
 
-        if (distSq > MAGNET_RADIUS_SQ || distSq === 0) continue
+        if (distSq > radiusSq || distSq === 0) continue
 
         const dist = Math.sqrt(distSq)
         const step = Math.min(ORB.MAGNET_SPEED * dt, dist)

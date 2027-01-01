@@ -8,23 +8,13 @@ import {
   runCoins,
   runTotalXp,
   savePlayerState,
-  spendMoney,
-  upgradeAttribute
+  spendMoney
 } from './meta'
 
 const DEFAULTS = {
   level: 1,
   experience: 0,
-  money: 0,
-  upgradePoints: 0,
-  attributes: {
-    health: 100,
-    baseDamage: 1,
-    attackSpeed: 1,
-    attackRange: 1,
-    movementSpeed: 1,
-    luck: 1
-  }
+  money: 0
 }
 
 const makeStorage = () => {
@@ -52,16 +42,12 @@ describe('player meta-progression state', () => {
     state.level = 4
     state.experience = 250
     state.money = 120
-    state.upgradePoints = 3
-    state.attributes.health = 150
     savePlayerState(state)
     expect(loadPlayerState()).toEqual({
       ...DEFAULTS,
       level: 4,
       experience: 250,
-      money: 120,
-      upgradePoints: 3,
-      attributes: { ...DEFAULTS.attributes, health: 150 }
+      money: 120
     })
   })
 
@@ -92,12 +78,11 @@ describe('level ups', () => {
 
   afterEach(() => vi.unstubAllGlobals())
 
-  it('addExperience levels up at 10x thresholds and grants a point each', () => {
+  it('addExperience levels up at 10x thresholds', () => {
     const state = loadPlayerState()
     addExperience(state, 1200)
     expect(state.level).toBe(2)
     expect(state.experience).toBe(200)
-    expect(state.upgradePoints).toBe(1)
     expect(loadPlayerState().level).toBe(2)
   })
 
@@ -106,7 +91,6 @@ describe('level ups', () => {
     addExperience(state, 10000)
     expect(state.level).toBe(5)
     expect(state.experience).toBe(1875)
-    expect(state.upgradePoints).toBe(4)
   })
 
   it('runTotalXp sums run thresholds plus current progress', () => {
@@ -142,38 +126,5 @@ describe('run rewards and spending', () => {
       experience: 150,
       money: 18
     })
-  })
-})
-
-describe('upgradeAttribute', () => {
-  beforeEach(stubStorage)
-
-  afterEach(() => vi.unstubAllGlobals())
-
-  it('spends a point and persists', () => {
-    const state = loadPlayerState()
-    state.upgradePoints = 2
-    upgradeAttribute(state, 'health')
-    expect(state.upgradePoints).toBe(1)
-    expect(state.attributes.health).toBe(120)
-    expect(loadPlayerState().attributes.health).toBe(120)
-  })
-
-  it('adds 0.2 per point for non-health attributes', () => {
-    const state = loadPlayerState()
-    state.upgradePoints = 3
-    upgradeAttribute(state, 'baseDamage')
-    upgradeAttribute(state, 'movementSpeed')
-    upgradeAttribute(state, 'baseDamage')
-    expect(state.attributes.baseDamage).toBe(1.4)
-    expect(state.attributes.movementSpeed).toBe(1.2)
-  })
-
-  it('does nothing without points', () => {
-    const state = loadPlayerState()
-    upgradeAttribute(state, 'luck')
-    expect(state.upgradePoints).toBe(0)
-    expect(state.attributes.luck).toBe(1)
-    expect(loadPlayerState().attributes.luck).toBe(1)
   })
 })

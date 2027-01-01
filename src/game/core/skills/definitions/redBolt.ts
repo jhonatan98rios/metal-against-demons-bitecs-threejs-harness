@@ -27,7 +27,7 @@ import {
   releasePoolProjectiles
 } from '../../projectiles/systems/despawnSystem'
 import type { ProjectileSpriteConfig } from '../../projectiles/pool/projectilePool'
-import { loadPlayerState } from '../../player/meta'
+import { boostSkill, getRunStats, loadRunStats } from '../../player/runStats'
 
 // bat_attack_1.png: 96×48, 2 frames in a single row (48×48 each)
 const BAT_SPRITE: ProjectileSpriteConfig = {
@@ -136,7 +136,7 @@ function createSpiralPool(
 function createSpiralSpawnSystem(
   world: World,
   pool: ReturnType<typeof createSpiralPool>,
-  ttl: number
+  getTtl: () => number
 ) {
   // eslint-disable-next-line functional/no-let
   let accumS = 0
@@ -155,7 +155,7 @@ function createSpiralSpawnSystem(
       const playerEid = (world as { playerEid?: number }).playerEid
       if (playerEid === undefined) return
 
-      pool.acquire(Position.x[playerEid], Position.z[playerEid], ttl)
+      pool.acquire(Position.x[playerEid], Position.z[playerEid], getTtl())
     }
   }
 }
@@ -246,19 +246,20 @@ function applyStatOverrides(world: World, stats: SpiralStats) {
 
 function createRedBoltSkill(world: World, _playerEid: number, level: number) {
   const pool = createSpiralPool(world, 200, BAT_SPRITE)
-  // ponytail: attackRange is meta, fixed per run — read once at creation
-  const ttl =
-    PROJECTILE_TTL * loadPlayerState().attributes.attackRange * BAT_TTL_MULT
-  const spawn = createSpiralSpawnSystem(world, pool, ttl)
+  const run = getRunStats(world)
+  const getTtl = () => PROJECTILE_TTL * run.attackRange * BAT_TTL_MULT
+  const spawn = createSpiralSpawnSystem(world, pool, getTtl)
   const movement = createSpiralMovementSystem(world)
   getCollisionSystem(world).registerPool(2, (eid) => pool.release(eid))
   const despawn = createDespawnSystem(world, 2, (eid) => pool.release(eid))
 
+  const statsAt = (lvl: number) =>
+    boostSkill(accumulateUpgrades(lvl), run, 'vampireHordeDamage')
   // eslint-disable-next-line functional/no-let
-  let currentStats = accumulateUpgrades(level)
+  let currentStats = statsAt(level)
 
   function applyLevel(lvl: number): void {
-    currentStats = accumulateUpgrades(lvl)
+    currentStats = statsAt(lvl)
     spawn.setInterval(currentStats.interval)
     applyStatOverrides(world, currentStats)
   }
@@ -292,10 +293,14 @@ function createRedBoltSkill(world: World, _playerEid: number, level: number) {
 }
 
 function getRedBoltDetail(lvl: number): string {
-  const stats = accumulateUpgrades(lvl)
+  const stats = boostSkill(
+    accumulateUpgrades(lvl),
+    loadRunStats(),
+    'vampireHordeDamage'
+  )
   const lines = [
     `Fires crimson bolts that spiral outward from you.`,
-    `Damage: ${stats.damage}`,
+    `Damage: ${Number(stats.damage.toFixed(2))}`,
     `Tangential: ${stats.angularSpeed} u/s`,
     `Radius growth: ${stats.radialSpeed} u/s`,
     `Interval: ${stats.interval.toFixed(2)}s`

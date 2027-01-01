@@ -2,6 +2,7 @@ import { addComponent, addEntity, World } from 'bitecs'
 
 import { Player } from './components'
 import { runXpRequirement } from './levelUpSystem'
+import { getRunStats } from './runStats'
 
 import { Active } from '../shared/components/Active'
 import { Health } from '../shared/components/Health'
@@ -32,9 +33,10 @@ const addPlayerComponents = (world: World, eid: number) => {
   })
 }
 
-const setupHealth = (eid: number) => {
-  Health.current[eid] = 100
-  Health.max[eid] = 100
+const setupHealth = (world: World, eid: number) => {
+  const { health } = getRunStats(world)
+  Health.current[eid] = health
+  Health.max[eid] = health
 }
 
 const setupPosition = (eid: number) => {
@@ -99,7 +101,7 @@ export function createPlayer(world: World) {
   setupActive(playerEid)
 
   setupXP(playerEid)
-  setupHealth(playerEid)
+  setupHealth(world, playerEid)
   setupPosition(playerEid)
   setupVelocity(playerEid)
 

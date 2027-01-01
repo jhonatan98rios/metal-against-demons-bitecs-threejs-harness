@@ -35,7 +35,7 @@ Show the store as a 3D music shop in hell, with the 12 items for sale standing o
 
 ### Out of Scope
 
-- Gameplay effects of the items (see `store-upgrade-modal.md`).
+- Gameplay effects of the items (see `store-item-effects.md`).
 - Walking around the store, sounds and a shopkeeper.
 
 ---

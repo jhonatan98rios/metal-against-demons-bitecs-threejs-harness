@@ -12,7 +12,7 @@ Create a player BitECS entity with all required components (Health, Position, Ve
 
 - [x] **AC1**: `createPlayer(world)` creates a new entity via `addEntity`.
 - [x] **AC2**: Adds `Player`, `Health`, `Position`, `Velocity`, `Renderable`, `Sprite`, `Animation`, `AnimationRow` components.
-- [x] **AC3**: Defaults: Health 20/20, Position (30,5,0), Velocity (0,0), Renderable=1.
+- [x] **AC3**: Defaults: Health from `loadRunStats()` (100/100 without upgrades), Position (30,5,0), Velocity (0,0), Renderable=1.
 - [x] **AC4**: Sprite points to `/player/spritesheet.png`, 4 cols × 4 rows, frame 4×8 units.
 - [x] **AC5**: Animation defaults: currentFrame=0, fps=8, loop frames 0-3.
 - [x] **AC6**: `AnimationRow.row` initialized to 0 (idle left).

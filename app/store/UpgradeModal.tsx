@@ -1,4 +1,8 @@
-import { MAX_ITEM_LEVEL, type StoreItem } from '@/src/game/core/store/upgrades'
+import {
+  MAX_ITEM_LEVEL,
+  formatItemBonus,
+  type StoreItem
+} from '@/src/game/core/store/upgrades'
 
 // ponytail: 53 lines > the 50-line rule, but prettier expands these className strings
 // into one line each; a real modal can't fit in 50. Scope-disable just this component.
@@ -36,7 +40,8 @@ export function UpgradeModal({
           {item.description}
         </p>
         <p className="mt-2 font-serif text-sm text-orange-400">
-          {maxed ? 'Efeito' : 'Upgrade'}: {item.effect}
+          {item.effect}: {formatItemBonus(item, level)}
+          {maxed ? '' : ` → ${formatItemBonus(item, level + 1)}`}
         </p>
         <div className="mt-4 flex items-center justify-between">
           <span className="font-serif text-sm text-amber-100">

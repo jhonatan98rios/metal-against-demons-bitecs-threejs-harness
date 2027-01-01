@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { World } from 'bitecs'
 
 import type { Obstacle } from '../core/scenarios/atmosphere'
+import { getRunStats } from '../core/player/runStats'
 import { ARENA } from '../core/scenarios/definitions'
 import { Position } from '../core/shared/components/Position'
 import { Velocity } from '../core/shared/components/Velocity'
@@ -156,6 +157,7 @@ export function createCharacterController(
   obstacles: Obstacle[] = []
 ) {
   const controllerWorld = world as ControllerWorld
+  const run = getRunStats(world)
 
   return {
     update(delta: number) {
@@ -172,7 +174,7 @@ export function createCharacterController(
 
       setAnimationRowFromAxis(playerEid, axis)
 
-      movePlayer(playerEid, axis, speed, delta)
+      movePlayer(playerEid, axis, speed * run.movementSpeed, delta)
       leaveObstacles(playerEid, obstacles)
 
       const velocity = new THREE.Vector3(axis.x, 0, axis.z)

@@ -5,6 +5,7 @@ import {
   DamagePopup,
   DAMAGE_POPUP_DURATION_S
 } from '../../shared/components/DamagePopup'
+import { getRunStats } from '../../player/runStats'
 import { Enemy } from '../components/Enemy'
 import { Health } from '../../shared/components/Health'
 import { HitEffect } from '../../shared/components/HitEffect'
@@ -18,8 +19,16 @@ interface PlayerDamageWorld extends World {
   playerEid?: number
 }
 
+function hurtPlayer(playerEid: number, damage: number) {
+  Health.current[playerEid] -= damage
+  HitEffect.timer[playerEid] = 0.15
+  DamagePopup.timer[playerEid] = DAMAGE_POPUP_DURATION_S
+  DamagePopup.damage[playerEid] = damage
+}
+
 export function createPlayerDamageSystem(world: World) {
   const w = world as PlayerDamageWorld
+  const run = getRunStats(world)
   const cooldowns = new Map<number, number>()
 
   return {
@@ -55,11 +64,9 @@ export function createPlayerDamageSystem(world: World) {
           continue
         }
 
-        Health.current[playerEid] -= Enemy.damage[eid]
-        HitEffect.timer[playerEid] = 0.15
-        DamagePopup.timer[playerEid] = DAMAGE_POPUP_DURATION_S
-        DamagePopup.damage[playerEid] = Enemy.damage[eid]
         cooldowns.set(eid, COOLDOWN_S)
+        // ponytail: a dodged hit still puts the enemy on cooldown
+        if (Math.random() >= run.dodge) hurtPlayer(playerEid, Enemy.damage[eid])
       }
     }
   }

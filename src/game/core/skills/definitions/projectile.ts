@@ -12,7 +12,7 @@ import {
   releasePoolProjectiles
 } from '../../projectiles/systems/despawnSystem'
 import { Projectile } from '../../projectiles/components/Projectile'
-import { loadPlayerState } from '../../player/meta'
+import { boostSkill, getRunStats, loadRunStats } from '../../player/runStats'
 import type { World } from 'bitecs'
 
 // sound_attack_1.png: 104×26, 4 frames in a single row (26×26 each)
@@ -69,13 +69,13 @@ function setupProjectileSystems(
   world: World,
   state: ProjectileStats,
   initialSpeed: number,
-  ttl: number
+  getTtl: () => number
 ) {
   const pool = createProjectilePool(world, 200, SOUND_SPRITE)
   const poolAcquire = pool.acquire.bind(pool)
 
   const acquire = (x: number, z: number, vx: number, vz: number): number => {
-    const eid = poolAcquire(x, z, vx, vz, ttl)
+    const eid = poolAcquire(x, z, vx, vz, getTtl())
     if (eid >= 0) {
       Projectile.damage[eid] = state.damage
     }
@@ -105,18 +105,17 @@ function createProjectileSkill(
     interval: BASE_INTERVAL
   }
 
-  // ponytail: attackRange is meta, fixed per run — read once at creation
-  const ttl =
-    BASE_TTL * loadPlayerState().attributes.attackRange * SOUND_TTL_MULT
+  const run = getRunStats(world)
+  const getTtl = () => BASE_TTL * run.attackRange * SOUND_TTL_MULT
   const { spawn, despawn, clear } = setupProjectileSystems(
     world,
     state,
     BASE_SPEED,
-    ttl
+    getTtl
   )
 
   function applyLevel(lvl: number): void {
-    const stats = accumulateUpgrades(lvl)
+    const stats = boostSkill(accumulateUpgrades(lvl), run, 'holyBoltDamage')
     state.damage = stats.damage
     state.speed = stats.speed
     state.interval = stats.interval
@@ -139,10 +138,14 @@ function createProjectileSkill(
 }
 
 function getProjectileDetail(lvl: number): string {
-  const stats = accumulateUpgrades(lvl)
+  const stats = boostSkill(
+    accumulateUpgrades(lvl),
+    loadRunStats(),
+    'holyBoltDamage'
+  )
   const lines = [
     `Fires a holy bolt at the nearest enemy.`,
-    `Damage: ${stats.damage}`,
+    `Damage: ${Number(stats.damage.toFixed(2))}`,
     `Speed: ${stats.speed}`,
     `Interval: ${stats.interval.toFixed(2)}s`
   ]

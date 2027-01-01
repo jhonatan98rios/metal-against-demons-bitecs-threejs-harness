@@ -27,7 +27,7 @@ Remove small gameplay defects: unfair spawns, a map without limits, a level-up t
 
 - Walls, props or other visible arena borders.
 - Clamping enemies to the arena. They follow the player, who is clamped.
-- Store items and player attributes without a gameplay effect. That is intentional for now.
+- Gameplay effects of store items and player attributes (see `store-item-effects.md`).
 
 ---
 

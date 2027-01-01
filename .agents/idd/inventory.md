@@ -57,7 +57,7 @@ QA tooling. No backend, API routes or database.
 
 | Name          | Path                                  | Type          | Notes                                              |
 | ------------- | ------------------------------------- | ------------- | -------------------------------------------------- |
-| `PlayerState` | `src/game/core/player/meta.ts`        | Saved state   | Level, XP, coins, points, attributes.              |
+| `PlayerState` | `src/game/core/player/meta.ts`        | Saved state   | Level, XP, coins.                                  |
 | `StoreItem`   | `src/game/core/store/upgrades.ts`     | Static data   | 12 items, up to level 10 each.                     |
 | `PhaseDef`    | `src/game/core/phases/definitions.ts` | Static data   | Boss or enemy count, active limit, spawn interval. |
 | Components    | `src/game/core/*/components/`         | ECS component | Shared typed arrays indexed by entity.             |

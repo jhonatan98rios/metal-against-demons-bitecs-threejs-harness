@@ -2,8 +2,9 @@
  * Persistent player meta-progression.
  *
  * Roguelite core: dying makes the player stronger, so this state survives
- * runs (level, XP, money, attributes). Single repository module — all
- * persistence goes through here, swap localStorage for a backend later.
+ * runs (level, XP, money). What they give is in `runStats.ts`.
+ * Single repository module — all persistence goes through here, swap
+ * localStorage for a backend later.
  */
 import { runXpRequirement } from './levelUpSystem'
 import { APPARITION } from '../enemies/definitions/apparition'
@@ -11,59 +12,23 @@ import { CRAWLER } from '../enemies/definitions/crawler'
 
 const STORAGE_KEY = 'mad-player'
 
-export type Attribute =
-  | 'health'
-  | 'baseDamage'
-  | 'attackSpeed'
-  | 'attackRange'
-  | 'movementSpeed'
-  | 'luck'
-
 export interface PlayerState {
   level: number
   experience: number
   money: number
-  upgradePoints: number
-  attributes: Record<Attribute, number>
 }
 
 const createDefaultState = (): PlayerState => ({
   level: 1,
   experience: 0,
-  money: 0,
-  upgradePoints: 0,
-  // ponytail: baselines mirror live game values (Health 100, dmg 1, speed 1)
-  attributes: {
-    health: 100,
-    baseDamage: 1,
-    attackSpeed: 1,
-    attackRange: 1,
-    movementSpeed: 1,
-    luck: 1
-  }
+  money: 0
 })
-
-// Upgrade step per point: health is chunky, the rest scale softly
-const ATTRIBUTE_STEPS: Record<Attribute, number> = {
-  health: 20,
-  baseDamage: 0.2,
-  attackSpeed: 0.2,
-  attackRange: 0.2,
-  // ponytail: stored as 1 base — apply movementSpeed * 20 to gameplay
-  movementSpeed: 0.2,
-  luck: 0.2
-}
 
 // ponytail: merge-with-defaults tolerates missing fields; strict schema later
 const normalize = (raw: unknown): PlayerState => {
   if (typeof raw !== 'object' || raw === null) return createDefaultState()
   const partial = raw as Partial<PlayerState>
-  const defaults = createDefaultState()
-  return {
-    ...defaults,
-    ...partial,
-    attributes: { ...defaults.attributes, ...partial.attributes }
-  }
+  return { ...createDefaultState(), ...partial }
 }
 
 export function loadPlayerState(): PlayerState {
@@ -83,11 +48,10 @@ export function savePlayerState(state: PlayerState): void {
 
 export function addExperience(state: PlayerState, amount: number): void {
   state.experience += amount
-  // ponytail: while handles multi-level-ups from big rewards; +1 point each
+  // ponytail: while handles multi-level-ups from big rewards
   while (state.experience >= xpToNextLevel(state.level)) {
     state.experience -= xpToNextLevel(state.level)
     state.level += 1
-    state.upgradePoints += 1
   }
   savePlayerState(state)
 }
@@ -126,28 +90,19 @@ export function runCoins(runXp: number): number {
 }
 
 // Interface between a finished run and meta progression — rewards the attempt
-export function grantRunRewards(runLevel: number, runCurrentXp: number): void {
+export function grantRunRewards(
+  runLevel: number,
+  runCurrentXp: number,
+  coinMultiplier = 1
+): void {
   const state = loadPlayerState()
-  const total = runTotalXp(runLevel, runCurrentXp)
+  // ponytail: luck makes orbs worth fractions of XP — save whole numbers
+  const total = Math.round(runTotalXp(runLevel, runCurrentXp))
   addExperience(state, total)
-  addMoney(state, runCoins(total))
+  addMoney(state, Math.round(runCoins(total) * coinMultiplier))
 }
 
 // Level curve: 1000, 1500, 2250, ... — 10x the in-run curve (100, 150, ...)
 export function xpToNextLevel(level: number): number {
   return Math.round(1000 * 1.5 ** (level - 1))
-}
-
-export function upgradeAttribute(
-  state: PlayerState,
-  attribute: Attribute
-): void {
-  if (state.upgradePoints <= 0) return
-  state.upgradePoints -= 1
-  // ponytail: round to 1 decimal — 0.2 steps drift in float otherwise
-  state.attributes[attribute] =
-    Math.round(
-      (state.attributes[attribute] + ATTRIBUTE_STEPS[attribute]) * 10
-    ) / 10
-  savePlayerState(state)
 }

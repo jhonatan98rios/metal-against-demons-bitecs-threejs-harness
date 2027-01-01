@@ -27,7 +27,7 @@ import {
 } from '../../projectiles/systems/despawnSystem'
 import { Projectile } from '../../projectiles/components/Projectile'
 import type { ProjectileSpriteConfig } from '../../projectiles/pool/projectilePool'
-import { loadPlayerState } from '../../player/meta'
+import { boostSkill, getRunStats, loadRunStats } from '../../player/runStats'
 
 // lightning_1.png: 1296×176, 8 frames in a single row (162×176 each)
 const LIGHTNING_SPRITE: ProjectileSpriteConfig = {
@@ -279,10 +279,8 @@ function accumulateUpgrades(level: number): LightningStats {
 
 function createLightningSkill(world: World, _playerEid: number, level: number) {
   const pool = createStrikePool(world, POOL_SIZE, LIGHTNING_SPRITE)
-  // ponytail: attackRange is meta, fixed per run — read once at creation
-  const rangeMult = loadPlayerState().attributes.attackRange
+  const run = getRunStats(world)
   const stats = accumulateUpgrades(level)
-  stats.range *= rangeMult
 
   const spawn = createStrikeSpawnSystem(world, pool, stats)
   const despawn = createDespawnSystem(world, POOL_ID, (eid) =>
@@ -290,10 +288,10 @@ function createLightningSkill(world: World, _playerEid: number, level: number) {
   )
 
   function applyLevel(lvl: number): void {
-    const next = accumulateUpgrades(lvl)
+    const next = boostSkill(accumulateUpgrades(lvl), run, 'skyfallDamage')
     stats.damage = next.damage
     stats.interval = next.interval
-    stats.range = next.range * rangeMult
+    stats.range = next.range * run.attackRange
   }
 
   applyLevel(level)
@@ -313,11 +311,12 @@ function createLightningSkill(world: World, _playerEid: number, level: number) {
 }
 
 function getLightningDetail(lvl: number): string {
-  const stats = accumulateUpgrades(lvl)
+  const run = loadRunStats()
+  const stats = boostSkill(accumulateUpgrades(lvl), run, 'skyfallDamage')
   const lines = [
     `Calls a bolt down on the second nearest enemy, shocking all foes in its blast.`,
-    `Damage: ${stats.damage}`,
-    `Range: ${stats.range}`,
+    `Damage: ${Number(stats.damage.toFixed(2))}`,
+    `Range: ${Number((stats.range * run.attackRange).toFixed(1))}`,
     `Interval: ${stats.interval.toFixed(2)}s`
   ]
   const upg = UPGRADES.find((u) => u.level === lvl)

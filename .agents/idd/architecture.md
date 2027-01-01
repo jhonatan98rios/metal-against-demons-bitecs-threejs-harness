@@ -12,7 +12,7 @@ saved in `localStorage`.
 
 - Mode: brownfield
 - Source: discovery
-- Last Updated: 2026-12-24
+- Last Updated: 2026-12-30
 
 ## Projects
 
@@ -31,11 +31,10 @@ saved in `localStorage`.
   orbs, and each level offers a skill choice.
 - Three skills with upgrades: projectile, red bolt and lightning.
 - Top-down and first-person cameras; keyboard, mouse and touch controls.
-- Meta progression: XP, coins, attribute points and store items are kept between
+- Meta progression: XP, coins, level and store items are kept between
   runs.
-- **Intentional for now:** store items have no gameplay effect, and of the
-  player attributes only `attackRange` has one. Do not wire them without a
-  request from the user.
+- Player attributes go up a little with each player level, for free, and more
+  with store items. `loadRunStats()` adds both to the base stats; see `features/store-item-effects.md`.
 
 ## Runtime Topology
 
@@ -59,7 +58,7 @@ death → level up → victory. Rendering and the HUD run in every state.
 
 | Name                 | Type           | Used By                             | Notes                                 |
 | -------------------- | -------------- | ----------------------------------- | ------------------------------------- |
-| `mad-player`         | `localStorage` | `src/game/core/player/meta.ts`      | Level, XP, coins, points, attributes. |
+| `mad-player`         | `localStorage` | `src/game/core/player/meta.ts`      | Level, XP, coins.                     |
 | `mad-progress`       | `localStorage` | `src/game/core/progress/storage.ts` | Index of the highest completed phase. |
 | `mad-store-upgrades` | `localStorage` | `src/game/core/store/upgrades.ts`   | Level of each store item.             |
 | `mad-intro-seen`     | `localStorage` | `src/game/core/progress/storage.ts` | `true` after the opening video ends.  |

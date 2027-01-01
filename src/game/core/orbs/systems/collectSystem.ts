@@ -1,5 +1,6 @@
 import { Not, query, World } from 'bitecs'
 
+import { getRunStats } from '../../player/runStats'
 import { Inactive } from '../../shared/components/Inactive'
 import { Position } from '../../shared/components/Position'
 import { XP } from '../../shared/components/XP'
@@ -18,6 +19,7 @@ export function createOrbCollectSystem(
   release: (eid: number) => void
 ) {
   const w = world as OrbWorld
+  const run = getRunStats(world)
 
   return {
     update() {
@@ -39,7 +41,7 @@ export function createOrbCollectSystem(
         const dz = pz - Position.z[eid]
         if (dx * dx + dz * dz > COLLECT_RADIUS_SQ) continue
 
-        XP.current[playerEid] += Orb.xpValue[eid]
+        XP.current[playerEid] += Orb.xpValue[eid] * run.luck
         release(eid)
       }
     },
@@ -50,7 +52,7 @@ export function createOrbCollectSystem(
       if (typeof playerEid !== 'number') return
 
       for (const eid of [...query(world, [Orb, Not(Inactive)])]) {
-        XP.current[playerEid] += Orb.xpValue[eid]
+        XP.current[playerEid] += Orb.xpValue[eid] * run.luck
         release(eid)
       }
     }

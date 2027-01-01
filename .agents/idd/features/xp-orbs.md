@@ -37,7 +37,7 @@ the player and grants its carried `Enemy.xpValue` XP when collected.
 
 ### Out of Scope
 
-- Magnet/pickup radius upgrades, the `luck` attribute, orb XP multipliers, or skill-driven pickup.
+- Skill-driven pickup. The pickup radius item and the XP bonus of `luck` are in `store-item-effects.md`.
 - Orb tiers (small/large/value classes), bobbing/pulse animation, sounds, floating "+XP" popups.
 - Pulling leftover orbs on screen at victory. Their XP is granted (see `run-lifecycle.md`).
 - Fixing the pre-existing worker-pool quirk described under Risks.

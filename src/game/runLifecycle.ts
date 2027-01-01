@@ -1,3 +1,5 @@
+import type { World } from 'bitecs'
+
 import type { createEnemyPool } from './core/enemies/pool/enemyPool'
 import type { createEnemySpawnSystem } from './core/enemies/systems/spawnSystem'
 import type { createOrbPool } from './core/orbs/pool/orbPool'
@@ -5,6 +7,7 @@ import { PHASES } from './core/phases/definitions'
 import { createPlayerDeathSystem } from './core/player/deathSystem'
 import { runXpRequirement } from './core/player/levelUpSystem'
 import { grantRunRewards } from './core/player/meta'
+import { getRunStats, refreshRunStats } from './core/player/runStats'
 import { completePhase } from './core/progress/storage'
 import { DamagePopup } from './core/shared/components/DamagePopup'
 import { Health } from './core/shared/components/Health'
@@ -18,13 +21,17 @@ import { createVictorySystem } from './systems/victorySystem'
 
 // ponytail: roguelite rewards the attempt — grant run XP on win AND death
 export function wireRunEndings(
-  world: { playerEid: number },
+  world: World & { playerEid: number },
   gameState: ReturnType<typeof createGameStateSystem>,
   phaseIndex: number,
   collectOrbs: () => void
 ) {
   const grant = (onEnd: () => void) => () => {
-    grantRunRewards(XP.level[world.playerEid], XP.current[world.playerEid])
+    grantRunRewards(
+      XP.level[world.playerEid],
+      XP.current[world.playerEid],
+      getRunStats(world).coins
+    )
     onEnd()
   }
   const finish = grant(() => {
@@ -49,8 +56,9 @@ export function wireRunEndings(
   }
 }
 
-function resetPlayer(pid: number) {
-  Health.current[pid] = Health.max[pid]
+function resetPlayer(pid: number, health: number) {
+  Health.max[pid] = health
+  Health.current[pid] = health
   DamagePopup.timer[pid] = 0
   HitEffect.timer[pid] = 0
   Position.x[pid] = 30
@@ -77,8 +85,13 @@ export function giveStartingSkills(
 }
 
 /** Puts the world back to the first frame of a run, without a page reload. */
-export function restartRun(world: { playerEid: number }, parts: RunParts) {
-  resetPlayer(world.playerEid)
+export function restartRun(
+  world: World & { playerEid: number },
+  parts: RunParts
+) {
+  // ponytail: before the skills, which read the stats when they start
+  refreshRunStats(world)
+  resetPlayer(world.playerEid, getRunStats(world).health)
   parts.enemyPool.releaseAll()
   parts.enemySpawn.reset()
   parts.orbPool.releaseAll()

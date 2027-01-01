@@ -26,7 +26,7 @@ Show an intermediate modal with the item's description before spending coins, so
 
 ### Out of Scope
 
-- Gameplay effects of the items. Intentional for now: buying only raises the item level.
+- Gameplay effects of the items (see `store-item-effects.md`). The modal only shows the bonus now and after the purchase.
 - No animated transitions beyond a single Tailwind class.
 - No sound, no multi-item selection, no "recently viewed" history.
 - No server-side purchase flow — coins come from `player.money` only.
