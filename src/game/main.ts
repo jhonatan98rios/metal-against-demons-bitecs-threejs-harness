@@ -6,6 +6,7 @@ import { createBoidsSystem } from './core/enemies/systems/boidsSystem'
 import { createEnemyDeathSystem } from './core/enemies/systems/deathSystem'
 import { createPlayerDamageSystem } from './core/enemies/systems/playerDamageSystem'
 import { createPhaseSpawnSystem } from './core/enemies/systems/spawnSystem'
+import { createEnemyProjectiles } from './core/enemyProjectiles'
 import { ORB } from './core/orbs/definitions/orb'
 import { createOrbPool } from './core/orbs/pool/orbPool'
 import { createOrbMagnetSystem } from './core/orbs/systems/magnetSystem'
@@ -22,6 +23,8 @@ import { createRenderSystem } from './rendering/createRenderSystem'
 import { createCameraSystem } from './systems/cameraSystem'
 import { createCameraSwitcher } from './ui/cameraSwitcher'
 import { createFirstPersonOverlay } from './ui/FirstPersonOverlay'
+import { PLAYER_SPEED } from './core/player/runStats'
+import { isSlowed } from './core/player/slow'
 import { createLevelUpSystem } from './core/player/levelUpSystem'
 import { enterFullscreen, onFullscreenExit } from './ui/fullscreen'
 import { PlayerHUD } from './ui/PlayerHUD'
@@ -88,6 +91,7 @@ function tickGameplay(systems: GameSystems, stateEid: number, dt: number) {
   systems.skillManager.update(dt)
   systems.collision.update()
   systems.animation.update(dt)
+  systems.enemyProjectiles.update(dt)
   systems.playerDamage.update(dt)
   systems.death.update()
   systems.orbMagnet.update(dt)
@@ -124,7 +128,8 @@ function tickVisuals(
   // ponytail: hide hands unless actually playing — menus must own the screen
   fpOverlay.update(
     systems.camera.isFirstPerson() &&
-      GameState.status[stateEid] === STATES.PLAYING
+      GameState.status[stateEid] === STATES.PLAYING,
+    isSlowed(playerEid)
   )
 
   if (hud) {
@@ -288,6 +293,7 @@ function createRun(world: ReturnType<typeof setupWorld>, phase: PhaseDef) {
   giveStartingSkills(skillManager)
   return {
     enemyPool,
+    enemyProjectiles: createEnemyProjectiles(world, phase.enemies),
     enemySpawn: createPhaseSpawnSystem(world, enemyPool, phase),
     orbPool: createOrbPool(world, phase.enemyCount ?? ORB.ENDLESS_POOL_SIZE),
     skillManager
@@ -377,7 +383,7 @@ function setupCameraAndInput(
   const controller = createCharacterController(
     world,
     input,
-    20,
+    PLAYER_SPEED,
     () => (cameraSystem.isFirstPerson() ? cameraSystem.getYaw() : 0),
     obstacles
   )
@@ -478,6 +484,7 @@ function createGameSystems(
     levelUp: createLevelUpSystem(world, () => gameState.setLevelUp()),
     ...combat,
     spawn: enemySpawn,
+    enemyProjectiles: ctx.enemyProjectiles,
     playerDamage: createPlayerDamageSystem(world),
     ...wireRunEndings(world, gameState, phaseIndex, () =>
       combat.orbCollect.collectAll()

@@ -2,12 +2,14 @@ import type { World } from 'bitecs'
 
 import type { createEnemyPool } from './core/enemies/pool/enemyPool'
 import type { createEnemySpawnSystem } from './core/enemies/systems/spawnSystem'
+import type { createEnemyProjectiles } from './core/enemyProjectiles'
 import type { createOrbPool } from './core/orbs/pool/orbPool'
 import { PHASES } from './core/phases/definitions'
 import { createPlayerDeathSystem } from './core/player/deathSystem'
 import { runXpRequirement } from './core/player/levelUpSystem'
 import { grantRunRewards } from './core/player/meta'
 import { getRunStats, refreshRunStats } from './core/player/runStats'
+import { clearSlow } from './core/player/slow'
 import { completePhase } from './core/progress/storage'
 import { DamagePopup } from './core/shared/components/DamagePopup'
 import { Health } from './core/shared/components/Health'
@@ -61,6 +63,7 @@ function resetPlayer(pid: number, health: number) {
   Health.current[pid] = health
   DamagePopup.timer[pid] = 0
   HitEffect.timer[pid] = 0
+  clearSlow(pid)
   Position.x[pid] = 30
   Position.y[pid] = 5
   Position.z[pid] = 0
@@ -73,6 +76,7 @@ function resetPlayer(pid: number, health: number) {
 interface RunParts {
   enemyPool: ReturnType<typeof createEnemyPool>
   enemySpawn: ReturnType<typeof createEnemySpawnSystem>
+  enemyProjectiles: ReturnType<typeof createEnemyProjectiles>
   orbPool: ReturnType<typeof createOrbPool>
   skillManager: ReturnType<typeof createSkillManager>
 }
@@ -94,6 +98,7 @@ export function restartRun(
   resetPlayer(world.playerEid, getRunStats(world).health)
   parts.enemyPool.releaseAll()
   parts.enemySpawn.reset()
+  parts.enemyProjectiles.reset()
   parts.orbPool.releaseAll()
   parts.skillManager.reset()
   giveStartingSkills(parts.skillManager)

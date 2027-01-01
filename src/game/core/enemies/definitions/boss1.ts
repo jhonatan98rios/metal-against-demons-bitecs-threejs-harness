@@ -18,7 +18,8 @@ export const BOSS_1: BossDef = {
   LEFT_ROW: 1,
   HEALTH: 300,
   MAX_HEALTH: 300,
-  SPEED: 0.5,
+  // ponytail: keep it below the scorpion (0.42), see BOSS_3
+  SPEED: 0.4,
   ANIM_FPS: 6,
   START_FRAME: 0,
   END_FRAME: 5,

@@ -6,6 +6,7 @@ import { Enemy } from './core/enemies/components/Enemy'
 import { Spawner } from './core/enemies/components/Spawner'
 import { createEnemyPool } from './core/enemies/pool/enemyPool'
 import { createEnemySpawnSystem } from './core/enemies/systems/spawnSystem'
+import { createEnemyProjectiles } from './core/enemyProjectiles'
 import { Orb } from './core/orbs/components/Orb'
 import { createOrbPool } from './core/orbs/pool/orbPool'
 import { Projectile } from './core/projectiles/components/Projectile'
@@ -31,7 +32,14 @@ function setup() {
   const orbPool = createOrbPool(world, TOTAL)
   const skillManager = createSkillManager(world)
   giveStartingSkills(skillManager)
-  const parts = { enemyPool, enemySpawn, orbPool, skillManager }
+  const enemyProjectiles = createEnemyProjectiles(world, [])
+  const parts = {
+    enemyPool,
+    enemySpawn,
+    enemyProjectiles,
+    orbPool,
+    skillManager
+  }
 
   const count = (component: object) =>
     query(world, [component, Not(Inactive)]).length

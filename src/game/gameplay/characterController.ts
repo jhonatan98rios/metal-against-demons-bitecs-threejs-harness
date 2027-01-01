@@ -2,7 +2,9 @@ import * as THREE from 'three'
 import { World } from 'bitecs'
 
 import type { Obstacle } from '../core/scenarios/atmosphere'
-import { getRunStats } from '../core/player/runStats'
+import { Player } from '../core/player/components'
+import { getRunStats, PLAYER_SPEED } from '../core/player/runStats'
+import { slowFactor, tickSlow } from '../core/player/slow'
 import { ARENA } from '../core/scenarios/definitions'
 import { Position } from '../core/shared/components/Position'
 import { Velocity } from '../core/shared/components/Velocity'
@@ -124,6 +126,8 @@ const movePlayer = (
   speed: number,
   delta: number
 ) => {
+  const fromX = Position.x[playerEid]
+  const fromZ = Position.z[playerEid]
   Position.x[playerEid] = clamp(
     Position.x[playerEid] + axis.x * speed * delta,
     ARENA.HALF_X
@@ -132,6 +136,10 @@ const movePlayer = (
     Position.z[playerEid] + axis.z * speed * delta,
     ARENA.HALF_Z
   )
+
+  // ponytail: measured after the walls; 0 / 0 on a frame without time → 0
+  Player.moveX[playerEid] = (Position.x[playerEid] - fromX) / delta || 0
+  Player.moveZ[playerEid] = (Position.z[playerEid] - fromZ) / delta || 0
 
   Velocity.x[playerEid] = 0
   Velocity.z[playerEid] = 0
@@ -152,7 +160,7 @@ const updateAnimation = (
 export function createCharacterController(
   world: World,
   input: ControllerInput,
-  speed = 20,
+  speed = PLAYER_SPEED,
   getCameraAngle: () => number = () => 0,
   obstacles: Obstacle[] = []
 ) {
@@ -174,8 +182,14 @@ export function createCharacterController(
 
       setAnimationRowFromAxis(playerEid, axis)
 
-      movePlayer(playerEid, axis, speed * run.movementSpeed, delta)
+      movePlayer(
+        playerEid,
+        axis,
+        speed * run.movementSpeed * slowFactor(playerEid),
+        delta
+      )
       leaveObstacles(playerEid, obstacles)
+      tickSlow(playerEid, delta)
 
       const velocity = new THREE.Vector3(axis.x, 0, axis.z)
 

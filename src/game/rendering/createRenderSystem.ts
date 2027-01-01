@@ -12,6 +12,7 @@ import { Health } from '../core/shared/components/Health'
 import { HitEffect } from '../core/shared/components/HitEffect'
 import { DamagePopup } from '../core/shared/components/DamagePopup'
 import { Enemy } from '../core/enemies/components/Enemy'
+import { EnemyProjectile } from '../core/enemyProjectiles/components/EnemyProjectile'
 import { Projectile } from '../core/projectiles/components/Projectile'
 import { Orb } from '../core/orbs/components/Orb'
 import { ORB } from '../core/orbs/definitions/orb'
@@ -50,12 +51,16 @@ const renderObjects = new Map<
 
 // -- non-enemy mesh management (player, projectiles) -----------------------
 
+const isShot = (eid: number) =>
+  Projectile.isProjectile[eid] === 1 ||
+  EnemyProjectile.isEnemyProjectile[eid] === 1
+
 const getOrCreateRenderObject = (eid: number, scene: THREE.Scene) => {
   const existingObject = renderObjects.get(eid)
   if (existingObject) return existingObject
 
   const newObject = createSpriteRender(eid)
-  if (Projectile.isProjectile[eid] === 0) {
+  if (!isShot(eid)) {
     newObject.add(createFakeShadow(Sprite.width[eid], Sprite.height[eid]))
   }
   renderObjects.set(eid, newObject)

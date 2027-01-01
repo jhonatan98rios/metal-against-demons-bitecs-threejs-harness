@@ -1,3 +1,5 @@
+import type { EnemyProjectileDef } from '../../enemyProjectiles/definitions/types'
+
 /** Everything an enemy type needs. Sizes are in world units. */
 export interface EnemyDef {
   /** Spritesheet path relative to /public */
@@ -23,6 +25,8 @@ export interface EnemyDef {
   DAMAGE: number
   /** How much wider than a crawler it is, for shots and contact. Default: 0 */
   EXTRA_RADIUS?: number
+  /** What it shoots. Leave it out for an enemy that only chases. */
+  PROJECTILE?: EnemyProjectileDef
 }
 
 /**

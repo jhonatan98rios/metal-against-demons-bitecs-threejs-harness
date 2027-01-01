@@ -42,6 +42,7 @@ const setupStats = (eid: number, def: EnemyDef) => {
   Enemy.damage[eid] = def.DAMAGE
   Enemy.leftRow[eid] = def.LEFT_ROW
   Enemy.extraRadius[eid] = def.EXTRA_RADIUS ?? 0
+  Enemy.shoots[eid] = def.PROJECTILE ? 1 : 0
   Health.current[eid] = def.HEALTH
   Health.max[eid] = def.MAX_HEALTH
 }

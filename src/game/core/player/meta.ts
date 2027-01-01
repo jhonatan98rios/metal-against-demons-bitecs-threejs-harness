@@ -80,8 +80,8 @@ export function runTotalXp(runLevel: number, runCurrentXp: number): number {
   return total
 }
 
-// ponytail: the average kill of phase 1, a 50/50 apparition/crawler split, pays
-// 1 coin. The stronger enemies of later phases give more XP, so they pay more.
+// ponytail: the average of an apparition and a crawler pays 1 coin. They are the
+// weakest enemies. The others give more XP, so they pay more.
 const AVERAGE_ENEMY_XP = (APPARITION.XP_VALUE + CRAWLER.XP_VALUE) / 2
 
 /** Coins a run earned: 1 to 2 per common kill. A boss is worth many. */

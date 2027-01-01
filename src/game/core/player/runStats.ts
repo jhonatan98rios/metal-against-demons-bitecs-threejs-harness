@@ -14,6 +14,9 @@ import {
 
 type RunStats = Record<ItemStat, number>
 
+/** Walking speed in units per second, before `movementSpeed`. */
+export const PLAYER_SPEED = 20
+
 /** Stats of a level 1 player without items. All but health and dodge are multipliers. */
 export const BASE_STATS: Readonly<RunStats> = {
   health: 100,
