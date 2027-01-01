@@ -6,10 +6,12 @@ import {
   type PlayerState,
   xpToNextLevel
 } from '@/src/game/core/player/meta'
+import settings from '@/src/game/ui/resolution.module.css'
 
 import { Levels } from './Levels'
 import styles from './menu.module.css'
 import { MusicVolume } from './MusicVolume'
+import { Resolution } from './Resolution'
 
 const EMBERS = 16
 
@@ -82,7 +84,10 @@ export function Menu() {
         Metal <small>against</small> Demons
       </h1>
       <Levels />
-      <MusicVolume />
+      <div className={settings.settings}>
+        <MusicVolume />
+        <Resolution />
+      </div>
     </div>
   )
 }

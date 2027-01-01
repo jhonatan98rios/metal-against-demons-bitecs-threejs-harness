@@ -1,6 +1,12 @@
 import { addComponent, type World } from 'bitecs'
 
 import { FrameRate } from '../core/shared/components/FrameRate'
+import {
+  loadResolution,
+  type ResolutionId,
+  RESOLUTIONS,
+  saveResolution
+} from './resolutionSettings'
 
 const WARM_UP_S = 2
 const WINDOW_S = 2
@@ -10,14 +16,26 @@ const GOOD_FPS = 50
 export const MIN_PIXEL_RATIO = 1.25
 /** Small, so it stops at the sharpest picture the phone can hold. */
 const STEP = 0.25
+/** More than this is hard to notice, so "Auto" does not begin above it. */
+const MAX_AUTO_PIXEL_RATIO = 2
 
 interface Screen {
+  /** Pixels of the device per CSS pixel. */
+  nativePixelRatio: number
   getPixelRatio: () => number
   setPixelRatio: (ratio: number) => void
 }
 
+function startingRatio(id: ResolutionId, native: number): number {
+  const option = RESOLUTIONS.find((resolution) => resolution.id === id)
+  return option && 'scale' in option
+    ? native * option.scale
+    : Math.min(native, MAX_AUTO_PIXEL_RATIO)
+}
+
 /**
- * Draws fewer pixels while the game runs slow.
+ * Draws at the resolution the player chose. On "Auto", draws fewer pixels while
+ * the game runs slow.
  * ponytail: it never goes back up — on a phone that is hot or at its limit, it
  * would swing between two resolutions, and each change costs a frame
  */
@@ -27,12 +45,23 @@ export function createResolutionSystem(
 ) {
   const eid = world.stateEid
   addComponent(world, eid, FrameRate)
-  FrameRate.frames[eid] = 0
-  // ponytail: the first seconds load textures and shaders, so they do not count
-  FrameRate.elapsed[eid] = -WARM_UP_S
+
+  const apply = (id: ResolutionId) => {
+    FrameRate.isAuto[eid] = id === 'auto' ? 1 : 0
+    FrameRate.frames[eid] = 0
+    // ponytail: the first seconds load textures and shaders, so they do not count
+    FrameRate.elapsed[eid] = -WARM_UP_S
+    screen.setPixelRatio(startingRatio(id, screen.nativePixelRatio))
+  }
+  apply(loadResolution())
 
   return {
+    choose: (id: ResolutionId) => {
+      saveResolution(id)
+      apply(id)
+    },
     update(dt: number) {
+      if (!FrameRate.isAuto[eid]) return
       FrameRate.elapsed[eid] += dt
       if (FrameRate.elapsed[eid] <= 0) return
       FrameRate.frames[eid] += 1

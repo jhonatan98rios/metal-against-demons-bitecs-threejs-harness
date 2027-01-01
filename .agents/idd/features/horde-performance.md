@@ -18,9 +18,10 @@ Lower the cost of a frame with thousands of enemies, mainly for phones, without 
 - [x] **AC6**: Code that runs per enemy, per shot or per obstacle creates no objects or lists, and does not use `Math.hypot`, which allocates.
 - [x] **AC7**: The HUD writes to the page only when a value it shows changes. The bars move with a transform.
 - [x] **AC8**: With fewer than 2000 moving entities, the main thread moves them and no message goes to the workers.
-- [x] **AC9**: When the game stays below 50 FPS for 2 seconds, the pixel ratio drops by 0.25, down to 1.25. The first 2 seconds do not count. It does not go back up in the same game.
+- [x] **AC9**: With the resolution on Auto, the game starts at a pixel ratio of 2 at most. When it stays below 50 FPS for 2 seconds, the pixel ratio drops by 0.25, down to 1.25. The first 2 seconds do not count. It does not go back up in the same game.
 - [x] **AC10**: The damage vignette is drawn only while it shows damage.
 - [x] **AC11**: The bloom blurs at half of its usual size, and the relief of the sand uses a weaker texture filter than its colors.
+- [x] **AC12**: The player can choose 50%, 75% or Native instead of Auto. They are shares of the pixel ratio of the device, and the game keeps the choice even when it runs slow.
 
 ## Details
 
@@ -102,5 +103,6 @@ Lower the cost of a frame with thousands of enemies, mainly for phones, without 
 | `src/game/systems/createWorkerPool.ts::MIN_ENTITIES_FOR_WORKERS`     | constant  | Below it, the main thread moves the entities.  |
 | `src/game/ui/PlayerHUD.ts::setText`                                  | function  | Writes a text only when it changed.            |
 | `src/game/systems/resolutionSystem.ts::createResolutionSystem`       | function  | Lowers the pixel ratio while the game is slow. |
-| `src/game/core/shared/components/FrameRate.ts::FrameRate`            | component | Frames counted in the current window.          |
+| `src/game/systems/resolutionSettings.ts::RESOLUTIONS`                | constant  | The choices of the menus.                      |
+| `src/game/core/shared/components/FrameRate.ts::FrameRate`            | component | Auto or chosen, and the frames of the window.  |
 | `src/game/rendering/createRender.ts::halveBloom`                     | function  | Runs the bloom at half size.                   |

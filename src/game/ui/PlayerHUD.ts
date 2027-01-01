@@ -1,6 +1,7 @@
 import { STATES, type GameStatus } from '../core/shared/components/GameState'
 import { LevelUpModal, type LevelUpOption } from './LevelUpModal'
 import { createOverlay } from './overlay'
+import { createSettings, type ResolutionActions } from './resolutionControl'
 import { createVolumeControl, type VolumeActions } from './volumeControl'
 
 interface BarElements {
@@ -142,7 +143,7 @@ export interface HUDData {
   state: GameStatus
 }
 
-export interface HUDActions extends VolumeActions {
+export interface HUDActions extends VolumeActions, ResolutionActions {
   onTogglePause: () => void
   onRestart: () => void
   onReturnToMenu: () => void
@@ -260,7 +261,7 @@ export class PlayerHUD {
         title: 'Paused',
         tone: 'sun',
         buttons: [{ label: 'Resume', onClick: onTogglePause }, menu],
-        footer: this.createVolume()
+        footer: createSettings(this.createVolume(), this.actions)
       })
     } else if (state === STATES.GAME_OVER) {
       this.overlay = createOverlay({

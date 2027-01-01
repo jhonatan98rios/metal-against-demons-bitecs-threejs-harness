@@ -63,3 +63,10 @@
   width: 2.75rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* A phone on its side: leaves room for the resolution in the same row */
+@media (max-height: 480px) {
+  .slider {
+    width: min(14rem, 17vw);
+  }
+}

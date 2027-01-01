@@ -15,7 +15,6 @@ function createWebGLRenderer(canvas: HTMLCanvasElement) {
   // ponytail: false = leave the CSS size to the page. A fixed pixel size would
   // overflow when the window shrinks and inflate innerWidth on phones
   renderer.setSize(window.innerWidth, window.innerHeight, false)
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.9
@@ -206,6 +205,7 @@ export const createRender = (
     playerFill,
     playerFillForward: atmosphere.playerFill.forward,
     damageVignette,
+    nativePixelRatio: window.devicePixelRatio || 1,
     getPixelRatio: () => renderer.getPixelRatio(),
     setPixelRatio: (ratio: number) => {
       renderer.setPixelRatio(ratio)

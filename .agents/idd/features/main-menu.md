@@ -6,7 +6,7 @@ This file is the primary execution and maintenance contract for the feature.
 
 ## What
 
-The first page of the game: its title over the art of the videos, the levels, the way to the other pages, and the volume of the music.
+The first page of the game: its title over the art of the videos, the levels, the way to the other pages, the volume of the music and the resolution of the game.
 
 ## Acceptance Criteria
 
@@ -22,6 +22,7 @@ The first page of the game: its title over the art of the videos, the levels, th
 - [x] **AC10**: The carousel opens at the next level to play. Its card has a "Play" button and its boss walks, because a phone has no hover.
 - [x] **AC11**: A tap on a card at the edge brings it to the middle; only the card in the middle starts its level.
 - [x] **AC12**: On a phone held upright, the Store button shows the coins of the player.
+- [x] **AC13**: The resolution is in the menu: Auto, 50%, 75% and Native. It is the same setting as in the pause menu, and is kept between visits.
 
 ## Details
 
@@ -46,6 +47,7 @@ The first page of the game: its title over the art of the videos, the levels, th
 
 - `phase-system.md`: phases, and which ones are unlocked.
 - `audio.md`: audio settings.
+- `horde-performance.md`: what each resolution does.
 - `cutscenes.md`: the opening video comes before the menu.
 - `fullscreen.md`: opening a level asks for fullscreen.
 
@@ -67,7 +69,7 @@ The first page of the game: its title over the art of the videos, the levels, th
 
 ### Backward Compatibility
 
-- Not applicable. Nothing new is saved.
+- The resolution is saved under `mad-resolution`. A missing or unknown value means Auto.
 
 ---
 
@@ -75,12 +77,14 @@ The first page of the game: its title over the art of the videos, the levels, th
 
 Use glossary anchors to reconnect later maintenance work to the source code that implements this feature.
 
-| Location                                    | Type      | Description                                     |
-| ------------------------------------------- | --------- | ----------------------------------------------- |
-| `app/menu/Menu.tsx::Menu`                   | component | The page: plates, title, levels and volume.     |
-| `app/menu/Levels.tsx::Levels`               | component | The levels, and the carousel of a phone.        |
-| `app/menu/LevelCard.tsx::LevelCard`         | component | One level, with its map and boss.               |
-| `app/menu/MusicVolume.tsx::MusicVolume`     | component | Volume slider and mute button.                  |
-| `app/menu/menu.module.css`                  | file      | Colors, layout and animations.                  |
-| `src/game/ui/volume.module.css`             | file      | Look of the volume, shared with the pause menu. |
-| `app/useAudioSettings.ts::useAudioSettings` | function  | Audio settings, for the menu and `/config`.     |
+| Location                                    | Type      | Description                                         |
+| ------------------------------------------- | --------- | --------------------------------------------------- |
+| `app/menu/Menu.tsx::Menu`                   | component | The page: plates, title, levels and volume.         |
+| `app/menu/Levels.tsx::Levels`               | component | The levels, and the carousel of a phone.            |
+| `app/menu/LevelCard.tsx::LevelCard`         | component | One level, with its map and boss.                   |
+| `app/menu/MusicVolume.tsx::MusicVolume`     | component | Volume slider and mute button.                      |
+| `app/menu/Resolution.tsx::Resolution`       | component | Resolution buttons.                                 |
+| `src/game/ui/resolution.module.css`         | file      | Look of the resolution, shared with the pause menu. |
+| `app/menu/menu.module.css`                  | file      | Colors, layout and animations.                      |
+| `src/game/ui/volume.module.css`             | file      | Look of the volume, shared with the pause menu.     |
+| `app/useAudioSettings.ts::useAudioSettings` | function  | Audio settings, for the menu and `/config`.         |

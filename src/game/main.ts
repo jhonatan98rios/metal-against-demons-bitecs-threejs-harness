@@ -16,7 +16,7 @@ import { createInput } from './gameplay/input'
 import { createVirtualJoystick } from './gameplay/virtualJoystick'
 import { createCameraTouchController } from './gameplay/cameraTouchController'
 import { createCameraMouseController } from './gameplay/cameraMouseController'
-import { createAudio, type GameAudio } from './audio/createAudio'
+import { createAudio } from './audio/createAudio'
 import { createWorkerPool } from './systems/createWorkerPool'
 import { createRender } from './rendering/createRender'
 import { createRenderSystem } from './rendering/createRenderSystem'
@@ -34,6 +34,7 @@ import { Health } from './core/shared/components/Health'
 import { Position } from './core/shared/components/Position'
 import { GameState, STATES } from './core/shared/components/GameState'
 import { XP } from './core/shared/components/XP'
+import { loadResolution } from './systems/resolutionSettings'
 import { createResolutionSystem } from './systems/resolutionSystem'
 import { createGameStateSystem } from './systems/gameStateSystem'
 import { giveStartingSkills, restartRun, wireRunEndings } from './runLifecycle'
@@ -161,7 +162,6 @@ function startGameLoop(
   const delta = { last: performance.now(), current: 0 }
   const frame = { id: 0 }
   const profiler = setupProfiler(renderCtx.renderer)
-  const resolution = createResolutionSystem(world, renderCtx)
 
   window.addEventListener('resize', renderCtx.resize)
 
@@ -170,7 +170,7 @@ function startGameLoop(
     delta.current = Math.min(0.1, (now - delta.last) / 1000)
     delta.last = now
     profiler?.frameStart()
-    resolution.update(delta.current)
+    systems.resolution.update(delta.current)
 
     systems.gameState.update()
     if (GameState.status[world.stateEid] === STATES.PLAYING)
@@ -195,7 +195,7 @@ function startGameLoop(
 function createHUD(
   gameState: ReturnType<typeof createGameStateSystem>,
   skillManager: ReturnType<typeof createSkillManager>,
-  audio: GameAudio,
+  { audio, resolution }: Pick<GameSystems, 'audio' | 'resolution'>,
   onResume: () => void,
   onReturnToMenu: () => void
 ): PlayerHUD | null {
@@ -222,6 +222,8 @@ function createHUD(
     isMuted: () => audio.isMuted(),
     getVolume: () => audio.getVolume(),
     onVolumeChange: (volume) => audio.setVolume(volume),
+    getResolution: loadResolution,
+    onResolutionChange: resolution.choose,
     getUpgradeOptions: () => {
       currentOptions = skillManager.getUpgradeOptions()
       return currentOptions
@@ -249,7 +251,7 @@ function setupHud(
     enterFullscreen()
     if (systems.camera.isFirstPerson()) void systems.pointerLock?.lock()
   }
-  return createHUD(gameState, skillManager, systems.audio, onResume, () => {
+  return createHUD(gameState, skillManager, systems, onResume, () => {
     stop()
     // ponytail: full page nav cleans up everything, no lingering DOM
     window.location.href = '/'
@@ -322,7 +324,8 @@ export function start(phaseId?: string): () => void {
     ...run,
     gameState,
     phaseIndex,
-    controls
+    controls,
+    resolution: createResolutionSystem(world, renderCtx)
   })
 
   const fpOverlay = createFirstPersonOverlay()
@@ -450,6 +453,7 @@ function createGameSystems(
     gameState: ReturnType<typeof createGameStateSystem>
     phaseIndex: number
     controls: ReturnType<typeof setupCameraAndInput>
+    resolution: ReturnType<typeof createResolutionSystem>
   }
 ) {
   const { gameState, skillManager, phaseIndex, enemySpawn } = ctx
@@ -462,6 +466,7 @@ function createGameSystems(
   return {
     gameState,
     skillManager,
+    resolution: ctx.resolution,
     destroyables,
     audio: createAudio(phase.music),
     pointerLock,

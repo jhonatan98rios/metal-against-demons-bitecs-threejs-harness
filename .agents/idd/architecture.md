@@ -58,14 +58,15 @@ death → level up → victory. Rendering and the HUD run in every state.
 
 ## Data Stores
 
-| Name                 | Type           | Used By                             | Notes                                 |
-| -------------------- | -------------- | ----------------------------------- | ------------------------------------- |
-| `mad-player`         | `localStorage` | `src/game/core/player/meta.ts`      | Level, XP, coins.                     |
-| `mad-progress`       | `localStorage` | `src/game/core/progress/storage.ts` | Index of the highest completed phase. |
-| `mad-store-upgrades` | `localStorage` | `src/game/core/store/upgrades.ts`   | Level of each store item.             |
-| `mad-intro-seen`     | `localStorage` | `src/game/core/progress/storage.ts` | `true` after the opening video ends.  |
-| `mad-audio`          | `localStorage` | `src/game/audio/settings.ts`        | Music volume and mute.                |
-| Component arrays     | Shared memory  | `src/game/core/shared/constants.ts` | Zeroed when a new world is set up.    |
+| Name                 | Type           | Used By                                  | Notes                                 |
+| -------------------- | -------------- | ---------------------------------------- | ------------------------------------- |
+| `mad-player`         | `localStorage` | `src/game/core/player/meta.ts`           | Level, XP, coins.                     |
+| `mad-progress`       | `localStorage` | `src/game/core/progress/storage.ts`      | Index of the highest completed phase. |
+| `mad-store-upgrades` | `localStorage` | `src/game/core/store/upgrades.ts`        | Level of each store item.             |
+| `mad-intro-seen`     | `localStorage` | `src/game/core/progress/storage.ts`      | `true` after the opening video ends.  |
+| `mad-audio`          | `localStorage` | `src/game/audio/settings.ts`             | Music volume and mute.                |
+| `mad-resolution`     | `localStorage` | `src/game/systems/resolutionSettings.ts` | Resolution chosen in the menus.       |
+| Component arrays     | Shared memory  | `src/game/core/shared/constants.ts`      | Zeroed when a new world is set up.    |
 
 ## Integrations
 

@@ -17,7 +17,7 @@ Rules for how a run moves between playing, level-up, game over, restart and vict
 - [x] **AC5**: Resizing the window updates the camera, renderer and composer, so the image is not stretched.
 - [x] **AC6**: Gaining several levels at once opens one level-up choice per level.
 - [x] **AC7**: On victory, orbs still on the ground are granted before the run rewards are calculated.
-- [x] **AC8**: The pause menu has Resume, Return to Menu and the volume of the music.
+- [x] **AC8**: The pause menu has Resume, Return to Menu, the volume of the music and the resolution. A new resolution shows at once behind the menu.
 - [x] **AC9**: Pause, game over and victory share the look of the main menu, each with its own color of sun behind the title, and fit a phone upright or on its side.
 - [x] **AC10**: The level-up screen has the same look. Each card shows the skill, its next level or "New", and its stats; a stat that changes shows the old and the new value.
 - [x] **AC11**: The first press on a card selects it and says so. The second takes it.
@@ -79,5 +79,6 @@ Rules for how a run moves between playing, level-up, game over, restart and vict
 | `src/game/core/player/levelUpSystem.ts::createLevelUpSystem`          | function | Turns XP into one level per update.                          |
 | `src/game/core/orbs/systems/collectSystem.ts::createOrbCollectSystem` | function | Orb pick-up, plus `collectAll()` for victory.                |
 | `src/game/ui/overlay.ts::createOverlay`                               | function | Screen of pause, game over and victory.                      |
+| `src/game/ui/resolutionControl.ts::createSettings`                    | function | Volume and resolution of the pause menu.                     |
 | `src/game/ui/LevelUpModal.ts::LevelUpModal`                           | class    | Skill choices on level-up.                                   |
 | `src/game/ui/skillStats.ts::compareStats`                             | function | Stats of a skill now and after the choice.                   |
