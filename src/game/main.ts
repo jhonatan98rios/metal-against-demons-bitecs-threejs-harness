@@ -28,6 +28,7 @@ import { isSlowed } from './core/player/slow'
 import { createLevelUpSystem } from './core/player/levelUpSystem'
 import { enterFullscreen, onFullscreenExit } from './ui/fullscreen'
 import { PlayerHUD } from './ui/PlayerHUD'
+import { setupProfiler } from './ui/createProfiler'
 import { Health } from './core/shared/components/Health'
 import { Position } from './core/shared/components/Position'
 import { GameState, STATES } from './core/shared/components/GameState'
@@ -172,6 +173,7 @@ function startGameLoop(
 ) {
   const delta = { last: performance.now(), current: 0 }
   const frame = { id: 0 }
+  const profiler = setupProfiler(renderCtx.renderer.getContext())
 
   window.addEventListener('resize', renderCtx.resize)
 
@@ -179,14 +181,16 @@ function startGameLoop(
     const now = performance.now()
     delta.current = Math.min(0.1, (now - delta.last) / 1000)
     delta.last = now
+    profiler?.frameStart()
 
     systems.gameState.update()
-    if (GameState.status[world.stateEid] === STATES.PLAYING) {
+    if (GameState.status[world.stateEid] === STATES.PLAYING)
       tickGameplay(systems, world.stateEid, delta.current)
-    }
 
+    profiler?.logicDone()
     systems.render(delta.current)
     tickVisuals(systems, renderCtx, world, hud, fpOverlay)
+    profiler?.frameDone()
     systems.audio.update(GameState.status[world.stateEid])
     frame.id = requestAnimationFrame(loop)
   }
@@ -194,6 +198,7 @@ function startGameLoop(
   loop()
   return () => {
     cancelAnimationFrame(frame.id)
+    profiler?.destroy()
     window.removeEventListener('resize', renderCtx.resize)
   }
 }
