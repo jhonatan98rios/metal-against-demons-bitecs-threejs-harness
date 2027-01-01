@@ -6,11 +6,15 @@ import { createCharacterController } from '../../gameplay/characterController'
 import { createWorkerPool } from '../../systems/createWorkerPool'
 import { setupWorld } from '../bootstrap/setup'
 import { CRAWLER } from '../enemies/definitions/crawler'
+import { DRAGON } from '../enemies/definitions/dragon'
+import { SCORPION } from '../enemies/definitions/scorpion'
 import { SPIDER } from '../enemies/definitions/spider'
+import type { EnemyDef } from '../enemies/definitions/types'
 import { setupEnemy } from '../enemies/entity'
 import { createEnemyPool } from '../enemies/pool/enemyPool'
 import { PLAYER_SPEED } from '../player/runStats'
 import { isSlowed } from '../player/slow'
+import { Health } from '../shared/components/Health'
 import { Inactive } from '../shared/components/Inactive'
 import { Position } from '../shared/components/Position'
 import { EnemyProjectile } from './components/EnemyProjectile'
@@ -21,7 +25,10 @@ const DT = 1 / 60
 type Axis = { x: number; z: number }
 
 /** A player at 0, 0 and enemies that stay where they are. */
-function setup(enemies: [typeof SPIDER | typeof CRAWLER, number, number][]) {
+function setup(
+  enemies: [EnemyDef, number, number][],
+  horde: EnemyDef[] = [CRAWLER, SPIDER]
+) {
   const world = setupWorld()
   const pid = world.playerEid
   Position.x[pid] = 0
@@ -33,7 +40,7 @@ function setup(enemies: [typeof SPIDER | typeof CRAWLER, number, number][]) {
   const axis: Axis = { x: 0, z: 0 }
   const controller = createCharacterController(world, { getAxis: () => axis })
   const movement = createWorkerPool(world)
-  const shots = createEnemyProjectiles(world, [CRAWLER, SPIDER])
+  const shots = createEnemyProjectiles(world, horde)
 
   const play = (
     seconds: number,
@@ -151,17 +158,17 @@ describe('web slow', () => {
       run.play(seconds, right)
       return Position.x[run.pid] - from
     }
-    expect(walk(1)).toBeCloseTo(PLAYER_SPEED * WEB.SLOW_FACTOR, 1)
-    run.play(WEB.SLOW_S - 0.9)
+    expect(walk(1)).toBeCloseTo(PLAYER_SPEED * WEB.SLOW.FACTOR, 1)
+    run.play(WEB.SLOW.DURATION_S - 0.9)
     expect(walk(1)).toBeCloseTo(PLAYER_SPEED, 1)
   })
 
   it('does not add up or last longer with more webs, then can slow again', () => {
     const run = getHit()
-    run.play(WEB.SLOW_S + 0.1)
-    expect(wasSlowed(run, WEB.IMMUNITY_S - 0.2, () => ({ x: 0, z: 0 }))).toBe(
-      false
-    )
+    run.play(WEB.SLOW.DURATION_S + 0.1)
+    expect(
+      wasSlowed(run, WEB.SLOW.IMMUNITY_S - 0.2, () => ({ x: 0, z: 0 }))
+    ).toBe(false)
     expect(wasSlowed(run, 6, () => ({ x: 0, z: 0 }))).toBe(true)
   })
 
@@ -171,5 +178,31 @@ describe('web slow', () => {
     expect(run.active()).toHaveLength(0)
     run.play(WEB.INTERVAL_S + 0.1)
     expect(run.active()).toHaveLength(1)
+  })
+})
+
+describe('shots that only hurt', () => {
+  it.each([
+    ['venom', SCORPION],
+    ['fireball', DRAGON]
+  ])('%s takes its damage once per hit, and does not slow', (_, def) => {
+    const run = setup([[def, 25, 0]], [def])
+    const health = [Health.current[run.pid]]
+    const slowed = wasSlowed(run, 12, () => {
+      const now = Health.current[run.pid]
+      if (now !== health[health.length - 1]) health.push(now)
+      return { x: 0, z: 0 }
+    })
+    const losses = health.slice(1).map((now, i) => health[i] - now)
+    expect(losses.length).toBeGreaterThan(1)
+    expect(new Set(losses)).toEqual(new Set([def.PROJECTILE!.DAMAGE]))
+    expect(slowed).toBe(false)
+  })
+
+  it('the web does no damage', () => {
+    const run = setup([[SPIDER, 25, 0]])
+    const before = Health.current[run.pid]
+    expect(wasSlowed(run, 6, () => ({ x: 0, z: 0 }))).toBe(true)
+    expect(Health.current[run.pid]).toBe(before)
   })
 })

@@ -31,7 +31,7 @@ saved in `localStorage`.
   orbs, and each level offers a skill choice.
 - Six skills with upgrades: projectile, red bolt, lightning, hellfire trail,
   force field and spinning vinyls.
-- Spiders shoot webs that make the player walk slower for a moment.
+- One enemy type of each phase shoots: venom, fireballs, or webs that slow the player.
 - Top-down and first-person cameras; keyboard, mouse and touch controls.
 - Meta progression: XP, coins, level and store items are kept between
   runs.

@@ -6,6 +6,7 @@ import { Slow } from '../../player/slow'
 import { Position } from '../../shared/components/Position'
 import { TTL } from '../../shared/components/TTL'
 import { Velocity } from '../../shared/components/Velocity'
+import { applyDamage } from '../../shared/damage'
 import { aimAhead } from '../aim'
 import { EnemyProjectile } from '../components/EnemyProjectile'
 import type { EnemyProjectileDef } from '../definitions/types'
@@ -19,6 +20,21 @@ const hold = (eid: number, player: number) => {
   Position.x[eid] = Position.x[player]
   // ponytail: a bit closer to the camera, so it is drawn over the player
   Position.z[eid] = Position.z[player] + 0.5
+}
+
+/** Slows the player, and leaves the shot on them while it lasts. */
+const slow = (
+  eid: number,
+  player: number,
+  { FACTOR, DURATION_S, IMMUNITY_S }: NonNullable<EnemyProjectileDef['SLOW']>
+) => {
+  Slow.factor[player] = FACTOR
+  Slow.remaining[player] = DURATION_S
+  Slow.immunity[player] = DURATION_S + IMMUNITY_S
+  EnemyProjectile.stuck[eid] = 1
+  TTL.remaining[eid] = DURATION_S
+  Velocity.x[eid] = 0
+  Velocity.z[eid] = 0
 }
 
 /** Sends a shot to where the player will be if they keep their direction. */
@@ -50,18 +66,14 @@ export function createFlightSystem(
   }
 
   const hit = (eid: number, player: number) => {
-    // ponytail: a shot that is dodged, or hits an immune player, is used up
-    if (Slow.immunity[player] > 0 || Math.random() < run.dodge) {
+    // ponytail: a shot that is dodged, or cannot slow again, is used up
+    if (Math.random() < run.dodge) {
       pool.release(eid)
       return
     }
-    Slow.factor[player] = def.SLOW_FACTOR
-    Slow.remaining[player] = def.SLOW_S
-    Slow.immunity[player] = def.SLOW_S + def.IMMUNITY_S
-    EnemyProjectile.stuck[eid] = 1
-    TTL.remaining[eid] = def.SLOW_S
-    Velocity.x[eid] = 0
-    Velocity.z[eid] = 0
+    if (def.DAMAGE > 0) applyDamage(player, def.DAMAGE)
+    if (def.SLOW && Slow.immunity[player] === 0) slow(eid, player, def.SLOW)
+    else pool.release(eid)
   }
 
   const updateShot = (eid: number, player: number, dt: number) => {

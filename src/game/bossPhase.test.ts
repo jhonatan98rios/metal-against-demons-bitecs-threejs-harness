@@ -5,6 +5,9 @@ import { setupWorld } from './core/bootstrap/setup'
 import { Boss } from './core/enemies/components/Boss'
 import { Enemy } from './core/enemies/components/Enemy'
 import { BOSS_1 } from './core/enemies/definitions/boss1'
+import { FIREBALL } from './core/enemyProjectiles/definitions/fireball'
+import { VENOM } from './core/enemyProjectiles/definitions/venom'
+import { WEB } from './core/enemyProjectiles/definitions/web'
 import { setupApparition, setupBoss } from './core/enemies/entity'
 import { createEnemyPool } from './core/enemies/pool/enemyPool'
 import { createBoidsSystem } from './core/enemies/systems/boidsSystem'
@@ -240,9 +243,9 @@ describe('playable phases', () => {
 })
 
 const TEXTURES = {
-  'phase-1': ['apparition', 'crawler'],
-  'phase-2': ['apparition', 'crawler', 'scorpion'],
-  'phase-3': ['apparition', 'crawler', 'scorpion', 'spider']
+  'phase-1': ['apparition', 'scorpion'],
+  'phase-2': ['apparition', 'crawler', 'dragon'],
+  'phase-3': ['apparition', 'crawler', 'spider']
 }
 
 describe('horde of each phase', () => {
@@ -258,6 +261,13 @@ describe('horde of each phase', () => {
     const horde = query(world, [Enemy, Not(Boss), Not(Inactive)])
     const seen = new Set([...horde].map((eid) => Sprite.texture[eid]))
     expect([...seen].sort()).toEqual(names.map((n) => `/enemies/${n}.png`))
+  })
+
+  it('has one enemy that shoots in each phase', () => {
+    const shooters = PHASES.map(({ enemies }) =>
+      enemies.filter((def) => def.PROJECTILE).map((def) => def.PROJECTILE)
+    )
+    expect(shooters).toEqual([[VENOM], [FIREBALL], [WEB]])
   })
 
   it('keeps every boss slower than the fastest enemy of its horde', () => {

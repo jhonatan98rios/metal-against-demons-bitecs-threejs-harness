@@ -1,7 +1,8 @@
+import { VENOM } from '../../enemyProjectiles/definitions/venom'
 import type { EnemyDef } from './types'
 
 /**
- * Scorpion: armored. Slower than the crawler, but takes and deals more damage.
+ * Scorpion: armored. Slower than the crawler, but takes and deals more damage. Shoots venom.
  * Spritesheet: /enemies/scorpion.png (1224×410px, 6 cols × 2 rows).
  *
  * Row mapping:
@@ -24,5 +25,6 @@ export const SCORPION: EnemyDef = {
   END_FRAME: 5,
   XP_VALUE: 11,
   DAMAGE: 8,
-  EXTRA_RADIUS: 0.5
+  EXTRA_RADIUS: 0.5,
+  PROJECTILE: VENOM
 }

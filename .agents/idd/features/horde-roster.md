@@ -6,7 +6,7 @@ This file is the primary execution and maintenance contract for the feature.
 
 ## What
 
-Each phase declares which enemy types its horde has. The scorpion, the spider and the dragon join the apparition and the crawler, one more type per phase from phase 2 to phase 4.
+Each phase declares which enemy types its horde has. The scorpion, the spider and the dragon join the apparition and the crawler, each one as the shooter of its phase (see `enemy-shots.md`).
 
 ## Acceptance Criteria
 
@@ -15,9 +15,9 @@ Each phase declares which enemy types its horde has. The scorpion, the spider an
 
   | Phase | Apparition | Crawler | Scorpion | Spider | Dragon |
   | ----- | ---------- | ------- | -------- | ------ | ------ |
-  | 1     | yes        | yes     |          |        |        |
-  | 2     | yes        | yes     | yes      |        |        |
-  | 3     | yes        | yes     | yes      | yes    |        |
+  | 1     | yes        |         | yes      |        |        |
+  | 2     | yes        | yes     |          |        | yes    |
+  | 3     | yes        | yes     |          | yes    |        |
   | 4     | yes        | yes     | yes      | yes    | yes    |
 
 - [x] **AC3**: The new types have their own role:
@@ -44,7 +44,7 @@ Each phase declares which enemy types its horde has. The scorpion, the spider an
 
 ### Out of Scope
 
-- A different AI per type. The web of the spider is in `spider-web.md`.
+- A different AI per type. The shots are in `enemy-shots.md`.
 - Spawn weights, or types that appear only after some time.
 - Enabling phase 4. Its horde is defined, but the phase stays disabled until it has a boss.
 
@@ -75,7 +75,7 @@ Each phase declares which enemy types its horde has. The scorpion, the spider an
 ### Backward Compatibility
 
 - No saved data changes.
-- The coin rate still uses the average XP of phase 1, so kills in later phases can pay more than 1 coin (a dragon pays about 2).
+- The coin rate still uses the average XP of an apparition and a crawler, so the other kills can pay more than 1 coin (a dragon pays about 2).
 
 ---
 

@@ -21,9 +21,14 @@ export interface EnemyProjectileDef {
   SPEED_RATIO: number
   FLIGHT_S: number
   HIT_RADIUS: number
-  /** Times the walking speed of the player after a hit: 0.3 = 70% slower */
-  SLOW_FACTOR: number
-  SLOW_S: number
-  /** After a slow ends, the player cannot be slowed again for this long */
-  IMMUNITY_S: number
+  /** What one hit takes from the player. 0 = it does not hurt */
+  DAMAGE: number
+  /** Leave it out for a shot that only hurts */
+  SLOW?: {
+    /** Times the walking speed of the player after a hit: 0.3 = 70% slower */
+    FACTOR: number
+    DURATION_S: number
+    /** After a slow ends, the player cannot be slowed again for this long */
+    IMMUNITY_S: number
+  }
 }
