@@ -2,7 +2,7 @@
 import { Not, query, type World } from 'bitecs'
 
 import { Enemy } from '../enemies/components/Enemy'
-import { loadPlayerState } from '../player/meta'
+import { boostSkill, loadRunStats } from '../player/runStats'
 import { Inactive } from '../shared/components/Inactive'
 import { Position } from '../shared/components/Position'
 import { applyDamage } from '../shared/damage'
@@ -17,7 +17,7 @@ export type AreaStats = {
 
 type Area = { x: number; z: number; radius: number }
 
-/** Stats of a level, with the attributes of the player in. */
+/** Stats of a level, with the bonuses of the player level and the store in. */
 export function areaStatsAt<T extends AreaStats>(
   base: T,
   upgrades: readonly LevelUpgrade[],
@@ -29,11 +29,9 @@ export function areaStatsAt<T extends AreaStats>(
     for (const [stat, bonus] of Object.entries(patch))
       stats[stat] = (base[stat as keyof T & string] as number) + bonus
   }
-  const { baseDamage, attackSpeed, attackRange } = loadPlayerState().attributes
-  stats.damage *= baseDamage
-  stats.interval /= attackSpeed
-  stats.radius *= attackRange
-  return stats as T
+  const run = loadRunStats()
+  const boosted = boostSkill(stats as T, run)
+  return { ...boosted, radius: boosted.radius * run.attackRange }
 }
 
 function touches(eid: number, { x, z, radius }: Area): boolean {

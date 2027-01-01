@@ -94,7 +94,7 @@ describe('Hellfire Trail, many flames', () => {
   it('reuses the oldest flame when there are too many', () => {
     vi.stubGlobal('window', {
       localStorage: {
-        getItem: () => JSON.stringify({ attributes: { attackSpeed: 5 } })
+        getItem: () => JSON.stringify({ level: 201 })
       }
     })
     const { play, flames } = setup(SKILL_ID.HELLFIRE_TRAIL, 5)
@@ -129,10 +129,11 @@ describe('Force Field', () => {
 })
 
 describe('area skills', () => {
-  it('apply the attributes of the player', () => {
-    const attributes = { baseDamage: 2, attackSpeed: 2, attackRange: 2 }
+  it('apply the bonuses of the player level and of the store', () => {
+    // +50% from the level and +50% from each item: every stat doubles
+    const saved = { level: 26, guitar: 10, sticks: 10, cable: 10 }
     vi.stubGlobal('window', {
-      localStorage: { getItem: () => JSON.stringify({ attributes }) }
+      localStorage: { getItem: () => JSON.stringify(saved) }
     })
     const { play, addEnemy } = setup(SKILL_ID.FORCE_FIELD)
     const enemy = addEnemy(9.9)

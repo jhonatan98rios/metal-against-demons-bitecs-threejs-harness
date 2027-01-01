@@ -86,7 +86,7 @@ Make the player level and every store item raise player stats that change the ru
 loadRunStats(): Record<ItemStat, number>      // from the save, for the menus
 getRunStats(world): Record<ItemStat, number>  // of the current run
 refreshRunStats(world): void                  // on restart
-boostSkill(skill, run, damageStat): skill with damage and interval changed
+boostSkill(skill, run, damageStat?): skill with damage and interval changed
 ```
 
 ---

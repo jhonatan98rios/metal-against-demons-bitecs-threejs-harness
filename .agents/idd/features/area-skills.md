@@ -77,7 +77,7 @@ Bring back two area skills of the old game: flames the player leaves on the grou
 
 ### Feature Dependencies
 
-- `player-entity.md`, `run-lifecycle.md`, `sprite-rendering.md`, `horde-performance.md`.
+- `store-item-effects.md`, `run-lifecycle.md`, `sprite-rendering.md`, `horde-performance.md`.
 
 ### External Dependencies
 
@@ -101,7 +101,7 @@ Bring back two area skills of the old game: flames the player leaves on the grou
 ### Backward Compatibility
 
 - Saves do not change.
-- `areaStatsAt` reads the attributes of `loadPlayerState()`. If the source of the player stats changes, this is the only place to adapt for these skills.
+- `boostSkill` accepts a skill without a store item of its own.
 
 ---
 
@@ -110,7 +110,7 @@ Bring back two area skills of the old game: flames the player leaves on the grou
 ```text
 SKILL_ID.HELLFIRE_TRAIL = 4
 SKILL_ID.FORCE_FIELD = 5
-areaStatsAt(base, upgrades, level): stats with the attributes in
+areaStatsAt(base, upgrades, level): stats with the level and store bonuses in
 damageAreas(world, areas, damage): void
 ```
 
@@ -118,15 +118,15 @@ damageAreas(world, areas, damage): void
 
 ## Glossary
 
-| Location                                                                 | Type      | Description                                  |
-| ------------------------------------------------------------------------ | --------- | -------------------------------------------- |
-| `src/game/core/skills/definitions/hellfireTrail.ts::createHellfireTrail` | function  | Drops, ages and damages with the flames.     |
-| `src/game/core/skills/definitions/forceField.ts::createForceField`       | function  | The field that follows the player.           |
-| `src/game/core/skills/area.ts::areaStatsAt`                              | function  | Stats of a level with the player attributes. |
-| `src/game/core/skills/area.ts::damageAreas`                              | function  | Hits each enemy once, whatever the overlap.  |
-| `src/game/core/skills/area.ts::createTimer`                              | function  | Interval timer of both skills.               |
-| `src/game/core/skills/components/Aura.ts::Aura`                          | component | Radius of the field.                         |
-| `src/game/rendering/createAuraRender.ts::createAuraRender`               | function  | Draws the field flat on the ground.          |
-| `src/game/core/skills/skillIds.ts::SKILL_ID`                             | constant  | Ids of the skills.                           |
-| `src/game/core/skills/area.test.ts`                                      | file      | Tests of both skills.                        |
-| `public/skills/`                                                         | folder    | Sprite sheets of each level.                 |
+| Location                                                                 | Type      | Description                                 |
+| ------------------------------------------------------------------------ | --------- | ------------------------------------------- |
+| `src/game/core/skills/definitions/hellfireTrail.ts::createHellfireTrail` | function  | Drops, ages and damages with the flames.    |
+| `src/game/core/skills/definitions/forceField.ts::createForceField`       | function  | The field that follows the player.          |
+| `src/game/core/skills/area.ts::areaStatsAt`                              | function  | Stats of a level with the run bonuses.      |
+| `src/game/core/skills/area.ts::damageAreas`                              | function  | Hits each enemy once, whatever the overlap. |
+| `src/game/core/skills/area.ts::createTimer`                              | function  | Interval timer of both skills.              |
+| `src/game/core/skills/components/Aura.ts::Aura`                          | component | Radius of the field.                        |
+| `src/game/rendering/createAuraRender.ts::createAuraRender`               | function  | Draws the field flat on the ground.         |
+| `src/game/core/skills/skillIds.ts::SKILL_ID`                             | constant  | Ids of the skills.                          |
+| `src/game/core/skills/area.test.ts`                                      | file      | Tests of both skills.                       |
+| `public/skills/`                                                         | folder    | Sprite sheets of each level.                |

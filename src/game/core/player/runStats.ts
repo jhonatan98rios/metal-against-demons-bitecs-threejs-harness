@@ -81,15 +81,15 @@ export function refreshRunStats(world: World): void {
 
 type SkillDamageStat = 'holyBoltDamage' | 'vampireHordeDamage' | 'skyfallDamage'
 
-/** Applies the run stats every skill shares, plus the damage of its own item. */
+/** Applies the run stats every skill shares, plus its own item if it has one. */
 export function boostSkill<T extends { damage: number; interval: number }>(
   skill: T,
   run: RunStats,
-  damageStat: SkillDamageStat
+  damageStat?: SkillDamageStat
 ): T {
   return {
     ...skill,
-    damage: skill.damage * run.baseDamage * run[damageStat],
+    damage: skill.damage * run.baseDamage * (damageStat ? run[damageStat] : 1),
     interval: skill.interval / run.attackSpeed
   }
 }
