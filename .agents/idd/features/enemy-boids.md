@@ -174,21 +174,21 @@ export function createBoidsSystem(world: World) {
 
 ## Glossary
 
-| Location                                                                | Type     | Description                                                                        |
-| ----------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
-| `.agents/idd/features/enemy-boids.md`                                   | file     | This feature spec.                                                                 |
-| `src/game/core/shared/components/Boids.ts`                              | file     | New `Boids` component definition with 7 per-entity f32 fields + constants.         |
-| `src/game/core/enemies/systems/boidsSystem.ts`                          | file     | New boids system: `createBoidsSystem(world)` factory, returns `{ update(dt) }`.    |
-| `src/game/core/enemies/systems/boidsSystem.ts::createBoidsSystem`       | function | Factory that wires `world.playerEid` access and returns the update closure.        |
-| `src/game/core/enemies/systems/boidsSystem.ts::accumulateCell`          | function | (internal) Adds one cell to the separation, alignment and cohesion totals.         |
-| `src/game/core/enemies/systems/boidsSystem.ts::normalizeFlockingForces` | function | (internal) Turns the alignment and cohesion totals into weighted forces.           |
-| `src/game/core/enemies/systems/spatialGrid.ts::buildSpatialGrid`        | function | Groups enemies by grid cell on every tick.                                         |
-| `src/game/core/enemies/systems/boidsSystem.ts::computePursuitDirection` | function | (internal) Unit vector toward the player.                                          |
-| `src/game/core/enemies/systems/boidsSystem.ts::clampVelocity`           | function | (internal) Clamp combined force magnitude to maxSpeed, write to Velocity.x/z.      |
-| `src/game/core/enemies/entity.ts::setupApparition`                      | function | Updated to add `Boids` component + defaults.                                       |
-| `src/game/core/enemies/entity.ts::createApparition`                     | function | Updated to add `Boids` component + defaults.                                       |
-| `src/game/core/enemies/pool/enemyPool.ts::createEnemyPool`              | function | Updated to add `Boids` component in pool component list.                           |
-| `src/game/main.ts::start`                                               | function | Updated to create boids system and wire into game loop before worker pool.         |
-| `src/game/core/shared/constants.ts`                                     | file     | No changes needed — existing `sab.f32()` used for Boids component.                 |
-| `src/game/systems/processors.ts`                                        | file     | No changes needed — existing velocity integration moves boids-driven entities.     |
-| `src/game/systems/createWorkerPool.ts`                                  | file     | No changes needed — worker pool already integrates velocity for all animated ents. |
+| Location                                                          | Type     | Description                                                                        |
+| ----------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `.agents/idd/features/enemy-boids.md`                             | file     | This feature spec.                                                                 |
+| `src/game/core/shared/components/Boids.ts`                        | file     | New `Boids` component definition with 7 per-entity f32 fields + constants.         |
+| `src/game/core/enemies/systems/boidsSystem.ts`                    | file     | New boids system: `createBoidsSystem(world)` factory, returns `{ update(dt) }`.    |
+| `src/game/core/enemies/systems/boidsSystem.ts::createBoidsSystem` | function | Factory that wires `world.playerEid` access and returns the update closure.        |
+| `src/game/core/enemies/systems/boidsSystem.ts::accumulateCell`    | function | (internal) Adds one cell to the separation, alignment and cohesion totals.         |
+| `src/game/core/enemies/systems/boidsSystem.ts::applyForces`       | function | (internal) Adds the weighted forces up and writes the new velocity.                |
+| `src/game/core/enemies/systems/spatialGrid.ts::buildSpatialGrid`  | function | Groups enemies by grid cell on every tick.                                         |
+| `src/game/core/enemies/systems/boidsSystem.ts::pursuitScale`      | function | (internal) Turns the offset to the player into a unit vector.                      |
+| `src/game/core/enemies/systems/boidsSystem.ts::speedLimit`        | function | (internal) What scales the combined force down to maxSpeed.                        |
+| `src/game/core/enemies/entity.ts::setupApparition`                | function | Updated to add `Boids` component + defaults.                                       |
+| `src/game/core/enemies/entity.ts::createApparition`               | function | Updated to add `Boids` component + defaults.                                       |
+| `src/game/core/enemies/pool/enemyPool.ts::createEnemyPool`        | function | Updated to add `Boids` component in pool component list.                           |
+| `src/game/main.ts::start`                                         | function | Updated to create boids system and wire into game loop before worker pool.         |
+| `src/game/core/shared/constants.ts`                               | file     | No changes needed — existing `sab.f32()` used for Boids component.                 |
+| `src/game/systems/processors.ts`                                  | file     | No changes needed — existing velocity integration moves boids-driven entities.     |
+| `src/game/systems/createWorkerPool.ts`                            | file     | No changes needed — worker pool already integrates velocity for all animated ents. |

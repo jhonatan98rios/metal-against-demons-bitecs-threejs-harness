@@ -6,7 +6,7 @@ Offload CPU-intensive entity processing (animation, AI, physics) to a pool of We
 
 ## Acceptance Criteria
 
-- [x] **AC1**: Worker pool distributes entities across `navigator.hardwareConcurrency - 1` workers (leave 1 for main/render).
+- [x] **AC1**: Worker pool distributes entities across `navigator.hardwareConcurrency - 1` workers (leave 1 for main/render), from 2000 entities up. Below that the messages cost more than the work, so the main thread does it (`MIN_ENTITIES_FOR_WORKERS`).
 - [x] **AC2**: Workers process animations (frame cycling) and movement (velocity integration) via SAB-shared component data.
 - [x] **AC3**: Command queues collect structural changes (dead entities, spawn requests) on workers and flush on main thread.
 - [x] **AC4**: Main thread sends frame delta, entity partition, and shared component references to workers once per frame.

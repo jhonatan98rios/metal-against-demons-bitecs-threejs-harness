@@ -15,6 +15,9 @@ Lower the cost of a frame with thousands of enemies, mainly for phones, without 
 - [x] **AC3**: Enemy health bars take two draw calls in total, whatever the number of hurt enemies.
 - [x] **AC4**: Damage numbers share one texture per value and color, and hidden ones leave the scene.
 - [x] **AC5**: Only the instances in use are uploaded to the GPU each frame.
+- [x] **AC6**: Code that runs per enemy, per shot or per obstacle creates no objects or lists, and does not use `Math.hypot`, which allocates.
+- [x] **AC7**: The HUD writes to the page only when a value it shows changes. The bars move with a transform.
+- [x] **AC8**: With fewer than 2000 moving entities, the main thread moves them and no message goes to the workers.
 
 ## Details
 
@@ -55,6 +58,17 @@ Lower the cost of a frame with thousands of enemies, mainly for phones, without 
 | 1260 enemies, all hurt                | 107.1 / 118.1 ms | 12.6 / 17.2 ms |
 | Worst case, 4060 enemies and no kills | 48.2 / 118.4 ms  | 17.6 / 38.5 ms |
 
+- AC6 to AC8, phase 3 on a CPU slowed down 6 times, two runs of each build, average per frame:
+
+| Cost                      | Before       | After         |
+| ------------------------- | ------------ | ------------- |
+| JavaScript                | 7.6 – 8.1 ms | 5.7 – 6.5 ms  |
+| Page style, layout, paint | 2.3 – 2.5 ms | 0.3 – 0.5 ms  |
+| Frames with a page layout | 165 of 165   | 1 – 3 of ~160 |
+
+- Sampled allocation fell from 82 to 42 KB per frame, but the time in garbage collection did not fall in these runs.
+- Not measured: a real phone, and the GPU. The test PC only had software rendering.
+
 ### Security
 
 - Not applicable.
@@ -76,3 +90,7 @@ Lower the cost of a frame with thousands of enemies, mainly for phones, without 
 | `src/game/rendering/createDamagePopup.ts::getDamageTexture`          | function | Shared texture per value and color.            |
 | `src/game/rendering/instancing.ts::writeBillboard`                   | function | Writes one instance matrix facing the camera.  |
 | `src/game/rendering/instancing.ts::uploadInstances`                  | function | Limits the GPU upload to the instances in use. |
+| `src/game/core/enemies/systems/boidsSystem.ts::applyForces`          | function | New velocity of one enemy, without objects.    |
+| `src/game/core/enemyProjectiles/systems/shootSystem.ts::pickShooter` | function | Picks a shooter without a list.                |
+| `src/game/systems/createWorkerPool.ts::MIN_ENTITIES_FOR_WORKERS`     | constant | Below it, the main thread moves the entities.  |
+| `src/game/ui/PlayerHUD.ts::setText`                                  | function | Writes a text only when it changed.            |

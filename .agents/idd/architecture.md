@@ -49,12 +49,12 @@ Each frame, while the state is PLAYING: spawn → player controller → boids �
 skills → collision → worker pool → enemy shots → player damage → enemy death → orbs → player
 death → level up → victory. Rendering and the HUD run in every state.
 
-| Component    | Type       | Runtime Or Host | Notes                                                                                             |
-| ------------ | ---------- | --------------- | ------------------------------------------------------------------------------------------------- |
-| Next.js app  | Web app    | Node.js         | Serves pages and assets, and sets the COOP/COEP headers that `SharedArrayBuffer` needs.           |
-| Game loop    | Web client | Browser (main)  | `src/game/main.ts`: systems, rendering and HUD in one `requestAnimationFrame` loop.               |
-| Worker pool  | Web Worker | Browser         | Cores − 1 workers apply velocity and animation over shared memory. Falls back to the main thread. |
-| Boids system | ECS system | Browser (main)  | Fixed 20 Hz tick over a spatial grid. Not in the workers.                                         |
+| Component    | Type       | Runtime Or Host | Notes                                                                                                                                    |
+| ------------ | ---------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js app  | Web app    | Node.js         | Serves pages and assets, and sets the COOP/COEP headers that `SharedArrayBuffer` needs.                                                  |
+| Game loop    | Web client | Browser (main)  | `src/game/main.ts`: systems, rendering and HUD in one `requestAnimationFrame` loop.                                                      |
+| Worker pool  | Web Worker | Browser         | Cores − 1 workers apply velocity and animation over shared memory. The main thread does it below 2000 entities or without shared memory. |
+| Boids system | ECS system | Browser (main)  | Fixed 20 Hz tick over a spatial grid. Not in the workers.                                                                                |
 
 ## Data Stores
 

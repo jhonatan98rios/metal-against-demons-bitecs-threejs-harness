@@ -8,6 +8,8 @@ This file is the primary execution and maintenance contract for the feature.
 
 Refactor `boidsSystem.ts` to eliminate global mutable state, extract pure functions, remove dead code, align naming, and bring the implementation inline with the `enemy-boids.md` feature spec — in small, testable steps.
 
+> **Superseded in part** by `horde-performance.md` (AC6): the helpers that returned `{x, z}` objects (AC2, AC5) are now plain-number functions, because those objects fed the garbage collector on every tick.
+
 ## Acceptance Criteria
 
 - [x] **AC1**: All 21 module-level `let` variables eliminated or encapsulated in a per-instance context object.
