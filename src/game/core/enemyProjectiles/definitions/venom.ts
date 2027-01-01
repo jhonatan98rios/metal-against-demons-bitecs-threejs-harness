@@ -8,8 +8,8 @@ import type { EnemyProjectileDef } from './types'
 export const VENOM: EnemyProjectileDef = {
   ...SHOT_DEFAULTS,
   TEXTURE: '/enemies/venom.png',
-  WIDTH: 4,
-  HEIGHT: 4,
+  WIDTH: 2.5,
+  HEIGHT: 2.5,
   GLOW: 120,
   DAMAGE: 8
 }
