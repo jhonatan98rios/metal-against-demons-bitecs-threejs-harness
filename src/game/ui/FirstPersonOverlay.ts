@@ -1,4 +1,5 @@
 const ID = 'fp-hands-overlay'
+const WEB_ID = 'fp-web-overlay'
 
 const STYLE = `
   #${ID} {
@@ -18,10 +19,24 @@ const STYLE = `
   #${ID}.visible {
     opacity: 1;
   }
+  /* ponytail: first person cannot see the web on its own body */
+  #${WEB_ID} {
+    position: fixed;
+    inset: 0;
+    background: url('/enemies/web.png') 0 0 / 400% 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  #${WEB_ID}.visible {
+    opacity: 0.6;
+  }
 `
 
 export function createFirstPersonOverlay(): {
-  update: (visible: boolean) => void
+  update: (visible: boolean, webbed: boolean) => void
   destroy: () => void
 } {
   if (document.getElementById(ID)) {
@@ -43,11 +58,19 @@ export function createFirstPersonOverlay(): {
   img.alt = ''
   document.body.appendChild(img)
 
+  const web = document.createElement('div')
+  web.id = WEB_ID
+  document.body.appendChild(web)
+
   return {
-    update: (visible: boolean) => img.classList.toggle('visible', visible),
+    update: (visible, webbed) => {
+      img.classList.toggle('visible', visible)
+      web.classList.toggle('visible', visible && webbed)
+    },
     destroy() {
       style.remove()
       img.remove()
+      web.remove()
     }
   }
 }

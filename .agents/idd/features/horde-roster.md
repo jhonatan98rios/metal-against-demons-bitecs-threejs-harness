@@ -44,7 +44,7 @@ Each phase declares which enemy types its horde has. The scorpion, the spider an
 
 ### Out of Scope
 
-- Special attacks or a different AI per type.
+- A different AI per type. The web of the spider is in `spider-web.md`.
 - Spawn weights, or types that appear only after some time.
 - Enabling phase 4. Its horde is defined, but the phase stays disabled until it has a boss.
 

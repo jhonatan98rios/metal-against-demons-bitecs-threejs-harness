@@ -3,6 +3,7 @@ import { addComponent, addEntity, World } from 'bitecs'
 import { Player } from './components'
 import { runXpRequirement } from './levelUpSystem'
 import { getRunStats } from './runStats'
+import { Stun } from './stun'
 
 import { Active } from '../shared/components/Active'
 import { Health } from '../shared/components/Health'
@@ -24,6 +25,7 @@ const PLAYER_COMPONENTS = [
   Sprite,
   Animation,
   AnimationRow,
+  Stun,
   XP
 ] as const
 

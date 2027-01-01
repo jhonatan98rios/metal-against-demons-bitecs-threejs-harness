@@ -1,7 +1,8 @@
+import { WEB } from '../../enemyProjectiles/definitions/web'
 import type { EnemyDef } from './types'
 
 /**
- * Spider: the fastest of the horde, with little health.
+ * Spider: the fastest of the horde, with little health. Shoots webs.
  * Spritesheet: /enemies/spider.png (1224×410px, 6 cols × 2 rows).
  *
  * Row mapping:
@@ -24,5 +25,6 @@ export const SPIDER: EnemyDef = {
   END_FRAME: 5,
   XP_VALUE: 9,
   DAMAGE: 6,
-  EXTRA_RADIUS: 0.5
+  EXTRA_RADIUS: 0.5,
+  PROJECTILE: WEB
 }

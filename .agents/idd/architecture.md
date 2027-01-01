@@ -31,6 +31,7 @@ saved in `localStorage`.
   orbs, and each level offers a skill choice.
 - Six skills with upgrades: projectile, red bolt, lightning, hellfire trail,
   force field and spinning vinyls.
+- Spiders shoot webs that hold the player in place for a moment.
 - Top-down and first-person cameras; keyboard, mouse and touch controls.
 - Meta progression: XP, coins, level and store items are kept between
   runs.
@@ -45,7 +46,7 @@ then calls `start(phaseId)` on mount and the returned
 render caches are module-level.
 
 Each frame, while the state is PLAYING: spawn → player controller → boids →
-skills → collision → worker pool → player damage → enemy death → orbs → player
+skills → collision → worker pool → enemy shots → player damage → enemy death → orbs → player
 death → level up → victory. Rendering and the HUD run in every state.
 
 | Component    | Type       | Runtime Or Host | Notes                                                                                             |
