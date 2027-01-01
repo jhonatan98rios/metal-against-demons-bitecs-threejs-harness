@@ -20,7 +20,7 @@ One enemy type of each phase shoots at the player, so running in a straight line
 - [x] **AC2**: At most 3 shots exist at the same time, whatever the number of shooters. The limit is the size of the pool: a new shot needs a free slot.
 - [x] **AC3**: Two shots never start less than 1.5 s apart.
 - [x] **AC4**: A shot waits 0.5 s in place before it flies. That is the warning.
-- [x] **AC5**: A shot flies in a straight line to where the player will be if they keep their direction, at 1.4 times the current speed of the player. It catches a player who runs straight and misses one who changes direction.
+- [x] **AC5**: A shot flies in a straight line at 1.4 times the current speed of the player. It aims halfway between where the player is and where the two would meet if the player kept their direction. It catches a player who stands still or runs straight away from it.
 - [x] **AC6**: A hit of a web makes the player walk 70% slower for 2 s. It does no damage, and the skills still fire.
 - [x] **AC7**: The slow never adds up: a web that hits during it, or in the 3 s after it, changes nothing.
 - [x] **AC8**: The slow is visible with both cameras: the web stays on the player, and covers the screen in first person.
@@ -41,6 +41,7 @@ One enemy type of each phase shoots at the player, so running in a straight line
 - A phase has one type of shot: the first `PROJECTILE` found in its `enemies`.
 - The damage of a shot is the contact damage of its shooter.
 - Phase 4 is disabled and its horde has the three shooters. Keep only one when it is enabled: today all of them would fire the shot of the first one.
+- The user asked for half of the lead (`LEAD` 0.5): the full one was too aggressive. So a player who runs sideways at full speed is missed.
 - The numbers are first proposals and need a playtest.
 
 ### Discovery Notes

@@ -118,14 +118,11 @@ describe('web flight', () => {
     expect(Position.x[run.active()[0]]).toBeLessThan(30)
   })
 
-  it.each([
-    ['away from it', { x: -1, z: 0 }],
-    ['sideways', { x: 0, z: 1 }]
-  ])('catches a player who runs straight %s', (_, axis) => {
+  it('catches a player who runs straight away from it', () => {
     const run = setup([[SPIDER, WEB.MAX_RANGE - 1, 0]])
     // ponytail: stands still until the shot. The timer can end one frame late,
     // so the spider is 1 unit inside the range
-    const steer = (t: number) => (t < WEB.INTERVAL_S ? { x: 0, z: 0 } : axis)
+    const steer = (t: number) => ({ x: t < WEB.INTERVAL_S ? 0 : -1, z: 0 })
     expect(wasSlowed(run, 9, steer)).toBe(true)
   })
 

@@ -9,6 +9,7 @@ export const SHOT_DEFAULTS = {
   MAX_RANGE: 35,
   WINDUP_S: 0.5,
   SPEED_RATIO: 1.4,
+  LEAD: 0.5,
   // ponytail: a shot from MAX_RANGE needs 5.6 s to reach a player who runs
   // straight away from it. Less than that and running straight is safe again
   FLIGHT_S: 6,

@@ -37,15 +37,16 @@ const slow = (
   Velocity.z[eid] = 0
 }
 
-/** Sends a shot to where the player will be if they keep their direction. */
-const launch = (eid: number, player: number, speed: number) => {
+/** Sends a shot ahead of the player, in the direction they move. */
+const launch = (eid: number, player: number, speed: number, lead: number) => {
   const velocity = aimAhead(
     {
       x: Position.x[player] - Position.x[eid],
       z: Position.z[player] - Position.z[eid]
     },
     { x: Player.moveX[player], z: Player.moveZ[player] },
-    speed
+    speed,
+    lead
   )
   Velocity.x[eid] = velocity.x
   Velocity.z[eid] = velocity.z
@@ -62,7 +63,12 @@ export function createFlightSystem(
   const windUp = (eid: number, player: number, dt: number) => {
     EnemyProjectile.windup[eid] -= dt
     if (EnemyProjectile.windup[eid] <= 0)
-      launch(eid, player, PLAYER_SPEED * run.movementSpeed * def.SPEED_RATIO)
+      launch(
+        eid,
+        player,
+        PLAYER_SPEED * run.movementSpeed * def.SPEED_RATIO,
+        def.LEAD
+      )
   }
 
   const hit = (eid: number, player: number) => {

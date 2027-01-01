@@ -19,6 +19,8 @@ export interface EnemyProjectileDef {
   WINDUP_S: number
   /** Times the current speed of the player */
   SPEED_RATIO: number
+  /** How much it aims ahead: 0 = at the player, 1 = where they would meet */
+  LEAD: number
   FLIGHT_S: number
   HIT_RADIUS: number
   /** What one hit takes from the player. 0 = it does not hurt */
