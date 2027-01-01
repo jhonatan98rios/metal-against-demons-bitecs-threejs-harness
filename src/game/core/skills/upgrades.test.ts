@@ -6,6 +6,7 @@ import './definitions/hellfireTrail'
 import './definitions/lightning'
 import './definitions/projectile'
 import './definitions/redBolt'
+import './definitions/spinningVinyls'
 
 describe('skill upgrades', () => {
   it.each(getAllSkills().map((def) => [def.name, def] as const))(

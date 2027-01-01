@@ -9,8 +9,10 @@ import { Health } from '../shared/components/Health'
 import { Inactive } from '../shared/components/Inactive'
 import { Position } from '../shared/components/Position'
 import { Aura } from './components/Aura'
+import { Vinyl } from './components/Vinyl'
 import './definitions/forceField'
 import './definitions/hellfireTrail'
+import './definitions/spinningVinyls'
 import { createSkillManager } from './manager'
 import { SKILL_ID } from './skillIds'
 
@@ -37,7 +39,8 @@ function setup(skillId: number, level = 1) {
   }
   const flames = () => query(world, [Projectile, Not(Inactive)]).length
   const auras = () => [...query(world, [Aura, Not(Inactive)])]
-  return { manager, player, addEnemy, play, flames, auras }
+  const vinyls = () => [...query(world, [Vinyl, Not(Inactive)])]
+  return { manager, player, addEnemy, play, flames, auras, vinyls }
 }
 
 const lost = (eid: number) => 100 - Health.current[eid]
@@ -129,6 +132,56 @@ describe('Force Field', () => {
     expect(Aura.sinceHit[aura]).toBe(0)
     play(0.2)
     expect(Aura.sinceHit[aura]).toBeCloseTo(0.2)
+  })
+})
+
+describe('Spinning Vinyls', () => {
+  it('circles the player, evenly spaced', () => {
+    const { play, player, vinyls } = setup(SKILL_ID.SPINNING_VINYLS)
+    Position.x[player] += 50
+    play(0.5)
+    const [a, b] = vinyls()
+    expect(vinyls().length).toBe(2)
+    // a quarter of the 2 s turn: from the x axis to the z axis
+    expect(Position.x[a]).toBeCloseTo(Position.x[player])
+    expect(Position.z[a]).toBeCloseTo(Position.z[player] + 3.6)
+    expect(Position.z[b]).toBeCloseTo(Position.z[player] - 3.6)
+  })
+
+  it('cuts an enemy once per record that passes', () => {
+    const { play, addEnemy } = setup(SKILL_ID.SPINNING_VINYLS)
+    const onOrbit = addEnemy(3.6)
+    const inGap = addEnemy(1.7)
+    const outside = addEnemy(5.5)
+    const boss = addEnemy(6, 3)
+    play(3.5)
+    // two records in a turn of 2 s: one passes every second, from 0 to 3
+    expect(lost(onOrbit)).toBeCloseTo(4)
+    expect(lost(inGap)).toBe(0)
+    expect(lost(outside)).toBe(0)
+    expect(lost(boss)).toBeGreaterThan(0)
+  })
+
+  it('waits before it cuts an enemy it never leaves', () => {
+    const { play, addEnemy } = setup(SKILL_ID.SPINNING_VINYLS)
+    const boss = addEnemy(0, 10)
+    play(2.5)
+    // at 0.1, 0.9, 1.7 and 2.5 seconds
+    expect(lost(boss)).toBeCloseTo(4)
+  })
+
+  it('adds records with the level, and removes all on a reset', () => {
+    const { manager, play, vinyls } = setup(SKILL_ID.SPINNING_VINYLS)
+    const [option] = manager
+      .getUpgradeOptions()
+      .filter((o) => o.skillId === SKILL_ID.SPINNING_VINYLS)
+    manager.applyUpgradeChoice(option)
+    expect(vinyls().length).toBe(3)
+    manager.reset()
+    expect(vinyls().length).toBe(0)
+    manager.activate(SKILL_ID.SPINNING_VINYLS, 5)
+    play(0.1)
+    expect(vinyls().length).toBe(6)
   })
 })
 

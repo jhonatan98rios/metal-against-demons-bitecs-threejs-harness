@@ -10,7 +10,7 @@ import type { LevelUpgrade } from './types'
 
 export type AreaStats = {
   damage: number
-  /** Seconds between two flames, or between two hits of the field. */
+  /** Seconds between two flames or two hits of the field, or of one orbit. */
   interval: number
   radius: number
 }
@@ -41,15 +41,20 @@ function touches(eid: number, { x, z, radius }: Area): boolean {
   return dx * dx + dz * dz <= reach * reach
 }
 
-/** Hits every enemy in any of the areas. Areas that overlap hit it once. */
+/**
+ * Hits every enemy in any of the areas. Areas that overlap hit it once.
+ * `claim` is asked only about enemies in reach, and can refuse the hit.
+ */
 export function damageAreas(
   world: World,
   areas: readonly Area[],
-  damage: number
+  damage: number,
+  claim: (eid: number) => boolean = () => true
 ): void {
   if (areas.length === 0) return
   for (const eid of query(world, [Enemy, Position, Not(Inactive)])) {
-    if (areas.some((area) => touches(eid, area))) applyDamage(eid, damage)
+    if (areas.some((area) => touches(eid, area)) && claim(eid))
+      applyDamage(eid, damage)
   }
 }
 
@@ -66,6 +71,27 @@ export function createTimer() {
     },
     reset() {
       state.elapsed = 0
+    }
+  }
+}
+
+/** Keeps an area that is always on from hitting the same enemy every frame. */
+export function createHitCooldown() {
+  const readyAt = new Map<number, number>()
+  const state = { now: 0 }
+  return {
+    advance(dt: number) {
+      state.now += dt
+    },
+    /** True if the enemy can be hit now, and then starts its wait. */
+    claim(eid: number, seconds: number): boolean {
+      if (state.now < (readyAt.get(eid) ?? 0) - 1e-6) return false
+      readyAt.set(eid, state.now + seconds)
+      return true
+    },
+    reset() {
+      readyAt.clear()
+      state.now = 0
     }
   }
 }

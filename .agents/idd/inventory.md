@@ -21,7 +21,7 @@ QA tooling. No backend, API routes or database.
 | Enemies     | `src/game/core/enemies/`             | ECS domain    | Five common types and the bosses, pool, spawner, boids, damage, death.          |
 | Orbs        | `src/game/core/orbs/`                | ECS domain    | XP orb pool, magnet and collection.                                             |
 | Projectiles | `src/game/core/projectiles/`         | ECS domain    | Pool, spawn, collision and despawn shared by the skills.                        |
-| Skills      | `src/game/core/skills/`              | ECS domain    | Registry, manager and the five skill definitions.                               |
+| Skills      | `src/game/core/skills/`              | ECS domain    | Registry, manager and the six skill definitions.                                |
 | Player      | `src/game/core/player/`              | ECS domain    | Entity, level up, death and saved meta progression.                             |
 | Phases      | `src/game/core/phases/`, `progress/` | Game data     | Phase list and unlock progress.                                                 |
 | Store       | `src/game/core/store/`               | Game data     | Item catalog, prices and saved levels.                                          |

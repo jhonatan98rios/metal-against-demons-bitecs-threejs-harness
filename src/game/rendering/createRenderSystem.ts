@@ -18,6 +18,7 @@ import { ORB } from '../core/orbs/definitions/orb'
 
 import { createAuraRender } from './createAuraRender'
 import { createSpriteRender, applySpriteGlow } from './createSpriteRender'
+import { createVinylRender } from './createVinylRender'
 import {
   clearPopupTextures,
   createDamagePopupSprite,
@@ -394,6 +395,13 @@ function createEnemyIMSlots(
   return map
 }
 
+// ponytail: these caches hold objects of the previous scene after a remount
+function clearSceneCaches() {
+  renderObjects.clear()
+  enemyPopups.clear()
+  clearPopupTextures()
+}
+
 export const createRenderSystem = (
   world: World,
   scene: THREE.Scene,
@@ -401,13 +409,13 @@ export const createRenderSystem = (
   spriteTint: number,
   enemies: readonly EnemyDef[]
 ) => {
-  // ponytail: these caches hold objects of the previous scene after a remount
-  renderObjects.clear()
-  enemyPopups.clear()
-  clearPopupTextures()
+  clearSceneCaches()
   const enemyIMByTexture = createEnemyIMSlots(scene, spriteTint, enemies)
   const healthBars = createEnemyHealthBars(scene)
-  const drawAura = createAuraRender(world, scene)
+  const skillRenders = [
+    createAuraRender(world, scene),
+    createVinylRender(world, scene)
+  ]
 
   return (delta: number) => {
     const entities = query(world, [Active, Position, Renderable])
@@ -440,6 +448,6 @@ export const createRenderSystem = (
 
     enemyIMByTexture.forEach((slot) => finalizeEnemyIM(slot))
     healthBars.flush()
-    drawAura(delta)
+    skillRenders.forEach((draw) => draw(delta))
   }
 }
