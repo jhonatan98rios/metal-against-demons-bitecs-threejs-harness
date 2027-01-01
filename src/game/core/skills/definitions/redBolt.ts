@@ -19,6 +19,8 @@ import { Position } from '../../shared/components/Position'
 import { Renderable } from '../../shared/components/Renderable'
 import { Sprite } from '../../shared/components/Sprite'
 import { TTL } from '../../shared/components/TTL'
+import { tickTimer, writeStats } from '../../shared/componentFields'
+import { Caster } from '../../projectiles/components/Caster'
 import { Projectile } from '../../projectiles/components/Projectile'
 import { Spiral } from '../../projectiles/components/Spiral'
 import { getCollisionSystem } from '../../projectiles/systems/collisionSystem'
@@ -133,29 +135,25 @@ function createSpiralPool(
 
 // ── Spawn system ────────────────────────────────────────────────────────
 
+/** Summons a bat on the player, with the stats and timer of the caster. */
 function createSpiralSpawnSystem(
   world: World,
-  pool: ReturnType<typeof createSpiralPool>,
-  getTtl: () => number
+  acquire: (x: number, z: number) => number,
+  casterEid: number
 ) {
-  // eslint-disable-next-line functional/no-let
-  let accumS = 0
-  // eslint-disable-next-line functional/no-let
-  let intervalS = 0.15
-
   return {
-    setInterval(sec: number) {
-      intervalS = sec
-    },
     update(dt: number) {
-      accumS = Math.min(accumS + dt, intervalS)
-      if (accumS < intervalS) return
-      accumS -= intervalS
+      const interval = Caster.interval[casterEid]
+      if (!tickTimer(Caster.sinceCast, casterEid, dt, interval)) return
 
       const playerEid = (world as { playerEid?: number }).playerEid
       if (playerEid === undefined) return
 
-      pool.acquire(Position.x[playerEid], Position.z[playerEid], getTtl())
+      const eid = acquire(Position.x[playerEid], Position.z[playerEid])
+      if (eid < 0) return
+      Projectile.damage[eid] = Caster.damage[casterEid]
+      Spiral.angularSpeed[eid] = Caster.speed[casterEid]
+      Spiral.radialSpeed[eid] = Caster.radialSpeed[casterEid]
     }
   }
 }
@@ -236,46 +234,42 @@ function accumulateUpgrades(level: number): SpiralStats {
   return { damage, angularSpeed, radialSpeed, interval }
 }
 
-function applyStatOverrides(world: World, stats: SpiralStats) {
-  const ents = query(world, [Spiral, Not(Inactive)])
-  for (const eid of ents) {
-    Spiral.angularSpeed[eid] = stats.angularSpeed
-    Spiral.radialSpeed[eid] = stats.radialSpeed
+/** A level-up also changes the speed of the bats already flying. */
+function updateFlyingBats(world: World, casterEid: number) {
+  for (const eid of query(world, [Spiral, Not(Inactive)])) {
+    Spiral.angularSpeed[eid] = Caster.speed[casterEid]
+    Spiral.radialSpeed[eid] = Caster.radialSpeed[casterEid]
   }
 }
 
 function createRedBoltSkill(world: World, _playerEid: number, level: number) {
   const pool = createSpiralPool(world, 200, BAT_SPRITE)
+  const release = (eid: number) => pool.release(eid)
   const run = getRunStats(world)
-  const getTtl = () => PROJECTILE_TTL * run.attackRange * BAT_TTL_MULT
-  const spawn = createSpiralSpawnSystem(world, pool, getTtl)
+  const caster = addEntity(world)
+  addComponent(world, caster, Caster)
+
+  const spawn = createSpiralSpawnSystem(
+    world,
+    (x, z) =>
+      pool.acquire(x, z, PROJECTILE_TTL * run.attackRange * BAT_TTL_MULT),
+    caster
+  )
   const movement = createSpiralMovementSystem(world)
-  getCollisionSystem(world).registerPool(2, (eid) => pool.release(eid))
-  const despawn = createDespawnSystem(world, 2, (eid) => pool.release(eid))
+  const despawn = createDespawnSystem(world, 2, release)
+  getCollisionSystem(world).registerPool(2, release)
 
-  const statsAt = (lvl: number) =>
-    boostSkill(accumulateUpgrades(lvl), run, 'vampireHordeDamage')
-  // eslint-disable-next-line functional/no-let
-  let currentStats = statsAt(level)
-
-  function applyLevel(lvl: number): void {
-    currentStats = statsAt(lvl)
-    spawn.setInterval(currentStats.interval)
-    applyStatOverrides(world, currentStats)
+  const setLevel = (lvl: number) => {
+    const { angularSpeed: speed, ...stats } = boostSkill(
+      accumulateUpgrades(lvl),
+      run,
+      'vampireHordeDamage'
+    )
+    writeStats(Caster, caster, { ...stats, speed })
+    updateFlyingBats(world, caster)
   }
 
-  applyLevel(level)
-
-  const origAcquire = pool.acquire.bind(pool)
-  pool.acquire = (x: number, z: number, ttl: number): number => {
-    const eid = origAcquire(x, z, ttl)
-    if (eid >= 0) {
-      Projectile.damage[eid] = currentStats.damage
-      Spiral.angularSpeed[eid] = currentStats.angularSpeed
-      Spiral.radialSpeed[eid] = currentStats.radialSpeed
-    }
-    return eid
-  }
+  setLevel(level)
 
   return {
     update(dt: number) {
@@ -283,12 +277,8 @@ function createRedBoltSkill(world: World, _playerEid: number, level: number) {
       movement.update(dt)
       despawn.update(dt)
     },
-    destroy() {
-      releasePoolProjectiles(world, 2, (eid) => pool.release(eid))
-    },
-    setLevel(lvl: number) {
-      applyLevel(lvl)
-    }
+    destroy: () => releasePoolProjectiles(world, 2, release),
+    setLevel
   }
 }
 

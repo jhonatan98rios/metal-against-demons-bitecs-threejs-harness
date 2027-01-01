@@ -10,17 +10,12 @@ import {
 import { registerSkill } from '../registry'
 import { SKILL_ID } from '../skillIds'
 import type { SkillDefinition } from '../types'
-import {
-  areaStatsAt,
-  damageAreas,
-  formatStat,
-  writeStats,
-  type AreaStats
-} from '../area'
+import { areaStatsAt, damageAreas, formatStat, type AreaStats } from '../area'
 import { Vinyl } from '../components/Vinyl'
 import { Enemy } from '../../enemies/components/Enemy'
 import { HitCooldown } from '../../shared/components/HitCooldown'
 import { Inactive } from '../../shared/components/Inactive'
+import { writeStats } from '../../shared/componentFields'
 import { Position } from '../../shared/components/Position'
 
 const TURN = Math.PI * 2

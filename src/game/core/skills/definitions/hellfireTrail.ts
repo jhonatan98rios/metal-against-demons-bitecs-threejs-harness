@@ -3,14 +3,7 @@ import { addComponent, addEntity, Not, query, type World } from 'bitecs'
 import { registerSkill } from '../registry'
 import { SKILL_ID } from '../skillIds'
 import type { SkillDefinition } from '../types'
-import {
-  areaStatsAt,
-  damageAreas,
-  formatStat,
-  tickTimer,
-  writeStats,
-  type AreaStats
-} from '../area'
+import { areaStatsAt, damageAreas, formatStat, type AreaStats } from '../area'
 import { Flame } from '../components/Flame'
 import { FlameTrail } from '../components/FlameTrail'
 import { createProjectilePool } from '../../projectiles/pool/projectilePool'
@@ -20,6 +13,7 @@ import {
   releasePoolProjectiles
 } from '../../projectiles/systems/despawnSystem'
 import { Inactive } from '../../shared/components/Inactive'
+import { tickTimer, writeStats } from '../../shared/componentFields'
 import { Position } from '../../shared/components/Position'
 import { TTL } from '../../shared/components/TTL'
 

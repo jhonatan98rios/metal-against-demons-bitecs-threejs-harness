@@ -3,16 +3,10 @@ import { addComponent, addEntity, removeComponent, type World } from 'bitecs'
 import { registerSkill } from '../registry'
 import { SKILL_ID } from '../skillIds'
 import type { SkillDefinition } from '../types'
-import {
-  areaStatsAt,
-  damageAreas,
-  formatStat,
-  tickTimer,
-  writeStats,
-  type AreaStats
-} from '../area'
+import { areaStatsAt, damageAreas, formatStat, type AreaStats } from '../area'
 import { Aura } from '../components/Aura'
 import { Inactive } from '../../shared/components/Inactive'
+import { tickTimer, writeStats } from '../../shared/componentFields'
 import { Position } from '../../shared/components/Position'
 
 const BASE: AreaStats = { damage: 0.5, interval: 1, radius: 5 }

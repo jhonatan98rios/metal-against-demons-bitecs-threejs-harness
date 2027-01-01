@@ -125,8 +125,8 @@ damageAreas(world, areas, damage): void
 | `src/game/core/skills/definitions/forceField.ts::createForceField`       | function  | The field that follows the player.             |
 | `src/game/core/skills/area.ts::areaStatsAt`                              | function  | Stats of a level with the run bonuses.         |
 | `src/game/core/skills/area.ts::damageAreas`                              | function  | Hits each enemy once, whatever the overlap.    |
-| `src/game/core/skills/area.ts::tickTimer`                                | function  | Interval timer kept in a component field.      |
-| `src/game/core/skills/area.ts::writeStats`                               | function  | Writes the stats of a level into a component.  |
+| `src/game/core/shared/componentFields.ts::tickTimer`                     | function  | Interval timer kept in a component field.      |
+| `src/game/core/shared/componentFields.ts::writeStats`                    | function  | Writes the stats of a level into a component.  |
 | `src/game/core/skills/components/FlameTrail.ts::FlameTrail`              | component | Stats, timers and level of Hellfire Trail.     |
 | `src/game/core/skills/components/Flame.ts::Flame`                        | component | Radius and level of a flame on the ground.     |
 | `src/game/core/skills/components/Aura.ts::Aura`                          | component | Stats, level and time since the last hit.      |
