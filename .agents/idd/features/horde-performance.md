@@ -18,8 +18,9 @@ Lower the cost of a frame with thousands of enemies, mainly for phones, without 
 - [x] **AC6**: Code that runs per enemy, per shot or per obstacle creates no objects or lists, and does not use `Math.hypot`, which allocates.
 - [x] **AC7**: The HUD writes to the page only when a value it shows changes. The bars move with a transform.
 - [x] **AC8**: With fewer than 2000 moving entities, the main thread moves them and no message goes to the workers.
-- [x] **AC9**: When the game stays below 50 FPS for 2 seconds, it draws fewer pixels, down to a pixel ratio of 1. It does not go back up in the same game.
+- [x] **AC9**: When the game stays below 50 FPS for 2 seconds, the pixel ratio drops by 0.25, down to 1.25. The first 2 seconds do not count. It does not go back up in the same game.
 - [x] **AC10**: The damage vignette is drawn only while it shows damage.
+- [x] **AC11**: The bloom blurs at half of its usual size, and the relief of the sand uses a weaker texture filter than its colors.
 
 ## Details
 
@@ -71,7 +72,9 @@ Lower the cost of a frame with thousands of enemies, mainly for phones, without 
 - Sampled allocation fell from 82 to 42 KB per frame, but the time in garbage collection did not fall in these runs.
 - Not measured: a real phone, and the GPU. The test PC only had software rendering.
 - On a Galaxy A50, phase 1 took 6 ms of CPU per frame (`logic` 0.8 + `draw` 5.3) but ran at 15 FPS, so the GPU is the limit there. It began at 30 FPS and fell after minutes, also after a restart.
-- No leak that explains it was found in two accelerated tests of about five minutes, with 6 and 2 restarts: draw calls and triangles per frame return to the start after each restart, and memory stays flat. Textures and buffers grow with the most projectiles ever in flight (one texture each, 44 to 64 in the test), limited by the pools and not drawn while hidden. Heat is the likely cause of the fall, not confirmed.
+- No leak that explains it was found in two accelerated tests of about five minutes, with 6 and 2 restarts: draw calls and triangles per frame return to the start after each restart, and memory stays flat. Textures and buffers grow with the most projectiles ever in flight (one texture each, 44 to 64 in the test), limited by the pools and not drawn while hidden. Heat is the likely cause of the fall.
+- On the same phone, a pixel ratio of 1 gave 60 FPS, which confirms the GPU as the limit, but the user found the picture too poor. That is why AC9 stops at 1.25.
+- AC11 took about 19% off the frame time at the same resolution, with software rendering on the PC (153 to 124 ms, two runs each). Not measured on the phone.
 
 ### Security
 
@@ -100,3 +103,4 @@ Lower the cost of a frame with thousands of enemies, mainly for phones, without 
 | `src/game/ui/PlayerHUD.ts::setText`                                  | function  | Writes a text only when it changed.            |
 | `src/game/systems/resolutionSystem.ts::createResolutionSystem`       | function  | Lowers the pixel ratio while the game is slow. |
 | `src/game/core/shared/components/FrameRate.ts::FrameRate`            | component | Frames counted in the current window.          |
+| `src/game/rendering/createRender.ts::halveBloom`                     | function  | Runs the bloom at half size.                   |

@@ -1,20 +1,23 @@
 import * as THREE from 'three'
 
 function setupTexture(
-  path: string
+  path: string,
+  anisotropy: number
 ): THREE.Texture<HTMLImageElement, THREE.TextureEventMap> {
   const texture = new THREE.TextureLoader().load(path)
   texture.wrapS = THREE.RepeatWrapping
   texture.wrapT = THREE.RepeatWrapping
   texture.colorSpace = THREE.SRGBColorSpace
   texture.repeat.set(10, 10)
-  texture.anisotropy = 8
+  texture.anisotropy = anisotropy
   return texture
 }
 
 function setupMaterial(): THREE.MeshStandardMaterial {
-  const texture = setupTexture('/world/sand.jpg')
-  const displacementMap = setupTexture('/world/sand.png')
+  const texture = setupTexture('/world/sand.jpg', 8)
+  // ponytail: the relief is read three times per pixel, so a strong filter costs
+  // more here than on the colors, where it is easier to see
+  const displacementMap = setupTexture('/world/sand.png', 2)
 
   // ponytail: warm light sand — dominant palette element, subtly golden
   const material = new THREE.MeshStandardMaterial({

@@ -81,6 +81,16 @@ function addLights(scene: THREE.Scene, atmosphere: Atmosphere) {
   return fill
 }
 
+/**
+ * Blurs the glow at half of the usual size.
+ * ponytail: the glow is soft, so the missing detail cannot be seen, and the
+ * pixels saved here let weak phones keep a sharper scene
+ */
+function halveBloom(bloom: UnrealBloomPass) {
+  const setSize = bloom.setSize.bind(bloom)
+  bloom.setSize = (width, height) => setSize(width / 2, height / 2)
+}
+
 function createPostProcessing(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
@@ -97,6 +107,7 @@ function createPostProcessing(
     0.4,
     0.85
   )
+  halveBloom(bloomPass)
   composer.addPass(bloomPass)
   // ponytail: vignette after bloom, before output — only darkens edges on damage
   composer.addPass(vignette)

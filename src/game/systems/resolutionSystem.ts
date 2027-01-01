@@ -2,12 +2,14 @@ import { addComponent, type World } from 'bitecs'
 
 import { FrameRate } from '../core/shared/components/FrameRate'
 
+const WARM_UP_S = 2
 const WINDOW_S = 2
-const TARGET_FPS = 60
 /** Above this the resolution stays as it is. */
 const GOOD_FPS = 50
-/** One pixel drawn per CSS pixel: a quarter of the work of a ratio of 2. */
-export const MIN_PIXEL_RATIO = 1
+/** Below this the picture looks bad, so the game stays slow instead. */
+export const MIN_PIXEL_RATIO = 1.25
+/** Small, so it stops at the sharpest picture the phone can hold. */
+const STEP = 0.25
 
 interface Screen {
   getPixelRatio: () => number
@@ -26,12 +28,14 @@ export function createResolutionSystem(
   const eid = world.stateEid
   addComponent(world, eid, FrameRate)
   FrameRate.frames[eid] = 0
-  FrameRate.elapsed[eid] = 0
+  // ponytail: the first seconds load textures and shaders, so they do not count
+  FrameRate.elapsed[eid] = -WARM_UP_S
 
   return {
     update(dt: number) {
-      FrameRate.frames[eid] += 1
       FrameRate.elapsed[eid] += dt
+      if (FrameRate.elapsed[eid] <= 0) return
+      FrameRate.frames[eid] += 1
       if (FrameRate.elapsed[eid] < WINDOW_S) return
 
       const fps = FrameRate.frames[eid] / FrameRate.elapsed[eid]
@@ -40,9 +44,7 @@ export function createResolutionSystem(
 
       const ratio = screen.getPixelRatio()
       if (fps >= GOOD_FPS || ratio <= MIN_PIXEL_RATIO) return
-      // ponytail: the work grows with the square of the ratio
-      const wanted = ratio * Math.sqrt(fps / TARGET_FPS)
-      screen.setPixelRatio(Math.max(MIN_PIXEL_RATIO, wanted))
+      screen.setPixelRatio(Math.max(MIN_PIXEL_RATIO, ratio - STEP))
     }
   }
 }

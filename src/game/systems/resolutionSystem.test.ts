@@ -29,10 +29,19 @@ describe('createResolutionSystem', () => {
     expect(screen.ratio).toBe(2)
   })
 
-  it('draws about half of the pixels at half of the frame rate', () => {
+  it('does not judge the first seconds, while the game still loads', () => {
     const { screen, play } = setup()
-    play(30, 2)
-    expect(screen.ratio).toBeCloseTo(Math.SQRT2, 1)
+    play(20, 2)
+    play(60, 10)
+    expect(screen.ratio).toBe(2)
+  })
+
+  it('goes down one step at a time and stops when the game runs well', () => {
+    const { screen, play } = setup()
+    play(30, 4)
+    expect(screen.ratio).toBe(1.75)
+    play(60, 10)
+    expect(screen.ratio).toBe(1.75)
   })
 
   it('stops at the minimum', () => {
@@ -42,8 +51,8 @@ describe('createResolutionSystem', () => {
   })
 
   it('never raises a screen that is already below the minimum', () => {
-    const { screen, play } = setup(0.5)
+    const { screen, play } = setup(1)
     play(15, 20)
-    expect(screen.ratio).toBe(0.5)
+    expect(screen.ratio).toBe(1)
   })
 })
