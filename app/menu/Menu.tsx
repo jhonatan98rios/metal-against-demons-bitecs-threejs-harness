@@ -1,18 +1,13 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
-import { PHASES } from '@/src/game/core/phases/definitions'
 import {
   loadPlayerState,
   type PlayerState,
   xpToNextLevel
 } from '@/src/game/core/player/meta'
-import {
-  getHighestCompletedIndex,
-  UNLOCK_ALL
-} from '@/src/game/core/progress/storage'
 
-import { LevelCard } from './LevelCard'
+import { Levels } from './Levels'
 import styles from './menu.module.css'
 import { MusicVolume } from './MusicVolume'
 
@@ -37,15 +32,7 @@ function Embers() {
   )
 }
 
-function PlayerPlate() {
-  // ponytail: read on mount — returning to menu is a full page nav
-  const [player, setPlayer] = useState<PlayerState | null>(null)
-
-  useEffect(() => {
-    setPlayer(loadPlayerState())
-  }, [])
-
-  if (!player) return <div />
+function PlayerPlate({ player }: { player: PlayerState }) {
   const next = xpToNextLevel(player.level)
   const pct = Math.min(100, Math.round((player.experience / next) * 100))
 
@@ -67,21 +54,24 @@ function PlayerPlate() {
 }
 
 export function Menu() {
-  // ponytail: progress read on mount — returning to menu is a full page nav
-  const [highestCompleted, setHighestCompleted] = useState(-1)
+  // ponytail: read on mount — returning to menu is a full page nav
+  const [player, setPlayer] = useState<PlayerState | null>(null)
 
   useEffect(() => {
-    setHighestCompleted(getHighestCompletedIndex())
+    setPlayer(loadPlayerState())
   }, [])
 
   return (
     <div className={styles.menu}>
       <Embers />
       <header className={styles.top}>
-        <PlayerPlate />
+        {player ? <PlayerPlate player={player} /> : <div />}
         <nav className={styles.nav}>
-          <Link href="/store" className={styles.plate}>
+          <Link href="/store" className={`${styles.plate} ${styles.store}`}>
             Store
+            {player && (
+              <span className={styles.coins}>{player.money} coins</span>
+            )}
           </Link>
           <Link href="/config" className={styles.plate}>
             Settings
@@ -91,17 +81,7 @@ export function Menu() {
       <h1 className={styles.title}>
         Metal <small>against</small> Demons
       </h1>
-      <main className={styles.levels}>
-        {PHASES.map((phase, index) => (
-          <LevelCard
-            key={phase.id}
-            phase={phase}
-            number={index + 1}
-            unlocked={UNLOCK_ALL || index <= highestCompleted + 1}
-            cleared={index <= highestCompleted}
-          />
-        ))}
-      </main>
+      <Levels />
       <MusicVolume />
     </div>
   )

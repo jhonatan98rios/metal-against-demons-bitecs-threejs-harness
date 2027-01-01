@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { MouseEvent } from 'react'
 
 import type { PhaseDef } from '@/src/game/core/phases/definitions'
 import { SCENARIO_DEFS } from '@/src/game/core/scenarios/definitions'
@@ -29,40 +30,69 @@ function Tag({ unlocked, cleared }: { unlocked: boolean; cleared: boolean }) {
   return <span className={`${styles.tag} ${styles.cleared}`}>Cleared</span>
 }
 
+function Caption({
+  phase,
+  number,
+  unlocked
+}: {
+  phase: PhaseDef
+  number: number
+  unlocked: boolean
+}) {
+  return (
+    <div className={styles.caption}>
+      <p className={styles.place}>
+        Level {number} · {SCENARIO_DEFS[phase.scenario].name}
+      </p>
+      <h2 className={styles.name}>{phase.name}</h2>
+      <p className={styles.description}>{phase.description}</p>
+      {unlocked && <span className={styles.play}>Play</span>}
+    </div>
+  )
+}
+
 export function LevelCard({
   phase,
   number,
   unlocked,
-  cleared
+  cleared,
+  active,
+  onClick
 }: {
   phase: PhaseDef
   number: number
   unlocked: boolean
   cleared: boolean
+  /** In the middle of the carousel, on a phone */
+  active: boolean
+  onClick: (event: MouseEvent) => void
 }) {
-  const scenario = SCENARIO_DEFS[phase.scenario]
+  const className = `${styles.card} ${active ? styles.active : ''}`
   const content = (
     <>
-      <img src={scenario.cover} alt="" className={styles.cover} />
+      <img
+        src={SCENARIO_DEFS[phase.scenario].cover}
+        alt=""
+        className={styles.cover}
+      />
       <BossSprite phase={phase} />
       <Tag unlocked={unlocked} cleared={cleared} />
-      <div className={styles.caption}>
-        <p className={styles.place}>
-          Level {number} · {scenario.name}
-        </p>
-        <h2 className={styles.name}>{phase.name}</h2>
-        <p className={styles.description}>{phase.description}</p>
-      </div>
+      <Caption phase={phase} number={number} unlocked={unlocked} />
     </>
   )
 
   if (!unlocked)
-    return <div className={`${styles.card} ${styles.locked}`}>{content}</div>
+    return (
+      <div className={`${className} ${styles.locked}`} onClick={onClick}>
+        {content}
+      </div>
+    )
   return (
     <Link
       href={`/scenes/phase-1?phase=${phase.id}`}
+      onClick={onClick}
       onNavigate={enterFullscreen}
-      className={styles.card}
+      className={className}
     >
       {content}
     </Link>
