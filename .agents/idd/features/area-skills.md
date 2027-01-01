@@ -1,0 +1,132 @@
+# Feature: Area Skills (Hellfire Trail And Force Field)
+
+> **Status**: `complete`
+
+This file is the primary execution and maintenance contract for the feature.
+
+## What
+
+Bring back two area skills of the old game: flames the player leaves on the ground, and a field around the player that hurts nearby enemies.
+
+## Acceptance Criteria
+
+### Hellfire Trail
+
+- [x] **AC1**: Every X seconds a flame appears at the feet of the player. It stays where it was dropped for Y seconds, then disappears.
+- [x] **AC2**: Every enemy touching a flame takes the damage per second of the skill, applied in ticks of 0.5 s. The damage stops when the enemy leaves the flame.
+- [x] **AC3**: An enemy touching several flames takes the damage of only one.
+- [x] **AC4**: A hit does not remove the flame.
+
+### Force Field
+
+- [x] **AC5**: While the skill is active, a field follows the player. Every X seconds, every enemy inside radius Y takes damage.
+- [x] **AC6**: The field drawn on screen has the same radius as the damage.
+
+### Both
+
+- [x] **AC7**: X and Y scale with the skill level, as in the tables below. No level is worse than the one before it in any stat.
+- [x] **AC8**: The reach counts `Enemy.extraRadius`, so bosses are hit at their edge.
+- [x] **AC9**: `baseDamage`, `attackSpeed` and `attackRange` apply. `attackSpeed` shortens the flame drop interval and the field interval, but not the 0.5 s flame tick. `attackRange` raises the flame radius and the field radius.
+- [x] **AC10**: Both appear in the level-up choices with an icon, and their detail shows the values with the bonuses in.
+- [x] **AC11**: A restart removes every flame and the field.
+- [x] **AC12**: Each level uses its own sprite sheet from the old game.
+
+| Hellfire Trail level  | 1   | 2   | 3    | 4    | 5   |
+| --------------------- | --- | --- | ---- | ---- | --- |
+| Drop interval, X (s)  | 1   | 1   | 0.75 | 0.75 | 0.5 |
+| Flame duration, Y (s) | 5   | 6   | 7    | 8    | 12  |
+| Flame radius (units)  | 1.5 | 2   | 2.5  | 3    | 3.5 |
+| Damage per second     | 1   | 1.5 | 2    | 3    | 4   |
+
+| Force Field level      | 1   | 2    | 3   | 4   | 5   |
+| ---------------------- | --- | ---- | --- | --- | --- |
+| Damage interval, X (s) | 1   | 1    | 0.8 | 0.8 | 0.6 |
+| Radius, Y (units)      | 5   | 6    | 6.5 | 8   | 10  |
+| Damage per hit         | 0.5 | 0.75 | 1   | 1.5 | 2   |
+
+## Details
+
+### Constraints
+
+- The mechanics and the scaling by level come from the user.
+- The flame intervals and durations come from the old game, except the duration at level 2 (5 s there), raised so that every level improves X or Y. The field radii follow the proportions of the old sprite sizes.
+- Damage, flame radius and field interval are first proposals for the balance of this game. They need a playtest.
+- The old game hit only the first enemy found in each area. Here every enemy in the area is hit.
+- No lasting burn: the damage exists only during contact.
+
+### Discovery Notes
+
+- Old source: sibling repository `metal-against-demons-web`, `src/application/entities/skills/Managers/FireWalk/` and `Managers/ForceField/`.
+- The sheets in `public/skills/` are the old ones with a stronger alpha: the sprite material cut the soft pixels of the flames, and the first fields were almost invisible.
+- Old sprites: `public/img/skills/fire_walk_1..5.png` (4 frames in levels 1 to 3, 6 in levels 4 and 5) and `force_field_1..5.png` (4 frames). `fire_walk_1.png` is 193 px wide, 1 px more than 4 frames of 48.
+- This repository has an unused `public/force_field_1.png` (960×240, 4 frames), larger than the old one.
+- The shared collision system releases a projectile on its first hit, so neither skill can register a pool in it. Skyfall already does its own area damage.
+- The field sprites are very transparent and the sprite material discards pixels by `alphaTest`, so the field needs its own material.
+- Nothing in the sprite renderer lies flat on the ground; the field needs that.
+
+### Out of Scope
+
+- Burn, slow, knockback and other status effects.
+- Store items for these two skills.
+- A limit of active skills per run (proposed, not decided by the user).
+- Sound effects, which were removed from the game.
+
+---
+
+## Dependencies
+
+### Feature Dependencies
+
+- `player-entity.md`, `run-lifecycle.md`, `sprite-rendering.md`, `horde-performance.md`.
+
+### External Dependencies
+
+- None.
+
+---
+
+## Technical Considerations
+
+### Performance
+
+- Query the enemies once per damage tick, not once per flame and not every frame.
+- Flames come from a fixed pool. If it is empty, the oldest flame is reused.
+- The field is one object, created once.
+- Flame pools are made per level, when the level is reached; old flames keep their look.
+
+### Security
+
+- Not applicable.
+
+### Backward Compatibility
+
+- Saves do not change.
+- `areaStatsAt` reads the attributes of `loadPlayerState()`. If the source of the player stats changes, this is the only place to adapt for these skills.
+
+---
+
+## API Contract (if applicable)
+
+```text
+SKILL_ID.HELLFIRE_TRAIL = 4
+SKILL_ID.FORCE_FIELD = 5
+areaStatsAt(base, upgrades, level): stats with the attributes in
+damageAreas(world, areas, damage): void
+```
+
+---
+
+## Glossary
+
+| Location                                                                 | Type      | Description                                  |
+| ------------------------------------------------------------------------ | --------- | -------------------------------------------- |
+| `src/game/core/skills/definitions/hellfireTrail.ts::createHellfireTrail` | function  | Drops, ages and damages with the flames.     |
+| `src/game/core/skills/definitions/forceField.ts::createForceField`       | function  | The field that follows the player.           |
+| `src/game/core/skills/area.ts::areaStatsAt`                              | function  | Stats of a level with the player attributes. |
+| `src/game/core/skills/area.ts::damageAreas`                              | function  | Hits each enemy once, whatever the overlap.  |
+| `src/game/core/skills/area.ts::createTimer`                              | function  | Interval timer of both skills.               |
+| `src/game/core/skills/components/Aura.ts::Aura`                          | component | Radius of the field.                         |
+| `src/game/rendering/createAuraRender.ts::createAuraRender`               | function  | Draws the field flat on the ground.          |
+| `src/game/core/skills/skillIds.ts::SKILL_ID`                             | constant  | Ids of the skills.                           |
+| `src/game/core/skills/area.test.ts`                                      | file      | Tests of both skills.                        |
+| `public/skills/`                                                         | folder    | Sprite sheets of each level.                 |

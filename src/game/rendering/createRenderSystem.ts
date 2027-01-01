@@ -16,6 +16,7 @@ import { Projectile } from '../core/projectiles/components/Projectile'
 import { Orb } from '../core/orbs/components/Orb'
 import { ORB } from '../core/orbs/definitions/orb'
 
+import { createAuraRender } from './createAuraRender'
 import { createSpriteRender, applySpriteGlow } from './createSpriteRender'
 import {
   clearPopupTextures,
@@ -406,6 +407,7 @@ export const createRenderSystem = (
   clearPopupTextures()
   const enemyIMByTexture = createEnemyIMSlots(scene, spriteTint, enemies)
   const healthBars = createEnemyHealthBars(scene)
+  const drawAura = createAuraRender(world, scene)
 
   return (delta: number) => {
     const entities = query(world, [Active, Position, Renderable])
@@ -438,5 +440,6 @@ export const createRenderSystem = (
 
     enemyIMByTexture.forEach((slot) => finalizeEnemyIM(slot))
     healthBars.flush()
+    drawAura()
   }
 }

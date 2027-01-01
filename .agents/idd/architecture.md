@@ -29,7 +29,8 @@ saved in `localStorage`.
   horde won by killing its boss. A fourth phase exists but is disabled.
 - Run loop: enemies chase the player, skills attack automatically, kills drop XP
   orbs, and each level offers a skill choice.
-- Three skills with upgrades: projectile, red bolt and lightning.
+- Five skills with upgrades: projectile, red bolt, lightning, hellfire trail and
+  force field.
 - Top-down and first-person cameras; keyboard, mouse and touch controls.
 - Meta progression: XP, coins, level and store items are kept between
   runs.

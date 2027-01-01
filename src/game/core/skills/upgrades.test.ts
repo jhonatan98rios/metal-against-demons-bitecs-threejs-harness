@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { getAllSkills } from './registry'
+import './definitions/forceField'
+import './definitions/hellfireTrail'
 import './definitions/lightning'
 import './definitions/projectile'
 import './definitions/redBolt'

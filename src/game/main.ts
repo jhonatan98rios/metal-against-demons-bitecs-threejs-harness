@@ -46,6 +46,8 @@ import { HitEffect } from './core/shared/components/HitEffect'
 import './core/skills/definitions/projectile'
 import './core/skills/definitions/redBolt'
 import './core/skills/definitions/lightning'
+import './core/skills/definitions/hellfireTrail'
+import './core/skills/definitions/forceField'
 
 type GameSystems = ReturnType<typeof createGameSystems>
 type RenderCtx = ReturnType<typeof createRender>
